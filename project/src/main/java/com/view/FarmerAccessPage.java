@@ -33,6 +33,21 @@ public class FarmerAccessPage {
 
 
         StackPane root = new StackPane();
+        // BACK TO HOME BUTTON
+                Button backButton = new Button("← Back to Home");
+
+                backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+                backButton.setStyle(
+                        "-fx-background-color: white;" +
+                        "-fx-text-fill: " + darkGreen + ";" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-padding: 10 18;" +
+                        "-fx-cursor: hand;"
+                );
+
+                backButton.setOnAction(e -> {
+                new HomePage().show(primaryStage);
+                });
 
 // 1. BACKGROUND IMAGE
 
@@ -169,7 +184,15 @@ public class FarmerAccessPage {
 
         mainLayout.getChildren().add(card);
 
-        root.getChildren().add(mainLayout);
+        //root.getChildren().add(mainLayout);
+        // Add main layout
+                root.getChildren().add(mainLayout);
+
+                // Add Back to Home button at top-left
+                StackPane.setAlignment(backButton, Pos.TOP_LEFT);
+                StackPane.setMargin(backButton, new Insets(20, 0, 0, 25));
+
+                root.getChildren().add(backButton);
         
         // 7. SCENE AND STAGE
         Scene scene = new Scene(root, 1200, 750);
