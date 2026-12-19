@@ -1,0 +1,2770 @@
+
+package com.view;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+//import org.threeten.bp.LocalDate;
+
+import javafx.scene.paint.Color;
+import javafx.stage.Modality;
+import javafx.stage.StageStyle;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+//import javafx.scene.control.ButtonBar;
+//import javafx.scene.control.ButtonType;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+//import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+//import javafx.scene.control.Labeled;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.scene.shape.SVGPath;
+
+public class FarmerDashboard {
+
+    /*private final String darkGreen = "#123D2B";
+    private final String green = "#246B45";
+    private final String lightGreen = "#A8D76A";
+    private final String background = "#B7E4C7";
+    private final String muted = "#66736A";*/
+
+    /*private final String darkGreen = "#0C342C";
+    private final String green = "#076653";
+    private final String lightGreen = "#E3EF26";
+    private final String background = "#E2FBCE";
+    private final String muted = "#66736A";*/
+
+    private final String darkGreen = "#06231D";
+    private final String green = "#076653";
+    private final String lightGreen = "#E3EF26";
+    private final String background = "#E2FBCE";
+    private final String muted = "#66736A";
+
+
+    private BorderPane root;
+    private VBox contentArea;
+    private Stage primaryStage;
+    private Label notificationBadge;
+
+    private boolean showAllCrops = false;
+
+    // CROP INFORMATION
+    private static class CropInfo {
+
+        String name;
+        String season;
+        String temperature;
+        String price;
+        String investment;
+        String duration;
+        String image;
+        String soil;
+        String water;
+        String sunlight;
+        String cultivation;
+        String harvesting;
+        String description;
+
+        CropInfo(String name, String season, String temperature,
+                 String price, String investment, String duration,
+                 String image, String soil, String water,
+                 String sunlight, String cultivation,
+                 String harvesting, String description) {
+
+            this.name = name;
+            this.season = season;
+            this.temperature = temperature;
+            this.price = price;
+            this.investment = investment;
+            this.duration = duration;
+            this.image = image;
+            this.soil = soil;
+            this.water = water;
+            this.sunlight = sunlight;
+            this.cultivation = cultivation;
+            this.harvesting = harvesting;
+            this.description = description;
+        }
+    }
+
+    private final List<CropInfo> crops = Arrays.asList(
+
+        new CropInfo(
+            "Oyster Mushroom", "All Season", "18°C–26°C",
+            "₹240/kg", "₹45,000", "45 Days",
+            "mashroom2.jpg",
+            "Clean agricultural straw or suitable organic substrate.",
+            "Maintain high humidity and avoid waterlogging.",
+            "Does not require direct sunlight.",
+            "Prepare substrate, pasteurize it, add mushroom spawn and maintain a clean growing room.",
+            "Harvest when the caps are developed but before they flatten completely.",
+            "Oyster mushrooms are fast-growing edible mushrooms suitable for indoor cultivation."
+        ),
+
+        new CropInfo(
+            "Aeroponic Saffron", "October – December", "15°C–22°C",
+            "₹2.4L/kg", "₹2.2L", "90 Days",
+            "Saffron.jpeg",
+            "Well-drained growing medium or a controlled aeroponic system.",
+            "Carefully controlled moisture; avoid excess water.",
+            "Controlled light and temperature conditions.",
+            "Use healthy saffron corms and maintain suitable temperature and humidity.",
+            "Collect the flowers and carefully separate the red stigmas.",
+            "Saffron is a high-value spice obtained from the red stigmas of its flowers. Aeroponic cultivation requires specialised management."
+        ),
+
+        new CropInfo(
+            "Bourbon Vanilla", "Warm and humid season", "21°C–30°C",
+            "₹28,000/kg", "₹1.6L", "Perennial",
+            "vanilla.jpeg",
+            "Rich, loose, organic matter-rich and well-drained soil.",
+            "Regular moisture with good drainage.",
+            "Partial shade; avoid harsh direct sunlight.",
+            "Plant healthy vanilla cuttings with support trees or suitable support structures.",
+            "Harvest mature green pods and cure them using proper post-harvest methods.",
+            "Vanilla is a climbing orchid. It requires support, suitable humidity and careful pollination."
+        ),
+
+        new CropInfo(
+            "Dragon Fruit", "June – November", "20°C–35°C",
+            "₹180/kg", "₹1.8L/acre", "15 Years",
+            "DragonFruit.png",
+            "Well-drained sandy loam or loamy soil.",
+            "Moderate irrigation; avoid waterlogging.",
+            "Good sunlight for healthy growth.",
+            "Plant healthy stem cuttings near strong support posts and train the branches.",
+            "Harvest when the fruit develops full colour and reaches maturity.",
+            "Dragon fruit is a climbing cactus crop suitable for warm climates and well-drained fields."
+        ),
+
+        new CropInfo(
+            "Ashwagandha & Tulsi", "Kharif / Rabi", "20°C–32°C",
+            "₹320/kg", "₹35,000", "150 Days",
+            "tulsi.jpg",
+            "Well-drained sandy loam soil with suitable organic matter.",
+            "Moderate watering; avoid excess moisture.",
+            "Open sunlight is suitable for healthy growth.",
+            "Ashwagandha is generally grown from seeds. Tulsi is grown using seeds or cuttings.",
+            "Ashwagandha roots are harvested at maturity. Tulsi leaves can be collected periodically.",
+            "Ashwagandha and Tulsi are medicinal plants with different cultivation and harvesting requirements."
+        ),
+
+        new CropInfo(
+            "Hydroponic Microgreens", "All Season with controlled conditions", "18°C–24°C",
+            "₹1,100/kg", "₹28,000", "14 Days",
+            "Microorgan.jpg",
+            "No field soil required; use a suitable growing mat or hydroponic medium.",
+            "Keep the growing medium evenly moist without waterlogging.",
+            "Provide suitable light for healthy growth.",
+            "Spread suitable seeds on a clean growing tray and maintain moisture and hygiene.",
+            "Cut the young shoots when they reach the required size, usually within 7–14 days.",
+            "Microgreens are young edible seedlings grown in trays. They are suitable for indoor and controlled-environment farming."
+        )
+    );
+
+    // ================= MAIN WINDOW =================
+
+    public void show(Stage stage) {
+
+        primaryStage = stage;
+
+        root = new BorderPane();
+        root.setStyle("-fx-background-color: " + background + ";");
+
+        root.setLeft(createSidebar());
+
+        VBox mainShell = new VBox();
+        mainShell.setStyle("-fx-background-color: " + background + ";");
+
+        HBox header = createHeader();
+        HBox welcomeBanner = createWelcomeBanner();
+
+        VBox.setMargin(welcomeBanner, new Insets(18, 24, 0, 24));
+
+        contentArea = new VBox(22);
+        contentArea.setPadding(new Insets(24));
+
+        ScrollPane scrollPane = new ScrollPane(contentArea);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setStyle(
+            "-fx-background: " + background + ";" +
+            "-fx-background-color: " + background + ";" +
+            "-fx-border-color: transparent;"
+        );
+
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+        mainShell.getChildren().addAll(
+            header, welcomeBanner, scrollPane
+        );
+
+        root.setCenter(mainShell);
+
+        showHome();
+
+        Scene scene = new Scene(root, 1250, 800);
+
+        stage.setTitle("KrushiNext - Farmer Dashboard");
+        stage.setMinWidth(950);
+        stage.setMinHeight(650);
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    // ================= SIDEBAR =================
+
+    private VBox createSidebar() {
+
+        VBox sidebar = new VBox(12);
+        sidebar.setPrefWidth(255);
+        sidebar.setPadding(new Insets(22, 14, 20, 14));
+        sidebar.setStyle("-fx-background-color: " + darkGreen + ";");
+
+        Label logo = new Label("🌱 KrushiNext");
+        logo.setStyle(
+            "-fx-font-size: 25px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: white;"
+        );
+
+        Label portal = new Label("FARMER PORTAL");
+        portal.setStyle(
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + lightGreen + ";"
+        );
+
+        VBox logoBox = new VBox(4, logo, portal);
+        logoBox.setPadding(new Insets(5, 8, 20, 8));
+
+        Separator separator = new Separator();
+
+        VBox menu = new VBox(7);
+        menu.setPadding(new Insets(8, 0, 8, 0));
+
+        addMenuHeading(menu, "OVERVIEW");
+        addMenuButton(menu, "▦  Dashboard", "home");
+        addMenuButton(menu, "🌼  Explore Crops", "crops");
+        addMenuButton(menu, "✦  AI Crop Recommendation", "ai");
+
+        addMenuHeading(menu, "LAND & PLANNING");
+        addMenuButton(menu, "⌖  Smart Land Finder", "land");
+        addMenuButton(menu, "🚜  My Farm", "farm");
+        //addMenuButton(menu, "⇄  Land-to-Crop Matching", "land");
+        //addMenuButton(menu, "➜  Farming Journey Planner", "planning");
+        addMenuButton(menu, "⌂  Farm Setup Planner", "planning");
+
+        addMenuHeading(menu, "MONITORING & CARE");
+        addMenuButton(menu, "☀  Climate & Weather", "weather");
+        addMenuButton(menu, "◉  Environment Monitoring", "monitoring");
+        //addMenuButton(menu, "⌕  Crop Health Analysis", "monitoring");
+        addMenuButton(menu, "↗  Growth Management", "growth");
+        //addMenuButton(menu, "▦  Crop Calendar", "calender");
+        //addMenuButton(menu, "▦  Crop Calendar", "calender");
+        addMenuButton(menu, "▦  Crop Calendar", "calendar");
+        //addMenuButton(menu, "💧  Irrigation Management", "monitoring");
+        addMenuButton(menu, "💧  Irrigation Management", "irrigation");
+       // addMenuButton(menu, "▥  Yield Prediction", "finance");
+
+        // addMenuHeading(menu, "FINANCE & MARKET");
+        // addMenuButton(menu, "₹  Expense & Profit", "finance");
+        // addMenuButton(menu, "▤  Investment Planner", "finance");
+        // addMenuButton(menu, "🛍  Marketplace", "marketplace");*
+
+        addMenuHeading(menu, "GUIDANCE & LEARNING");
+        // addMenuButton(menu, "♧  Expert Consultation", "experts");
+        addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
+        addMenuButton(menu, "🏛  Government Schemes", "schemes");
+        // addMenuButton(menu, "🎓  Training Centre", "schemes");
+        // addMenuButton(menu, "▤  Reports", "reports");
+
+        addMenuHeading(menu, "ACCOUNT");
+        addMenuButton(menu, "🔔  Notifications", "notifications");
+        //addMenuButton(menu, "❔  Help & Support", "settings");
+        addMenuButton(menu, "⚙  Settings", "settings");
+
+        ScrollPane menuScroll = new ScrollPane(menu);
+        menuScroll.setFitToWidth(true);
+        menuScroll.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-background: transparent;"
+        );
+
+        VBox.setVgrow(menuScroll, Priority.ALWAYS);
+      
+Button logout = actionButton("↪  Logout", () -> {
+
+    Stage popupStage = new Stage();
+
+popupStage.initStyle(StageStyle.TRANSPARENT);
+popupStage.initOwner(primaryStage);
+popupStage.initModality(Modality.APPLICATION_MODAL);
+popupStage.setResizable(false);
+    // Main popup
+    VBox content = new VBox(18);
+    content.setAlignment(Pos.CENTER);
+    content.setPadding(new Insets(30));
+    content.setPrefSize(550, 400);
+
+    content.setStyle(
+        "-fx-background-color: #123D2B;" +
+        "-fx-background-radius: 20;" +
+        "-fx-background-insets: 0;" +
+        "-fx-border-color: transparent;" +
+        "-fx-border-width: 0;"
+    );
+    Label icon = new Label("⇥");
+    icon.setStyle(
+        "-fx-font-size: 42px;" +
+        "-fx-text-fill: #A8D76A;"
+    );
+
+    Label title = new Label("Are you sure?");
+    title.setStyle(
+        "-fx-font-size: 28px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: white;"
+    );
+
+    Label question = new Label("Do you want to log out?");
+    question.setStyle(
+        "-fx-font-size: 24px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: #A8D76A;"
+    );
+
+    Label description = new Label(
+        "Your farming journey is important to us.\n" +
+        "Are you sure you want to leave your dashboard?"
+    );
+
+    description.setAlignment(Pos.CENTER);
+    description.setStyle(
+        "-fx-font-size: 16px;" +
+        "-fx-text-fill: white;" +
+        "-fx-text-alignment: center;"
+    );
+
+    // Yes Logout button
+    Button confirmButton = new Button("Yes, Logout");
+
+    confirmButton.setPrefSize(145, 48);
+    confirmButton.setStyle(
+        "-fx-background-color: #E52B2B;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 15px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 25;"
+    );
+
+    // Cancel button
+    Button cancelButton = new Button("Cancel");
+
+    cancelButton.setPrefSize(145, 48);
+    cancelButton.setStyle(
+        "-fx-background-color: transparent;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 15px;" +
+        "-fx-border-color: #668777;" +
+        "-fx-border-radius: 20;" +
+        "-fx-background-radius: 25;"
+    );
+
+    // Both buttons in the center
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(
+        confirmButton, cancelButton
+    );
+
+    content.getChildren().addAll(
+        icon,
+        title,
+        question,
+        description,
+        buttonBox
+    );
+
+Scene popupScene = new Scene(content);
+popupScene.setFill(Color.TRANSPARENT);
+popupStage.setScene(popupScene);
+    // Cancel action
+    cancelButton.setOnAction(e -> {
+        popupStage.close();
+    });
+
+    // Logout action
+    confirmButton.setOnAction(e -> {
+        popupStage.close();
+        new FarmerAccessPage().show(primaryStage);
+    });
+
+    popupStage.showAndWait();
+});
+
+logout.setMaxWidth(Double.MAX_VALUE);
+
+        sidebar.getChildren().addAll(
+            logoBox, separator, menuScroll, logout
+        );
+
+        return sidebar;
+    }
+    private void addMenuHeading(VBox menu, String name) {
+
+        Label label = new Label(name);
+        label.setStyle(
+            "-fx-text-fill: " + lightGreen + ";" +
+            "-fx-font-size: 10px;" +
+            "-fx-font-weight: bold;"
+        );
+
+        label.setPadding(new Insets(13, 10, 4, 10));
+        menu.getChildren().add(label);
+    }
+
+    private void addMenuButton(VBox menu, String name, String page) {
+
+        Button button = new Button(name);
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setAlignment(Pos.CENTER_LEFT);
+        button.setPadding(new Insets(10, 11, 10, 11));
+
+        button.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-text-fill: #E8EDE5;" +
+            "-fx-font-size: 12px;" +
+            "-fx-background-radius: 7;"
+        );
+
+        button.setOnMouseEntered(e -> button.setStyle(
+            "-fx-background-color: " + green + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 12px;" +
+            "-fx-background-radius: 7;"
+        ));
+
+        button.setOnMouseExited(e -> button.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-text-fill: #E8EDE5;" +
+            "-fx-font-size: 12px;" +
+            "-fx-background-radius: 7;"
+        ));
+
+        button.setOnAction(e -> switchView(page));
+        menu.getChildren().add(button);
+    }
+
+    // ================= HEADER =================
+
+    private HBox createHeader() {
+
+        HBox header = new HBox(18);
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setPadding(new Insets(13, 25, 13, 25));
+        header.setStyle("-fx-background-color: " + darkGreen + ";");
+
+        TextField search = new TextField();
+        search.setPromptText("Search crops, soil reports, schemes, or experts...");
+        search.setPrefWidth(480);
+        search.setStyle(
+            "-fx-background-color: #F1F8E9;" +
+            "-fx-background-radius: 8;" +
+            "-fx-padding: 11;"
+        );
+
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+
+        Button voice = actionButton(
+            "🎙  Voice Assistant",
+            () -> switchView("voice")
+        );
+
+       // Label notification = new Label("🔔");
+       // notification.setStyle("-fx-font-size: 20px;");
+    //    Button notification = new Button("🔔");
+    //         notification.setStyle(
+    //             "-fx-font-size: 22px;" +
+    //             "-fx-text-fill: white;" +
+    //             "-fx-background-color: transparent;" +
+    //             "-fx-cursor: hand;"
+    //         );
+        StackPane notificationBox = new StackPane();
+
+        /*Button notification = new Button("♟");
+        notification.setStyle(
+            "-fx-font-size: 22px;" +
+            "-fx-text-fill: white;" +
+            "-fx-background-color: transparent;" +
+            "-fx-cursor: hand;"
+        );*/
+        SVGPath bellIcon = new SVGPath();
+            bellIcon.setContent(
+                "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z"
+            );
+            bellIcon.setFill(Color.WHITE);
+
+            Button notification = new Button();
+            notification.setGraphic(bellIcon);
+            notification.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-cursor: hand;"
+            );
+
+notification.setOnAction(e -> switchView("notifications"));
+
+        notification.setOnAction(e -> switchView("notifications"));
+
+        notificationBadge = new Label("6");
+        notificationBadge.setStyle(
+            "-fx-background-color: #F44336;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 10px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 20;" +
+            "-fx-padding: 3 6 3 6;"
+        );
+
+        notificationBox.getChildren().addAll(notification, notificationBadge);
+
+       // StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
+       StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
+    notificationBadge.setTranslateX(5);
+    notificationBadge.setTranslateY(-5);
+    notificationBox.setMinSize(40, 40);
+    notificationBox.setPrefSize(40, 40);
+
+            notification.setOnAction(e -> switchView("notifications"));
+
+        Label profile = new Label("👨‍🌾  Farmer");
+        profile.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: white;"
+        );
+
+        header.getChildren().addAll(
+            search, space, voice, notificationBox, profile
+        );
+        return header;
+    }
+
+    private HBox createWelcomeBanner() {
+
+        HBox banner = new HBox(15);
+        banner.setAlignment(Pos.CENTER_LEFT);
+        banner.setPadding(new Insets(24, 28, 24, 28));
+        banner.setStyle(
+            "-fx-background-color: " + darkGreen + ";" +
+            "-fx-background-radius: 12;"
+        );
+
+        Label location = new Label(
+            "☀  Nashik Cluster · Plot A & Polyhouse B"
+        );
+        location.setStyle(
+            "-fx-font-size: 12px;" +
+            "-fx-text-fill: " + lightGreen + ";" +
+            "-fx-font-weight: bold;"
+        );
+
+        Label welcome = new Label("Good Morning, Farmer!");
+        welcome.setStyle(
+            "-fx-font-size: 26px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: white;"
+        );
+
+        Label message = new Label(
+            "Welcome to your smart farming dashboard."
+        );
+        message.setStyle("-fx-text-fill: white;");
+
+        VBox text = new VBox(9, location, welcome, message);
+
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+
+        Button explore = actionButton(
+            "Explore New Crops",
+            () -> switchView("crops")
+        );
+
+        banner.getChildren().addAll(text, space, explore);
+
+        return banner;
+    }
+
+    // ================= PAGE SWITCHING =================
+
+    private void switchView(String page) {
+
+        contentArea.getChildren().clear();
+
+        switch (page) {
+
+            case "home":
+                showHome();
+                break;
+
+            case "crops":
+                showCrops();
+                break;
+            case "ai":
+                Button backButton = actionButton("← Back to Dashboard",
+                        () -> switchView("dashboard"));
+
+                AICropRecommendationPage aiPage =
+                        new AICropRecommendationPage();
+
+                VBox aiLayout = new VBox(15);
+                aiLayout.getChildren().addAll(
+                        backButton,
+                        aiPage.getView()
+                );
+
+                contentArea.getChildren().add(aiLayout);
+                break;
+
+            case "weather":
+                showWeatherDetails();
+                break;
+            case "planning":
+                showPlanning();
+                break;
+
+            case "land":
+                showLand();
+                break;
+            case "farm":
+                Button farmBackButton = actionButton("← Back to Dashboard",
+                        () -> switchView("dashboard"));
+
+                VBox farmLayout = new VBox(15);
+                farmLayout.getChildren().addAll(
+                        farmBackButton,
+                        new MyFarmPage().getView()
+                );
+
+                contentArea.getChildren().add(farmLayout);
+                break;
+
+            case "monitoring":
+                showMonitoring();
+                break;
+
+            case "growth":
+                showGrowthManagement();
+                break;
+
+            case "calendar":
+                 showCropCalendar();
+                 break;
+            case "irrigation":
+                 showIrrigationManagement();
+                 break;     
+
+            case "finance":
+                showFinance();
+                break;
+
+            case "marketplace":
+                showMarketplace();
+                break;
+
+            case "experts":
+                showExperts();
+                break;
+
+            case "voice":
+                showVoiceAssistant();
+                break;
+                
+            case "schemes":
+                showSchemes();
+                break;
+
+            case "reports":
+                showReports();
+                break;
+
+            case "settings":
+                showSettings();
+                break;
+
+            case "notifications":
+               showNotifications();
+               break;
+
+            default:
+                showHome();
+        }
+    }
+
+private void showMyFarm() {
+
+    MyFarmPage myFarmPage = new MyFarmPage();
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().add(myFarmPage.getView());
+}
+
+private void showNotifications() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Farm Notifications & Alerts"),
+        subheading("Stay updated with important farming activities.")
+    );
+
+    addBackButton();
+
+    java.util.List<Label> statuses = new java.util.ArrayList<>();
+    java.util.List<Button> readButtons = new java.util.ArrayList<>();
+
+    Label unreadCount = subheading("Unread Notifications: 6");
+
+    Button markAll = actionButton("✓  Mark All as Read", () -> {
+
+        for (Label status : statuses) {
+            status.setText("✓ Read");
+        }
+
+        for (Button button : readButtons) {
+            button.setDisable(true);
+        }
+
+        unreadCount.setText("Unread Notifications: 0");
+        notificationBadge.setText("0");
+        notificationBadge.setVisible(false);
+            });
+
+    contentArea.getChildren().addAll(unreadCount, markAll);
+
+    // WEATHER
+    contentArea.getChildren().add(
+        createNotification(
+            "🌦 Weather Alerts",
+            "Temperature Alert",
+            "Monitor night temperatures to protect sensitive crops.",
+            "Check the weather forecast before irrigation.",
+            statuses, readButtons, unreadCount
+        )
+    );
+
+    // CROP HEALTH
+    contentArea.getChildren().add(
+        createNotification(
+            "🌱 Crop Health Alerts",
+            "Crop Inspection Reminder",
+            "Inspect leaves and stems regularly for pest or disease symptoms.",
+            "Record unusual crop observations.",
+            statuses, readButtons, unreadCount
+        )
+    );
+
+    // IRRIGATION
+    contentArea.getChildren().add(
+        createNotification(
+            "💧 Irrigation Reminders",
+            "Water Management",
+            "Check soil moisture before the next irrigation cycle.",
+            "Adjust watering according to crop requirements.",
+            statuses, readButtons, unreadCount
+        )
+    );
+
+    // MARKETPLACE
+    contentArea.getChildren().add(
+        createNotification(
+            "🛒 Marketplace Updates",
+            "Order Update",
+            "Your marketplace order has been picked up by the delivery partner.",
+            "Check the order status in Marketplace.",
+            statuses, readButtons, unreadCount
+        )
+    );
+
+    // GOVERNMENT SCHEMES
+    contentArea.getChildren().add(
+        createNotification(
+            "🏛 Government Scheme Updates",
+            "Scheme Information Available",
+            "New government scheme information is available for farmers.",
+            "Check eligibility and application deadlines.",
+            statuses, readButtons, unreadCount
+        )
+    );
+
+    // FARM REMINDERS
+    contentArea.getChildren().add(
+        createNotification(
+            "📅 Farm Activity Reminders",
+            "Daily Farm Activities",
+            "Update crop growth records, check irrigation equipment and maintain fertilizer records.",
+            "Schedule regular crop inspections.",
+            statuses, readButtons, unreadCount
+        )
+    );
+}
+
+
+// Individual notification card
+private VBox createNotification(
+        String category,
+        String title,
+        String message,
+        String action,
+        java.util.List<Label> statuses,
+        java.util.List<Button> readButtons,
+        Label unreadCount) {
+
+    VBox card = panel(category);
+
+    Label status = new Label("● Unread");
+    status.setStyle(
+        "-fx-text-fill: #D97706; -fx-font-weight: bold;"
+    );
+
+    Button readButton = actionButton("✓ Mark as Read", () -> {
+
+    status.setText("✓ Read");
+    status.setStyle(
+        "-fx-text-fill: #08784F; -fx-font-weight: bold;"
+    );
+
+    long unread = statuses.stream()
+    .filter(s -> s.getText().equals("● Unread"))
+    .count();
+
+        unreadCount.setText("Unread Notifications: " + unread);
+
+        notificationBadge.setText(String.valueOf(unread));
+        notificationBadge.setVisible(unread > 0);
+        });
+
+    statuses.add(status);
+    readButtons.add(readButton);
+
+    card.getChildren().addAll(
+        status,
+        subheading(title),
+        subheading(message),
+        subheading("Action: " + action),
+        readButton
+    );
+
+    return card;
+}
+ // ================= HOME PAGE =================
+
+    private void showHome() {
+
+        contentArea.getChildren().clear();
+
+        VBox weather = panel("☀  Live Farm Weather · Nashik");
+
+        weather.getChildren().addAll(
+            subheading("Partly Cloudy · 26°C"),
+            subheading("Humidity: 68% · Rain Chance: 15%"),
+            subheading("Wind Speed: 11 km/h")
+        );
+
+        weather.setOnMouseClicked(e -> switchView("weather"));
+
+        VBox assistant = panel("🎙  AI Farming & Voice Assistant");
+
+        assistant.getChildren().addAll(
+            subheading("Ask in Marathi, Hindi, or English."),
+            actionButton("Start Voice Assistant",
+                () -> switchView("voice"))
+        );
+
+        VBox cropSection = createHomeCropSection();
+
+        VBox farm = panel("🚜  My Farm Overview");
+
+        farm.getChildren().addAll(
+            subheading("Patil Agro Estate · Plot #KN-204"),
+            subheading("Location: Dindori, Nashik"),
+            subheading("Land Area: 6.4 Acres"),
+            subheading("Soil: Black Loam · pH 6.5"),
+            actionButton("View Farm Details",
+                () -> switchView("land"))
+        );
+
+         
+        VBox notifications = panel("🔔  Recent Notifications");
+
+        notifications.getChildren().addAll(
+            subheading("Weather Alert: Check night temperatures."),
+            subheading("Marketplace order picked up by delivery partner."),
+            subheading("Government scheme information available."),
+            actionButton("View All Notifications",
+                () -> switchView("notifications"))
+        );
+
+
+        contentArea.getChildren().addAll(
+            weather, assistant, cropSection, farm, notifications
+        );
+    }
+
+    // ================= HOME CROP SECTION =================
+
+    private VBox createHomeCropSection() {
+
+        VBox section = panel("🌱  Explore High-Value Crops");
+
+        Label description = subheading(
+            "Discover specialty crops suitable for different farming conditions."
+        );
+
+        HBox top = new HBox();
+        top.setAlignment(Pos.CENTER_LEFT);
+
+        Region space = new Region();
+        HBox.setHgrow(space, Priority.ALWAYS);
+
+        Button showButton = actionButton(
+            "Show All Crops →",
+            () -> switchView("crops")
+        );
+
+        top.getChildren().addAll(description, space, showButton);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(15);
+        grid.setVgap(15);
+
+        for (int i = 0; i < 3; i++) {
+            grid.add(createCropCard(crops.get(i)), i, 0);
+        }
+
+        section.getChildren().addAll(top, grid);
+
+        return section;
+    }
+
+    // ================= CROP CARDS =================
+
+    private VBox createCropCard(CropInfo crop) {
+
+        VBox box = new VBox(9);
+        box.setPadding(new Insets(14));
+        box.setPrefWidth(230);
+        box.setMaxWidth(250);
+
+        box.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 10;" +
+            "-fx-border-color: #DCE5D9;" +
+            "-fx-border-radius: 10;" +
+            "-fx-cursor: hand;"
+        );
+
+        Image image = loadCropImage(crop.image);
+
+        if (image != null) {
+
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(200);
+            imageView.setFitHeight(130);
+            imageView.setPreserveRatio(false);
+
+            box.getChildren().add(imageView);
+
+        } else {
+
+            Label missing = new Label("Image not found");
+            missing.setPrefHeight(130);
+            box.getChildren().add(missing);
+        }
+
+        Label name = new Label(crop.name);
+        name.setWrapText(true);
+        name.setStyle(
+            "-fx-font-size: 15px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        box.getChildren().addAll(
+            name,
+            subheading(crop.season),
+            subheading("Temperature: " + crop.temperature),
+            subheading("Market Price: " + crop.price),
+            subheading("Investment: " + crop.investment),
+            subheading("Cycle: " + crop.duration)
+        );
+
+        box.setOnMouseClicked(e -> showCropDetails(crop));
+
+        return box;
+    }
+
+    // ================= SHOW ALL CROPS =================
+
+    
+private void showCrops() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Explore All Crops"),
+        subheading("Select any crop to view its complete cultivation information.")
+    );
+
+    Button back = actionButton(
+        "← Back to Dashboard",
+        () -> switchView("home")
+    );
+
+    contentArea.getChildren().add(back);
+
+    GridPane grid = new GridPane();
+
+    grid.setHgap(15);
+    grid.setVgap(15);
+
+    // Center all crop cards
+    grid.setAlignment(Pos.CENTER);
+
+    for (int i = 0; i < crops.size(); i++) {
+
+        int column = i % 3;
+        int row = i / 3;
+
+        grid.add(createCropCard(crops.get(i)), column, row);
+    }
+
+    // Make the grid take the available width
+    grid.setMaxWidth(Double.MAX_VALUE);
+
+    contentArea.getChildren().add(grid);
+}
+
+
+    // ================= CROP DETAILS PAGE =================
+
+    private void showCropDetails(CropInfo crop) {
+
+        contentArea.getChildren().clear();
+
+        contentArea.getChildren().add(
+            actionButton("← Back to Crops", () -> showCrops())
+        );
+
+        contentArea.getChildren().addAll(
+            heading(crop.name),
+            subheading("Complete Crop Cultivation Guide")
+        );
+
+        Image image = loadCropImage(crop.image);
+
+        if (image != null) {
+
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(650);
+            imageView.setFitHeight(280);
+            imageView.setPreserveRatio(false);
+
+            contentArea.getChildren().add(imageView);
+        }
+
+        VBox overview = panel("🌱 Crop Overview");
+
+        overview.getChildren().addAll(
+            subheading(crop.description),
+            subheading("Growing Season: " + crop.season),
+            subheading("Temperature: " + crop.temperature),
+            subheading("Estimated Market Price: " + crop.price),
+            subheading("Estimated Investment: " + crop.investment),
+            subheading("Growing Duration: " + crop.duration)
+        );
+
+        VBox requirements = panel("🌍 Soil & Climate Requirements");
+
+        requirements.getChildren().addAll(
+            subheading("Soil: " + crop.soil),
+            subheading("Water: " + crop.water),
+            subheading("Sunlight: " + crop.sunlight),
+            subheading("Temperature: " + crop.temperature)
+        );
+
+        VBox growing = panel("🚜 Cultivation Method");
+
+        growing.getChildren().add(
+            subheading(crop.cultivation)
+        );
+
+        VBox harvest = panel("🌾 Harvesting Information");
+
+        harvest.getChildren().add(
+            subheading(crop.harvesting)
+        );
+
+        VBox note = panel("💡 Important Note");
+
+        note.getChildren().add(
+            subheading("Growing results depend on location, crop variety, soil conditions, management and market demand. Check local agricultural guidance before investing.")
+        );
+
+        contentArea.getChildren().addAll(
+            overview, requirements, growing, harvest, note
+        );
+    }
+
+    // ================= IMAGE LOADING =================
+
+    private Image loadCropImage(String fileName) {
+
+        try (InputStream stream =
+            getClass().getResourceAsStream("/assets/" + fileName)) {
+
+            if (stream == null) {
+                System.out.println("Image not found: " + fileName);
+                return null;
+            }
+
+            return new Image(stream);
+
+        } catch (Exception e) {
+
+            System.out.println("Unable to load image: " + fileName);
+            return null;
+        }
+    }
+
+    // ================= WEATHER PAGE =================
+
+    private void showWeatherDetails() {
+
+        contentArea.getChildren().addAll(
+            heading("Weather & Climate Details"),
+            subheading("Sample weather information for Nashik. Not live API data.")
+        );
+
+        addBackButton();
+
+        VBox current = panel("☀ Current Weather");
+
+        current.getChildren().addAll(
+            heading("26°C · Partly Cloudy"),
+            subheading("Location: Nashik, Maharashtra"),
+            subheading("Feels Like: 28°C"),
+            subheading("Today's High: 29°C"),
+            subheading("Today's Low: 19°C")
+        );
+
+        VBox measurements = panel("Weather Measurements");
+
+        measurements.getChildren().addAll(
+            subheading("Humidity: 68%"),
+            subheading("Rain Chance: 15%"),
+            subheading("Wind Speed: 11 km/h"),
+            subheading("UV Index: 5"),
+            subheading("Air Pressure: 1012 hPa"),
+            subheading("Visibility: 8 km")
+        );
+
+        VBox forecast = panel("7-Day Forecast");
+
+        forecast.getChildren().addAll(
+            subheading("Wednesday: 26°C · Partly Cloudy"),
+            subheading("Thursday: 28°C · Sunny"),
+            subheading("Friday: 25°C · Cloudy"),
+            subheading("Saturday: 24°C · Light Rain"),
+            subheading("Sunday: 27°C · Sunny"),
+            subheading("Monday: 26°C · Cloudy")
+        );
+
+        VBox advice = panel("🌱 Farming Recommendations");
+
+        advice.getChildren().addAll(
+            subheading("Check soil moisture before irrigation."),
+            subheading("Maintain suitable ventilation in polyhouses."),
+            subheading("Monitor humidity in mushroom growing rooms."),
+            subheading("Check local forecasts before outdoor farm activities.")
+        );
+        // WEATHER ALERTS
+    VBox alerts = panel("⚠ Weather Alerts");
+
+    alerts.getChildren().addAll(
+        subheading("No severe weather alert currently."),
+        subheading("Rain Alert: Light rainfall may occur on Saturday."),
+        subheading("Wind Alert: Check wind conditions before spraying crops.")
+    );
+
+    // IRRIGATION ADVISORY
+    VBox irrigation = panel("💧 Irrigation Advisory");
+
+    irrigation.getChildren().addAll(
+        subheading("Check soil moisture before watering crops."),
+        subheading("Avoid unnecessary irrigation before expected rainfall."),
+        subheading("Prefer drip irrigation to reduce water wastage.")
+    );
+
+    // FARMING ACTIVITY RECOMMENDATIONS
+    VBox activities = panel("🌾 Best Time for Farming Activities");
+
+    activities.getChildren().addAll(
+        subheading("Sowing: Check soil moisture and upcoming rainfall."),
+        subheading("Spraying: Avoid strong winds and rainy conditions."),
+        subheading("Harvesting: Prefer dry weather conditions."),
+        subheading("Mushroom Farming: Monitor growing-room humidity.")
+    );
+
+    contentArea.getChildren().addAll(
+    current,
+    measurements,
+    forecast,
+    advice,
+    alerts,
+    irrigation,
+    activities
+);
+    }
+
+    // ================= OTHER PAGES =================
+
+    
+
+private void showLand() {
+
+    contentArea.getChildren().clear();
+
+    VBox page = new VBox(18);
+    page.setPadding(new Insets(20));
+    page.setStyle("-fx-background-color: #F1F8E9;");
+
+    Label title = heading("Smart Land Finder");
+    Label subtitle = subheading(
+        "Find suitable agricultural land for buying or renting."
+    );
+
+    Button back = actionButton(
+        "← Back to Dashboard",
+        () -> switchView("home")
+    );
+
+    // SEARCH FILTERS
+    VBox searchPanel = panel("🔎 Search Your Suitable Land");
+
+    ComboBox<String> dealBox = new ComboBox<>();
+    dealBox.getItems().addAll("Any", "Buy", "Rent");
+    dealBox.setValue("Any");
+    dealBox.setPromptText("Buy or Rent");
+    dealBox.setMaxWidth(Double.MAX_VALUE);
+
+    TextField locationField = new TextField();
+    locationField.setPromptText("Enter village, city or district");
+
+    TextField areaField = new TextField();
+    areaField.setPromptText("Required area in acres");
+
+    ComboBox<String> soilBox = new ComboBox<>();
+    soilBox.getItems().addAll(
+        "Any", "Black Soil", "Red Soil",
+        "Sandy Soil", "Clayey Soil", "Loamy Soil"
+    );
+    soilBox.setValue("Any");
+    soilBox.setMaxWidth(Double.MAX_VALUE);
+
+    ComboBox<String> waterBox = new ComboBox<>();
+    waterBox.getItems().addAll(
+        "Any", "Low", "Moderate", "High"
+    );
+    waterBox.setValue("Any");
+    waterBox.setMaxWidth(Double.MAX_VALUE);
+
+    TextField budgetField = new TextField();
+    budgetField.setPromptText("Maximum budget in lakhs");
+
+    searchPanel.getChildren().addAll(
+        new Label("Buy or Rent"),
+        dealBox,
+        new Label("Location"),
+        locationField,
+        new Label("Required Land Area (Acres)"),
+        areaField,
+        new Label("Soil Type"),
+        soilBox,
+        new Label("Water Availability"),
+        waterBox,
+        new Label("Maximum Budget (₹ Lakhs)"),
+        budgetField
+    );
+
+    // AVAILABLE LAND LISTINGS
+    Label resultHeading = heading("Available Agricultural Lands");
+
+    GridPane resultsGrid = new GridPane();
+    resultsGrid.setHgap(18);
+    resultsGrid.setVgap(18);
+    resultsGrid.setAlignment(Pos.CENTER);
+    resultsGrid.setMaxWidth(Double.MAX_VALUE);
+
+    List<VBox> allListings = new ArrayList<>();
+
+    // SAMPLE LAND 1
+    allListings.add(createLandCard(
+        "Fertile Agricultural Land",
+        "Dindori, Nashik",
+        "Buy",
+        5.0,
+        "Black Soil",
+        "High",
+        25.0,
+        "Fertile agricultural land with good water availability."
+    ));
+
+    // SAMPLE LAND 2
+    allListings.add(createLandCard(
+        "Green Farm Land",
+        "Baramati, Pune",
+        "Rent",
+        3.0,
+        "Black Soil",
+        "Moderate",
+        1.5,
+        "Agricultural land available for seasonal cultivation."
+    ));
+
+    // SAMPLE LAND 3
+    allListings.add(createLandCard(
+        "Organic Farming Land",
+        "Sangamner, Ahmednagar",
+        "Buy",
+        4.5,
+        "Loamy Soil",
+        "High",
+        18.0,
+        "Land suitable for different agricultural activities."
+    ));
+
+    // SAMPLE LAND 4
+    allListings.add(createLandCard(
+        "Open Farm Plot",
+        "Niphad, Nashik",
+        "Rent",
+        2.0,
+        "Sandy Soil",
+        "Moderate",
+        0.8,
+        "Small agricultural plot available for rent."
+    ));
+
+    // SAMPLE LAND 5
+    allListings.add(createLandCard(
+        "Large Agricultural Estate",
+        "Indapur, Pune",
+        "Buy",
+        8.0,
+        "Black Soil",
+        "High",
+        35.0,
+        "Large farmland with irrigation facilities."
+    ));
+
+    // DISPLAY ALL LISTINGS INITIALLY
+    for (int i = 0; i < allListings.size(); i++) {
+        resultsGrid.add(allListings.get(i), i % 3, i / 3);
+    }
+
+    // SEARCH BUTTON
+    Button searchButton = new Button("🔍 Search Land");
+
+    searchButton.setStyle(
+        "-fx-background-color: #287A42;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 14px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-padding: 12 25;" +
+        "-fx-background-radius: 8;"
+    );
+
+    searchButton.setOnAction(e -> {
+
+        String location = locationField.getText()
+                .trim().toLowerCase();
+
+        String deal = dealBox.getValue();
+        String soil = soilBox.getValue();
+        String water = waterBox.getValue();
+
+        double requiredArea = 0;
+        double maxBudget = Double.MAX_VALUE;
+
+        try {
+
+            if (!areaField.getText().trim().isEmpty()) {
+                requiredArea = Double.parseDouble(
+                    areaField.getText().trim()
+                );
+            }
+
+            if (!budgetField.getText().trim().isEmpty()) {
+                maxBudget = Double.parseDouble(
+                    budgetField.getText().trim()
+                );
+            }
+
+            if (!Double.isFinite(requiredArea)
+                    || !Double.isFinite(maxBudget)
+                    || requiredArea < 0
+                    || maxBudget < 0) {
+
+                throw new NumberFormatException();
+            }
+
+        } catch (NumberFormatException ex) {
+
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Invalid Input");
+            alert.setHeaderText("Please enter valid numbers.");
+            alert.setContentText(
+                "Land area and budget must be positive numbers."
+            );
+            alert.showAndWait();
+            return;
+        }
+
+        resultsGrid.getChildren().clear();
+
+        int count = 0;
+
+        for (VBox card : allListings) {
+
+            String[] data = card.getUserData().toString().split("#");
+
+            String cardDeal = data[0];
+            String cardLocation = data[1].toLowerCase();
+            String cardSoil = data[2];
+            String cardWater = data[3];
+
+            double cardArea = Double.parseDouble(data[4]);
+            double cardPrice = Double.parseDouble(data[5]);
+
+            boolean matches =
+                (deal.equals("Any") || deal.equals(cardDeal))
+                && (location.isEmpty()
+                    || cardLocation.contains(location))
+                && (soil.equals("Any") || soil.equals(cardSoil))
+                && (water.equals("Any") || water.equals(cardWater))
+                && cardArea >= requiredArea
+                && cardPrice <= maxBudget;
+
+            if (matches) {
+
+                resultsGrid.add(
+                    card,
+                    count % 3,
+                    count / 3
+                );
+
+                count++;
+            }
+        }
+
+        if (count == 0) {
+
+            Label noResults = new Label(
+                "No matching land found. Try changing your filters."
+            );
+
+            noResults.setStyle(
+                "-fx-font-size: 15px;" +
+                "-fx-text-fill: #777777;"
+            );
+
+            resultsGrid.add(noResults, 0, 0);
+        }
+    });
+
+    searchPanel.getChildren().add(searchButton);
+
+    page.getChildren().addAll(
+        title,
+        subtitle,
+        back,
+        searchPanel,
+        resultHeading,
+        resultsGrid
+    );
+
+    contentArea.getChildren().add(page);
+}
+
+
+// METHOD TO CREATE EACH LAND CARD
+private VBox createLandCard(
+        String name,
+        String location,
+        String deal,
+        double area,
+        String soil,
+        String water,
+        double price,
+        String description) {
+
+    VBox card = new VBox(10);
+
+    card.setPadding(new Insets(18));
+    card.setPrefWidth(280);
+    card.setMinWidth(250);
+    card.setStyle(
+        "-fx-background-color: white;" +
+        "-fx-background-radius: 12;" +
+        "-fx-border-color: #D5E8D0;" +
+        "-fx-border-radius: 12;" +
+        "-fx-border-width: 1;"
+    );
+
+    // Store information for search filtering
+    card.setUserData(
+        deal + "#" + location + "#" + soil + "#" +
+        water + "#" + area + "#" + price
+    );
+
+    Label nameLabel = new Label(name);
+    nameLabel.setStyle(
+        "-fx-font-size: 17px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: #14532D;"
+    );
+    nameLabel.setWrapText(true);
+
+    Label locationLabel = new Label("📍 " + location);
+    Label dealLabel = new Label("Available for: " + deal);
+    Label areaLabel = new Label("Land Area: " + area + " Acres");
+    Label soilLabel = new Label("Soil Type: " + soil);
+    Label waterLabel = new Label("Water: " + water);
+
+    Label priceLabel = new Label(
+        "Price: ₹" + price + " Lakhs" +
+        (deal.equals("Rent") ? " / year" : "")
+    );
+
+    priceLabel.setStyle(
+        "-fx-font-size: 16px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: #287A42;"
+    );
+
+    Button detailsButton = new Button("View Details");
+
+    detailsButton.setMaxWidth(Double.MAX_VALUE);
+
+    detailsButton.setStyle(
+        "-fx-background-color: #287A42;" +
+        "-fx-text-fill: white;" +
+        "-fx-padding: 9;" +
+        "-fx-background-radius: 7;"
+    );
+
+    detailsButton.setOnAction(e -> {
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+        alert.setTitle("Land Details");
+        alert.setHeaderText(name);
+
+        alert.setContentText(
+            "Location: " + location +
+            "\nAvailable For: " + deal +
+            "\nLand Area: " + area + " Acres" +
+            "\nSoil Type: " + soil +
+            "\nWater Availability: " + water +
+            "\nPrice: ₹" + price + " Lakhs" +
+            (deal.equals("Rent") ? " / year" : "") +
+            "\n\nDescription: " + description +
+            "\n\nNote: This is a sample listing."
+        );
+
+        alert.showAndWait();
+    });
+
+    card.getChildren().addAll(
+        nameLabel,
+        locationLabel,
+        dealLabel,
+        areaLabel,
+        soilLabel,
+        waterLabel,
+        priceLabel,
+        detailsButton
+    );
+
+    return card;
+}
+
+
+    
+private void showMonitoring() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Environment Monitoring"),
+        subheading("Monitor your farm environment and sensor readings.")
+    );
+
+    addBackButton();
+
+    // SENSOR STATUS
+    VBox status = panel("📡 Sensor Connection Status");
+
+    status.getChildren().addAll(
+        subheading("Temperature Sensor: Connected (Demo)"),
+        subheading("Humidity Sensor: Connected (Demo)"),
+        subheading("Soil Moisture Sensor: Connected (Demo)"),
+        subheading("Last Updated: Sample Reading")
+    );
+
+    // TEMPERATURE
+    VBox temperature = panel("🌡 Temperature Monitoring");
+
+    temperature.getChildren().addAll(
+        heading("21.4°C"),
+        subheading("Current Polyhouse Temperature"),
+        subheading("Status: Normal (Illustrative)")
+    );
+
+    // HUMIDITY
+    VBox humidity = panel("💧 Humidity Monitoring");
+
+    humidity.getChildren().addAll(
+        heading("82%"),
+        subheading("Relative Humidity"),
+        subheading("Status: Monitor Regularly")
+    );
+
+    // SOIL MOISTURE
+    VBox moisture = panel("🌱 Soil Moisture Monitoring");
+
+    moisture.getChildren().addAll(
+        heading("64%"),
+        subheading("Current Soil Moisture"),
+        subheading("Status: Moderate (Illustrative)")
+    );
+
+    // IRRIGATION
+    VBox irrigation = panel("🚿 Irrigation System");
+
+    irrigation.getChildren().addAll(
+        subheading("Drip Valve: Active (Demo)"),
+        subheading("Irrigation Mode: Automatic (Demo)"),
+        subheading("Water Supply: Available (Demo)")
+    );
+
+    // ENVIRONMENT ALERTS
+    VBox alerts = panel("⚠ Environment Alerts");
+
+    alerts.getChildren().addAll(
+        subheading("No active critical alerts in sample data."),
+        subheading("Monitor humidity regularly in mushroom growing rooms."),
+        subheading("Check soil moisture before irrigation.")
+    );
+
+    // MONITORING HISTORY
+    VBox history = panel("📊 Monitoring History");
+
+    history.getChildren().addAll(
+        subheading("09:00 AM  | Temperature: 20.8°C | Humidity: 78%"),
+        subheading("11:00 AM  | Temperature: 21.1°C | Humidity: 80%"),
+        subheading("01:00 PM  | Temperature: 21.4°C | Humidity: 82%"),
+        subheading("Soil Moisture: 64% (Latest sample reading)")
+    );
+
+    contentArea.getChildren().addAll(
+        status,
+        temperature,
+        humidity,
+        moisture,
+        irrigation,
+        alerts,
+        history
+    );
+}
+
+
+    
+private void showPlanning() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Farm Setup Planner"),
+        subheading("Plan your farm setup, resources and cultivation activities.")
+    );
+
+    addBackButton();
+
+    // FARM DETAILS
+    VBox farmDetails = panel("🌱 Farm Details");
+
+    TextField farmLocation = new TextField();
+    farmLocation.setPromptText("Enter farm location");
+
+    TextField landArea = new TextField();
+    landArea.setPromptText("Enter land area in acres");
+
+    ComboBox<String> soilType = new ComboBox<>();
+    soilType.getItems().addAll(
+        "Black Soil", "Red Soil", "Alluvial Soil",
+        "Laterite Soil", "Sandy Soil"
+    );
+    soilType.setPromptText("Select soil type");
+
+    farmDetails.getChildren().addAll(
+        new Label("Farm Location"), farmLocation,
+        new Label("Available Land Area"), landArea,
+        new Label("Soil Type"), soilType
+    );
+
+    // CROP SELECTION
+    VBox cropDetails = panel("🌾 Crop Selection");
+
+    ComboBox<String> crop = new ComboBox<>();
+    crop.getItems().addAll(
+        "Oyster Mushroom",
+        "Saffron",
+        "Vanilla",
+        "Dragon Fruit",
+        "Stevia",
+        "Blueberry",
+        "Kiwi",
+        "Lavender"
+    );
+    crop.setPromptText("Select crop");
+
+    TextField cultivationArea = new TextField();
+    cultivationArea.setPromptText("Enter cultivation area in acres");
+
+    cropDetails.getChildren().addAll(
+        new Label("Choose Crop"), crop,
+        new Label("Cultivation Area"), cultivationArea
+    );
+
+    // LAND PREPARATION
+    VBox preparation = panel("🚜 Land Preparation");
+
+    CheckBox ploughing = new CheckBox("Land ploughing");
+    CheckBox soilTesting = new CheckBox("Soil testing");
+    CheckBox bedPreparation = new CheckBox("Bed preparation");
+    CheckBox irrigationSetup = new CheckBox("Irrigation setup");
+    CheckBox fencing = new CheckBox("Farm fencing");
+
+    preparation.getChildren().addAll(
+        ploughing, soilTesting, bedPreparation,
+        irrigationSetup, fencing
+    );
+
+    // REQUIRED RESOURCES
+    VBox resources = panel("🧰 Required Resources");
+
+    CheckBox seeds = new CheckBox("Seeds / Planting material");
+    CheckBox fertilizers = new CheckBox("Fertilizers");
+    CheckBox equipment = new CheckBox("Farm equipment");
+    CheckBox water = new CheckBox("Water supply");
+    CheckBox labour = new CheckBox("Labour");
+
+    resources.getChildren().addAll(
+        seeds, fertilizers, equipment, water, labour
+    );
+
+    // INVESTMENT
+    VBox investment = panel("💰 Estimated Investment");
+
+    TextField seedCost = new TextField();
+    seedCost.setPromptText("Enter seed cost (₹)");
+
+    TextField preparationCost = new TextField();
+    preparationCost.setPromptText("Enter land preparation cost (₹)");
+
+    TextField equipmentCost = new TextField();
+    equipmentCost.setPromptText("Enter equipment cost (₹)");
+
+    TextField otherCost = new TextField();
+    otherCost.setPromptText("Enter other expenses (₹)");
+
+    Label totalCost = new Label("Estimated Total: ₹0");
+
+    Button calculate = actionButton("Calculate Total", () -> {
+        try {
+            double total =
+                Double.parseDouble(seedCost.getText().isEmpty() ? "0" : seedCost.getText()) +
+                Double.parseDouble(preparationCost.getText().isEmpty() ? "0" : preparationCost.getText()) +
+                Double.parseDouble(equipmentCost.getText().isEmpty() ? "0" : equipmentCost.getText()) +
+                Double.parseDouble(otherCost.getText().isEmpty() ? "0" : otherCost.getText());
+
+            totalCost.setText(
+                "Estimated Total: ₹" + String.format("%.2f", total)
+            );
+
+        } catch (NumberFormatException ex) {
+            showWarning("Please enter valid numbers for all costs.");
+        }
+    });
+
+    investment.getChildren().addAll(
+        new Label("Seed / Planting Material Cost"), seedCost,
+        new Label("Land Preparation Cost"), preparationCost,
+        new Label("Equipment Cost"), equipmentCost,
+        new Label("Other Expenses"), otherCost,
+        calculate, totalCost
+    );
+
+    // SETUP TIMELINE
+    VBox timeline = panel("📅 Farm Setup Timeline");
+
+    TextField startDate = new TextField();
+    startDate.setPromptText("Enter planned start date");
+
+    TextArea activities = new TextArea();
+    activities.setPromptText(
+        "Enter planned activities and their dates..."
+    );
+    activities.setPrefRowCount(4);
+
+    timeline.getChildren().addAll(
+        new Label("Planned Start Date"), startDate,
+        new Label("Activity Schedule"), activities
+    );
+
+    // SAVE PLAN
+    Button savePlan = actionButton("Save Farm Plan", () -> {
+
+        if (farmLocation.getText().trim().isEmpty()
+                || landArea.getText().trim().isEmpty()
+                || soilType.getValue() == null
+                || crop.getValue() == null
+                || cultivationArea.getText().trim().isEmpty()) {
+
+            showWarning("Please complete the farm details and crop selection.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("KrushiNext");
+        alert.setHeaderText("Farm Plan Created!");
+        alert.setContentText(
+            "Your farm setup plan has been created successfully.\n\n" +
+            "Location: " + farmLocation.getText() +
+            "\nCrop: " + crop.getValue() +
+            "\nLand Area: " + cultivationArea.getText() + " acres"
+        );
+        alert.showAndWait();
+    });
+
+    contentArea.getChildren().addAll(
+        farmDetails,
+        cropDetails,
+        preparation,
+        resources,
+        investment,
+        timeline,
+        savePlan
+    );
+}
+    private void showWarning(String message) {
+    Alert alert = new Alert(Alert.AlertType.WARNING);
+    alert.setTitle("KrushiNext");
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+    alert.showAndWait();
+}
+
+    private void showFinance() {
+        showSimplePage("Expense, Profit & Investment Planner",
+            "Total Spend: ₹4,85,000",
+            "Projected Revenue: ₹14,25,000",
+            "Estimated Profit: ₹9,40,000",
+            "Note: Values are sample estimates.");
+    }
+
+    private void showMarketplace() {
+        showSimplePage("KrushiNext Marketplace",
+            "Oyster Mushroom Spawn",
+            "Dragon Fruit Cuttings",
+            "Fresh Mushroom Harvest",
+            "Connect with verified buyers and nurseries.");
+    }
+
+    private void showExperts() {
+        showSimplePage("Expert Consultation",
+            "Dr. Anjali Deshmukh",
+            "Senior Agronomist",
+            "Specialisation: Mushrooms, Saffron & Polyhouse",
+            "Book an expert consultation.");
+    }
+
+    
+    private void showVoiceAssistant() {
+
+        contentArea.getChildren().clear();
+
+        contentArea.getChildren().addAll(
+            heading("AI Farming & Voice Assistant"),
+            subheading("Speak naturally in Marathi, Hindi, or English for instant crop, weather, and disease help.")
+        );
+
+        addBackButton();
+
+        VBox voice = panel("Voice Assistant");
+
+        Label language = subheading("Selected Language: English");
+
+        Button english = actionButton("English", () ->
+            language.setText("Selected Language: English")
+        );
+
+        Button marathi = actionButton("मराठी (Marathi)", () ->
+            language.setText("Selected Language: Marathi")
+        );
+
+        Button hindi = actionButton("हिंदी (Hindi)", () ->
+            language.setText("Selected Language: Hindi")
+        );
+
+        Button microphone = actionButton("🎙  Tap to Speak", () ->
+            showMessage(
+                "Voice Assistant",
+                "Microphone interface selected. Speech recognition needs to be connected."
+            )
+        );
+
+        TextField question = new TextField();
+        question.setPromptText("Type your farming question here...");
+
+        Button send = actionButton("Send", () -> {
+            if (question.getText().trim().isEmpty()) {
+                showMessage("Message", "Please type your question first.");
+            } else {
+                showMessage(
+                    "Your Question",
+                    question.getText()
+                );
+            }
+        });
+
+        voice.getChildren().addAll(
+            language, english, marathi, hindi, microphone,
+            new Separator(),
+            subheading("Example question: My Oyster mushroom bags show slight yellow spots near the ventilation holes. What should I adjust?"),
+            question, send
+        );
+
+        VBox conversation = panel("Voice & Chat Conversation");
+
+        conversation.getChildren().addAll(
+            subheading("Rajesh (Voice · 10:14 AM)"),
+            subheading("My Oyster mushroom bags show slight yellow spots near the ventilation holes. What should I adjust?"),
+            subheading("KrushiNext AI Agronomist"),
+            subheading("Yellowing near vent holes usually indicates slight moisture loss from direct airflow. Increase shed humidity to 82–85% using a 4-minute misting cycle and angle the exhaust fan away from the racks.")
+        );
+
+        contentArea.getChildren().addAll(voice, conversation);
+    }
+
+    
+private void showSchemes() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Government Schemes & Training Centre"),
+        subheading("Explore government support, agricultural subsidies, crop insurance and farmer training opportunities.")
+    );
+
+    addBackButton();
+
+    // PM-KISAN
+    VBox pmKisan = schemeCard(
+        "PM-KISAN Samman Nidhi",
+        "Provides eligible farmer families with income support through direct benefit transfer.",
+        "Eligibility depends on official scheme rules and exclusion criteria.",
+        "Aadhaar, bank details and land records may be required.",
+        "https://pmkisan.gov.in/",
+        "PM-KISAN"
+    );
+
+    // Crop Insurance
+    VBox insurance = schemeCard(
+        "Pradhan Mantri Fasal Bima Yojana",
+        "Crop insurance support against specified crop losses and natural risks.",
+        "Eligibility depends on notified crops, areas and current scheme guidelines.",
+        "Crop details, land records and bank information may be required.",
+        "https://pmfby.gov.in/",
+        "PMFBY"
+    );
+
+    // MIDH
+    VBox midh = schemeCard(
+        "Mission for Integrated Development of Horticulture",
+        "Supports horticulture development, protected cultivation and related infrastructure.",
+        "Project type, area and applicant eligibility must be checked under current guidelines.",
+        "Project proposal, land documents and cost estimates may be required.",
+        "https://www.nhb.gov.in/online_application_nhb_scheme_2020_21.aspx",
+        "MIDH / NHB"
+    );
+
+    // Maharashtra DBT
+    VBox mahaDBT = schemeCard(
+        "Maharashtra MahaDBT Farmer Schemes",
+        "Explore Maharashtra agriculture subsidies for irrigation, farm machinery, horticulture and other activities.",
+        "Eligibility varies according to the selected scheme and farmer category.",
+        "Aadhaar, bank details, land records and other scheme-specific documents.",
+        "https://mahadbt.maharashtra.gov.in/",
+        "MahaDBT"
+    );
+
+    VBox schemesSection = panel("Available Government Schemes");
+
+    schemesSection.getChildren().addAll(
+        pmKisan,
+        insurance,
+        midh,
+        mahaDBT
+    );
+
+    // Kisan Credit Card
+    VBox kcc = panel("Kisan Credit Card (KCC)");
+
+    kcc.getChildren().addAll(
+        subheading("Farmers can approach participating banks for agricultural credit under the KCC scheme."),
+        subheading("Purpose: Support for eligible farming and related expenses."),
+        subheading("Eligibility and credit limits are decided according to applicable bank and scheme rules."),
+        actionButton("View KCC Information", () ->
+            showMessage(
+                "Kisan Credit Card",
+                "Visit your bank to learn about KCC eligibility, documents, credit limits and application procedures."
+            )
+        )
+    );
+
+    // Farmer Training
+    VBox training = panel("Agricultural Training Centre");
+
+    training.getChildren().addAll(
+        subheading("Learn modern and scientific farming techniques."),
+        subheading("• Commercial Mushroom Cultivation"),
+        subheading("• Protected Cultivation and Polyhouse Farming"),
+        subheading("• Organic Farming and Soil Management"),
+        subheading("• Drip Irrigation and Water Management"),
+        subheading("• Horticulture and High-Value Crop Production"),
+        subheading("Farmers can contact their nearest Krishi Vigyan Kendra (KVK), agricultural university or district agriculture office for available training programmes.")
+    );
+
+    contentArea.getChildren().addAll(
+        schemesSection,
+        kcc,
+        training
+    );
+}
+
+
+// Creates an individual government scheme card
+private VBox schemeCard(
+        String title,
+        String description,
+        String eligibility,
+        String documents,
+        String website,
+        String schemeName) {
+
+    VBox card = panel(title);
+
+    Button applyButton = actionButton("Visit Official Website", () ->
+        openSchemeWebsite(website)
+    );
+
+    Button detailsButton = actionButton("View Details", () ->
+        showMessage(
+            schemeName + " - Information",
+            description + "\n\nEligibility:\n" + eligibility
+            + "\n\nDocuments:\n" + documents
+            + "\n\nPlease verify the latest guidelines on the official website."
+        )
+    );
+
+    HBox buttons = new HBox(10, detailsButton, applyButton);
+
+    card.getChildren().addAll(
+        subheading(description),
+        subheading("Eligibility: " + eligibility),
+        subheading("Documents: " + documents),
+        buttons
+    );
+
+    return card;
+}
+
+
+// Opens the official government website
+private void openSchemeWebsite(String website) {
+
+    try {
+
+        if (java.awt.Desktop.isDesktopSupported()) {
+
+            java.awt.Desktop.getDesktop().browse(
+                new java.net.URI(website)
+            );
+
+        } else {
+
+            showMessage(
+                "Website",
+                "Your system does not support opening websites directly."
+            );
+        }
+
+    } catch (Exception e) {
+
+        showMessage(
+            "Error",
+            "Unable to open the website. Please try again."
+        );
+    }
+}
+
+
+    private void showReports() {
+        showSimplePage("Farming Project Reports",
+            "Farm Information",
+            "Soil Health Report",
+            "Expense and Profit Report",
+            "PDF generation can be connected later.");
+    }
+
+    
+private void showSettings() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Profile & Settings"),
+        subheading("Manage your KrushiNext account and application preferences.")
+    );
+
+    addBackButton();
+
+    // FARMER PROFILE
+    VBox profile = panel("👤 Farmer Profile");
+
+    TextField farmerName = new TextField("Rajesh Patil");
+    farmerName.setPromptText("Enter farmer name");
+
+    TextField mobile = new TextField();
+    mobile.setPromptText("Enter mobile number");
+
+    TextField email = new TextField();
+    email.setPromptText("Enter email address");
+
+    Button saveProfile = actionButton("Save Profile", () ->
+        showMessage(
+            "Profile",
+            "Profile details saved for this session."
+        )
+    );
+
+    profile.getChildren().addAll(
+        subheading("Full Name"),
+        farmerName,
+        subheading("Mobile Number"),
+        mobile,
+        subheading("Email Address"),
+        email,
+        saveProfile
+    );
+
+    // LANGUAGE SETTINGS
+    VBox language = panel("🌐 Language Preferences");
+
+    ComboBox<String> languageChoice = new ComboBox<>();
+
+    languageChoice.getItems().addAll(
+        "English",
+        "Marathi",
+        "Hindi"
+    );
+
+    languageChoice.setValue("English");
+
+    language.getChildren().addAll(
+        subheading("Select your preferred language"),
+        languageChoice,
+        actionButton("Save Language", () ->
+            showMessage(
+                "Language",
+                "Selected language: " + languageChoice.getValue()
+                + "\nFull application translation can be connected later."
+            )
+        )
+    );
+
+    // NOTIFICATION SETTINGS
+    VBox notifications = panel("🔔 Notification Preferences");
+
+    CheckBox weather = new CheckBox("Weather Alerts");
+    CheckBox crop = new CheckBox("Crop Health Reminders");
+    CheckBox irrigation = new CheckBox("Irrigation Reminders");
+    CheckBox marketplace = new CheckBox("Marketplace Updates");
+    CheckBox schemes = new CheckBox("Government Scheme Updates");
+
+    weather.setSelected(true);
+    crop.setSelected(true);
+    irrigation.setSelected(true);
+    marketplace.setSelected(true);
+    schemes.setSelected(true);
+
+    notifications.getChildren().addAll(
+        subheading("Choose which notifications you want to receive"),
+        weather,
+        crop,
+        irrigation,
+        marketplace,
+        schemes,
+        actionButton("Save Notification Preferences", () ->
+            showMessage(
+                "Notifications",
+                "Your notification preferences are saved for this session."
+            )
+        )
+    );
+
+    // PRIVACY AND SECURITY
+    VBox security = panel("🔐 Privacy & Security");
+
+    security.getChildren().addAll(
+        subheading("Manage your account security."),
+        actionButton("Change Password", () ->
+            showMessage(
+                "Change Password",
+                "Password changing will be available after backend authentication is connected."
+            )
+        ),
+        actionButton("Privacy Information", () ->
+            showMessage(
+                "Privacy",
+                "Your account information should be handled securely. "
+                + "Connect backend authentication and data protection before storing real farmer information."
+            )
+        )
+    );
+
+    // APPEARANCE
+    VBox appearance = panel("🎨 Appearance Settings");
+
+    ComboBox<String> themeChoice = new ComboBox<>();
+
+    themeChoice.getItems().addAll(
+        "Light Green Theme",
+        "Dark Green Theme"
+    );
+
+    themeChoice.setValue("Light Green Theme");
+
+    appearance.getChildren().addAll(
+        subheading("Select dashboard appearance"),
+        themeChoice,
+        actionButton("Save Appearance", () ->
+            showMessage(
+                "Appearance",
+                "Selected theme: " + themeChoice.getValue()
+                + "\nTheme switching can be connected later."
+            )
+        )
+    );
+
+    contentArea.getChildren().addAll(
+        profile,
+        language,
+        notifications,
+        security,
+        appearance
+    );
+}
+
+
+    private void showSimplePage(String title, String... information) {
+
+        contentArea.getChildren().clear();
+
+        contentArea.getChildren().addAll(
+            heading(title),
+            actionButton("← Back to Dashboard",
+                () -> switchView("home"))
+        );
+
+        VBox box = panel(title);
+
+        for (String item : information) {
+            box.getChildren().add(subheading(item));
+        }
+
+        contentArea.getChildren().add(box);
+    }
+
+private void showMessage(String title, String message) {
+
+    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+    alert.showAndWait();
+}
+
+
+    // ================= COMMON COMPONENTS =================
+
+    private Label heading(String text) {
+
+        Label label = new Label(text);
+
+        label.setStyle(
+            "-fx-font-size: 25px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        return label;
+    }
+
+    private Label subheading(String text) {
+
+        Label label = new Label(text);
+        label.setWrapText(true);
+
+        label.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-text-fill: " + muted + ";"
+        );
+
+        return label;
+    }
+
+    private VBox panel(String title) {
+
+        VBox box = new VBox(14);
+        box.setPadding(new Insets(20));
+
+        box.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: #DCE5D9;" +
+            "-fx-border-radius: 12;"
+        );
+
+        Label label = new Label(title);
+
+        label.setStyle(
+            "-fx-font-size: 17px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        box.getChildren().add(label);
+
+        return box;
+    }
+
+    private Button actionButton(String text, Runnable action) {
+
+        Button button = new Button(text);
+
+        button.setStyle(
+            "-fx-background-color: " + green + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 12px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-padding: 10 16 10 16;" +
+            "-fx-background-radius: 8;"
+        );
+
+        button.setOnAction(e -> action.run());
+
+        return button;
+    }
+
+    private void addBackButton() {
+
+        contentArea.getChildren().add(
+            actionButton("← Back to Dashboard",
+                () -> switchView("home"))
+        );
+    }
+
+private void showGrowthManagement() {
+
+    contentArea.getChildren().clear();
+
+    // Page heading
+    contentArea.getChildren().addAll(
+        heading("Growth Management"),
+        subheading("Monitor crop development and manage crop care activities.")
+    );
+    addBackButton();
+
+    // Overview section
+    VBox overview = panel("Growth Overview");
+
+    HBox overviewCards = new HBox(15);
+
+    VBox active = panel("Active Crops");
+    active.getChildren().add(heading("04"));
+
+    VBox healthy = panel("Growing Normally");
+    healthy.getChildren().add(heading("03"));
+
+    VBox attention = panel("Need Attention");
+    attention.getChildren().add(heading("01"));
+
+    overviewCards.getChildren().addAll(active, healthy, attention);
+    overview.getChildren().add(overviewCards);
+
+    // Crop growth progress
+    VBox crops = panel("My Growing Crops");
+
+    VBox mushroom = new VBox(8);
+    mushroom.getChildren().addAll(
+        heading("Oyster Mushroom"),
+        subheading("Stage: Fruiting"),
+        subheading("Growth Progress: 75%")
+    );
+
+    ProgressBar mushroomProgress = new ProgressBar(0.75);
+    mushroomProgress.setMaxWidth(Double.MAX_VALUE);
+    mushroom.getChildren().add(mushroomProgress);
+
+    VBox dragonFruit = new VBox(8);
+    dragonFruit.getChildren().addAll(
+        heading("Dragon Fruit"),
+        subheading("Stage: Vegetative Growth"),
+        subheading("Growth Progress: 55%")
+    );
+
+    ProgressBar dragonProgress = new ProgressBar(0.55);
+    dragonProgress.setMaxWidth(Double.MAX_VALUE);
+    dragonFruit.getChildren().add(dragonProgress);
+
+    VBox saffron = new VBox(8);
+    saffron.getChildren().addAll(
+        heading("Saffron"),
+        subheading("Stage: Leaf Development"),
+        subheading("Growth Progress: 35%")
+    );
+
+    ProgressBar saffronProgress = new ProgressBar(0.35);
+    saffronProgress.setMaxWidth(Double.MAX_VALUE);
+    saffron.getChildren().add(saffronProgress);
+
+    crops.getChildren().addAll(
+        mushroom, dragonFruit, saffron
+    );
+
+    // Crop care activities
+    VBox care = panel("Crop Care Activities");
+
+    care.getChildren().addAll(
+        subheading("Watering: Check soil moisture regularly."),
+        subheading("Fertilization: Follow the crop-specific nutrient schedule."),
+        subheading("Maintenance: Remove unwanted weeds and damaged plant parts."),
+        subheading("Inspection: Check crops regularly for pests and diseases.")
+    );
+
+    // Growth observations
+    VBox observations = panel("Growth Observations");
+
+    TextArea observationInput = new TextArea();
+    observationInput.setPromptText(
+        "Enter your crop growth observations here..."
+    );
+    observationInput.setPrefRowCount(3);
+
+    Button saveObservation = new Button("Save Observation");
+
+    saveObservation.setOnAction(e -> {
+        String note = observationInput.getText().trim();
+
+        if (note.isEmpty()) {
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Please enter an observation first."
+            ).showAndWait();
+        } else {
+            new Alert(
+                Alert.AlertType.INFORMATION,
+                "Observation saved for this session."
+            ).showAndWait();
+
+            observationInput.clear();
+        }
+    });
+
+    observations.getChildren().addAll(
+        subheading("Record changes noticed during crop growth."),
+        observationInput,
+        saveObservation
+    );
+
+    // Harvest readiness
+    VBox harvest = panel("Harvest Readiness");
+
+    harvest.getChildren().addAll(
+        subheading("Oyster Mushroom: Harvest monitoring required."),
+        subheading("Dragon Fruit: Continue vegetative growth monitoring."),
+        subheading("Saffron: Monitor upcoming flowering stage.")
+    );
+
+    // Add all sections to dashboard
+    contentArea.getChildren().addAll(
+        overview,
+        crops,
+        care,
+        observations,
+        harvest
+    );
+}
+
+
+
+private void showCropCalendar() {
+
+    contentArea.getChildren().clear();
+
+    // Page heading
+    contentArea.getChildren().addAll(
+        heading("Crop Calendar"),
+        subheading("Plan and track important farming activities according to dates.")
+    );
+    addBackButton();
+
+    // Calendar overview
+    VBox overview = panel("Calendar Overview");
+
+    HBox overviewCards = new HBox(15);
+
+    VBox upcoming = panel("Upcoming Activities");
+    upcoming.getChildren().add(heading("05"));
+
+    VBox completed = panel("Completed Activities");
+    completed.getChildren().add(heading("08"));
+
+    VBox pending = panel("Pending Activities");
+    pending.getChildren().add(heading("03"));
+
+    overviewCards.getChildren().addAll(
+        upcoming, completed, pending
+    );
+
+    overview.getChildren().add(overviewCards);
+
+    // Monthly schedule
+    VBox schedule = panel("Farming Activity Schedule");
+
+    schedule.getChildren().addAll(
+        heading("December 2026"),
+
+        subheading("18 Dec  |  Oyster Mushroom  |  Check growing conditions"),
+        subheading("19 Dec  |  Dragon Fruit  |  Irrigation check"),
+        subheading("20 Dec  |  Saffron  |  Crop inspection"),
+        subheading("22 Dec  |  Oyster Mushroom  |  Harvest inspection"),
+        subheading("24 Dec  |  Dragon Fruit  |  Nutrient management"),
+        subheading("27 Dec  |  Saffron  |  Growth observation")
+    );
+
+    // Add new activity
+    VBox addActivity = panel("Add Farming Activity");
+
+    TextField activityName = new TextField();
+    activityName.setPromptText("Enter activity name");
+
+    ComboBox<String> cropSelection = new ComboBox<>();
+    cropSelection.getItems().addAll(
+        "Oyster Mushroom",
+        "Dragon Fruit",
+        "Saffron",
+        "Vanilla"
+    );
+    cropSelection.setPromptText("Select crop");
+
+    DatePicker activityDate = new DatePicker();
+    activityDate.setPromptText("Select activity date");
+
+    ComboBox<String> activityType = new ComboBox<>();
+    activityType.getItems().addAll(
+        "Planting",
+        "Irrigation",
+        "Fertilization",
+        "Crop Inspection",
+        "Maintenance",
+        "Harvesting"
+    );
+    activityType.setPromptText("Select activity type");
+
+    Button addButton = new Button("Add Activity");
+
+    addButton.setOnAction(e -> {
+
+        String name = activityName.getText().trim();
+        String crop = cropSelection.getValue();
+        String type = activityType.getValue();
+        java.time.LocalDate date = activityDate.getValue();
+
+        if (name.isEmpty() || crop == null ||
+            type == null || date == null) {
+
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Please fill all activity details."
+            ).showAndWait();
+
+        } else {
+
+            schedule.getChildren().add(
+                subheading(
+                    date + "  |  " + crop + "  |  " +
+                    type + ": " + name
+                )
+            );
+
+            new Alert(
+                Alert.AlertType.INFORMATION,
+                "Farming activity added successfully!"
+            ).showAndWait();
+
+            activityName.clear();
+            cropSelection.setValue(null);
+            activityType.setValue(null);
+            activityDate.setValue(null);
+        }
+    });
+
+    addActivity.getChildren().addAll(
+        activityName,
+        cropSelection,
+        activityDate,
+        activityType,
+        addButton
+    );
+
+    // Farming reminders
+    VBox reminders = panel("Farming Reminders");
+
+    reminders.getChildren().addAll(
+        subheading("Check soil moisture before irrigation."),
+        subheading("Follow the recommended fertilizer schedule."),
+        subheading("Inspect crops regularly for pests and diseases."),
+        subheading("Record actual harvesting dates.")
+    );
+
+    // Add all sections
+    contentArea.getChildren().addAll(
+        overview,
+        schedule,
+        addActivity,
+        reminders
+    );
+}
+    private void showIrrigationManagement() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Irrigation Management"),
+        subheading("Manage water usage and irrigation activities on your farm.")
+    );
+    addBackButton();
+
+    // Irrigation Overview
+    VBox overview = panel("Irrigation Overview");
+
+    HBox cards = new HBox(15);
+
+    VBox waterSource = panel("Water Source");
+    waterSource.getChildren().add(heading("Borewell"));
+
+    VBox system = panel("Irrigation System");
+    system.getChildren().add(heading("Drip Irrigation"));
+
+    VBox status = panel("System Status");
+    status.getChildren().add(heading("Active (Demo)"));
+
+    cards.getChildren().addAll(waterSource, system, status);
+    overview.getChildren().add(cards);
+
+    // Crop-wise irrigation
+    VBox cropWater = panel("Crop-wise Irrigation");
+
+    cropWater.getChildren().addAll(
+        subheading("Oyster Mushroom: Maintain suitable growing-room humidity."),
+        subheading("Dragon Fruit: Check soil moisture before watering."),
+        subheading("Saffron: Follow crop-stage water requirements."),
+        subheading("Vanilla: Maintain suitable moisture around the roots.")
+    );
+
+    // Irrigation schedule
+    VBox schedule = panel("Irrigation Schedule");
+
+    schedule.getChildren().addAll(
+        subheading("Morning: Check soil moisture."),
+        subheading("Afternoon: Inspect irrigation equipment."),
+        subheading("Evening: Review crop water requirements.")
+    );
+
+    // Water monitoring
+    VBox monitoring = panel("Water Monitoring");
+
+    monitoring.getChildren().addAll(
+        subheading("Soil Moisture: Sample reading - 64%"),
+        subheading("Water Availability: Demo status - Available"),
+        subheading("Drip Valve: Demo status - Active")
+    );
+
+    // Irrigation recommendations
+    VBox advice = panel("Smart Irrigation Recommendations");
+
+    advice.getChildren().addAll(
+        subheading("Check soil moisture before irrigation."),
+        subheading("Avoid unnecessary watering."),
+        subheading("Inspect pipes and drip lines regularly."),
+        subheading("Adjust irrigation according to crop requirements.")
+    );
+
+    contentArea.getChildren().addAll(
+        overview,
+        cropWater,
+        schedule,
+        monitoring,
+        advice
+    );
+}
+
+}
