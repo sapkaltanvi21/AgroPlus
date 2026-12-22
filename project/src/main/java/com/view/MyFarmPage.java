@@ -12,24 +12,20 @@ import javafx.scene.layout.VBox;
 
 public class MyFarmPage {
 
-    private final String DARK_GREEN = "#245C40";
-    private final String GREEN = "#367B50";
-    private final String LIGHT_GREEN = "#F3F5EF";
-    private final String SOFT_GREEN = "#DCE9D8";
+    private final String GREEN = "#06452F";
+    private final String LIGHT_GREEN = "#F1F8E9";
 
     public Parent getView() {
 
         VBox main = new VBox(18);
         main.setPadding(new Insets(25));
-        main.setStyle(
-            "-fx-background-color: linear-gradient(to bottom right, #F3F5EF, #DCE9D8);"
-        );
+        main.setStyle("-fx-background-color: " + LIGHT_GREEN + ";");
 
         Label title = new Label("🌱 My Farm");
         title.setStyle(
             "-fx-font-size: 27px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + DARK_GREEN + ";"
+            "-fx-text-fill: " + GREEN + ";"
         );
 
         Label subtitle = new Label(
@@ -39,10 +35,7 @@ public class MyFarmPage {
 
         TabPane tabs = new TabPane();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        tabs.setStyle(
-            "-fx-background-color: transparent;" +
-            "-fx-control-inner-background: rgba(255,255,255,0.30);"
-        );
+        tabs.setStyle("-fx-background-color: " + LIGHT_GREEN + ";");
 
         Tab profileTab = new Tab("Farm Profile");
         profileTab.setContent(createProfileTab());
@@ -84,7 +77,7 @@ public class MyFarmPage {
         label.setStyle(
             "-fx-font-size: 20px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + DARK_GREEN + ";"
+            "-fx-text-fill: " + GREEN + ";"
         );
         return label;
     }
@@ -94,13 +87,6 @@ public class MyFarmPage {
         TextField tf = new TextField();
         tf.setPromptText(prompt);
         tf.setPrefHeight(38);
-        tf.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.78);" +
-            "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
-            "-fx-border-radius: 9;" +
-            "-fx-padding: 8 11 8 11;"
-        );
         return tf;
     }
 
@@ -111,12 +97,6 @@ public class MyFarmPage {
         cb.setPromptText("Select option");
         cb.setPrefWidth(280);
         cb.setPrefHeight(38);
-        cb.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.78);" +
-            "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
-            "-fx-border-radius: 9;"
-        );
         return cb;
     }
 
@@ -126,7 +106,6 @@ public class MyFarmPage {
         grid.setHgap(20);
         grid.setVgap(15);
         grid.setPadding(new Insets(15));
-        grid.setStyle("-fx-background-color: transparent;");
         return grid;
     }
 
@@ -166,7 +145,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("Farm Profile"));
 
@@ -203,7 +181,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("Soil Information"));
 
@@ -258,7 +235,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("Water & Irrigation"));
 
@@ -310,7 +286,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("My Crops"));
 
@@ -329,7 +304,6 @@ public class MyFarmPage {
         cropList.setPromptText("Your added crops will appear here...");
         cropList.setEditable(false);
         cropList.setPrefRowCount(8);
-        styleTextArea(cropList);
 
         Button add = saveButton("Add Crop");
 
@@ -370,7 +344,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("Farm Equipment"));
 
@@ -387,7 +360,6 @@ public class MyFarmPage {
         equipmentList.setPromptText("Your equipment will appear here...");
         equipmentList.setEditable(false);
         equipmentList.setPrefRowCount(8);
-        styleTextArea(equipmentList);
 
         Button add = saveButton("Add Equipment");
 
@@ -429,7 +401,6 @@ public class MyFarmPage {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
-        applyGlassCard(box);
 
         box.getChildren().add(heading("Farm Activities"));
 
@@ -448,13 +419,11 @@ public class MyFarmPage {
         TextArea description = new TextArea();
         description.setPromptText("Enter activity details...");
         description.setPrefRowCount(3);
-        styleTextArea(description);
 
         TextArea activityList = new TextArea();
         activityList.setPromptText("Your farm activity records will appear here...");
         activityList.setEditable(false);
         activityList.setPrefRowCount(8);
-        styleTextArea(activityList);
 
         Button add = saveButton("Add Activity");
 
@@ -496,44 +465,10 @@ public class MyFarmPage {
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.setStyle(
-            "-fx-background: transparent;" +
-            "-fx-background-color: transparent;" +
-            "-fx-border-color: transparent;"
+            "-fx-background: " + LIGHT_GREEN + ";" +
+            "-fx-background-color: " + LIGHT_GREEN + ";"
         );
         return scroll;
-    }
-
-    // Shared transparent glass-card styling for all My Farm tabs.
-    private void applyGlassCard(Region card) {
-        String normalStyle =
-            "-fx-background-color: rgba(255,255,255,0.48);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(54,123,80,0.32);" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 16, 0.14, 0, 4);";
-
-        String hoverStyle =
-            "-fx-background-color: rgba(220,233,216,0.58);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: " + GREEN + ";" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1.6;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.20), 20, 0.18, 0, 5);";
-
-        card.setStyle(normalStyle);
-        card.setOnMouseEntered(e -> card.setStyle(hoverStyle));
-        card.setOnMouseExited(e -> card.setStyle(normalStyle));
-    }
-
-    private void styleTextArea(TextArea area) {
-        area.setStyle(
-            "-fx-control-inner-background: rgba(255,255,255,0.78);" +
-            "-fx-background-color: rgba(255,255,255,0.78);" +
-            "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
-            "-fx-border-radius: 9;"
-        );
     }
 
     private void showWarning(String message) {
