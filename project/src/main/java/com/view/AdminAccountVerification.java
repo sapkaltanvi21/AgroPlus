@@ -1,0 +1,1071 @@
+package com.view;
+
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+
+import java.util.Optional;
+
+public class AdminAccountVerification {
+
+    // ===============================
+    // COLOR THEME
+    // ===============================
+
+    private final String DARK_GREEN = "#10452F";
+    private final String GREEN = "#176B45";
+    private final String OLIVE_GREEN = "#64764B";
+
+    private final String CREAM = "#F5EBD7";
+    private final String BORDER_COLOR = "#E8DFC8";
+
+    // ===============================
+    // MAIN PAGE
+    // ===============================
+
+    private ScrollPane pageContent;
+
+    private VBox mainContent;
+
+    // ===============================
+    // APPLICATION DATA
+    // ===============================
+
+    private ObservableList<ApplicationData> applications =
+            FXCollections.observableArrayList();
+
+    private FilteredList<ApplicationData> filteredApplications;
+
+    // ===============================
+    // DASHBOARD CARDS
+    // ===============================
+
+    private Label totalLabel;
+    private Label pendingLabel;
+    private Label approvedLabel;
+
+    // ===============================
+    // SEARCH AND FILTER
+    // ===============================
+
+    private TextField searchField;
+
+    private ComboBox<String> statusFilter;
+
+    // ===============================
+    // TABLE
+    // ===============================
+
+    private TableView<ApplicationData> applicationTable;
+
+    // ===============================
+    // CONSTRUCTOR
+    // ===============================
+
+    public AdminAccountVerification() {
+
+        loadSampleData();
+
+        filteredApplications = new FilteredList<>(
+                applications, p -> true
+        );
+
+        pageContent = createMainContent();
+    }
+
+    // ===============================
+    // GET PAGE CONTENT
+    // ===============================
+
+    public ScrollPane getPageContent() {
+
+        return pageContent;
+    }
+    // ==========================================
+// MAIN CONTENT
+// ==========================================
+
+private ScrollPane createMainContent() {
+
+    mainContent = new VBox(22);
+
+    mainContent.setPadding(new Insets(28, 30, 25, 30));
+
+    mainContent.setStyle(
+            "-fx-background-color: " + CREAM + ";"
+    );
+
+    // Page Header
+    HBox header = createPageHeader();
+
+    // Summary Cards
+    HBox summaryCards = createSummaryCards();
+
+    // Search and Filter
+    HBox searchFilter = createSearchFilter();
+
+    // Application Table
+    VBox tableSection = createApplicationTable();
+
+    mainContent.getChildren().addAll(
+            header,
+            summaryCards,
+            searchFilter,
+            tableSection
+    );
+
+    ScrollPane scrollPane = new ScrollPane(mainContent);
+
+    scrollPane.setFitToWidth(true);
+    scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+    scrollPane.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-background: " + CREAM + ";"
+    );
+
+    return scrollPane;
+}
+
+
+// ==========================================
+// PAGE HEADER
+// ==========================================
+
+private HBox createPageHeader() {
+
+    Label title = new Label("Account Verification");
+
+    title.setFont(Font.font(
+            "Arial", FontWeight.BOLD, 27
+    ));
+
+    title.setTextFill(Color.web(DARK_GREEN));
+
+    Label subtitle = new Label(
+            "Review and verify farmer and nursery applications."
+    );
+
+    subtitle.setFont(Font.font("Arial", 13));
+    subtitle.setTextFill(Color.web("#777777"));
+
+    VBox titleBox = new VBox(6, title, subtitle);
+
+    titleBox.setAlignment(Pos.CENTER_LEFT);
+
+    HBox header = new HBox(titleBox);
+
+    header.setAlignment(Pos.CENTER_LEFT);
+
+    return header;
+}
+
+
+// ==========================================
+// SUMMARY CARDS
+// ==========================================
+
+private HBox createSummaryCards() {
+
+    totalLabel = new Label("0");
+    pendingLabel = new Label("0");
+    approvedLabel = new Label("0");
+
+    HBox cards = new HBox(18);
+
+    cards.setAlignment(Pos.CENTER);
+
+    VBox totalCard = createSummaryCard(
+            "Total Applications",
+            totalLabel,
+            "#176B45",
+            "▤"
+    );
+
+    VBox pendingCard = createSummaryCard(
+            "Pending Applications",
+            pendingLabel,
+            "#C58B28",
+            "◷"
+    );
+
+    VBox approvedCard = createSummaryCard(
+            "Approved Accounts",
+            approvedLabel,
+            "#347C55",
+            "✓"
+    );
+
+    HBox.setHgrow(totalCard, Priority.ALWAYS);
+    HBox.setHgrow(pendingCard, Priority.ALWAYS);
+    HBox.setHgrow(approvedCard, Priority.ALWAYS);
+
+    cards.getChildren().addAll(
+            totalCard,
+            pendingCard,
+            approvedCard
+    );
+
+    updateSummaryCards();
+
+    return cards;
+}
+
+
+// ==========================================
+// INDIVIDUAL SUMMARY CARD
+// ==========================================
+
+private VBox createSummaryCard(
+        String heading,
+        Label valueLabel,
+        String accentColor,
+        String iconText) {
+
+    Label icon = new Label(iconText);
+
+    icon.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+    icon.setTextFill(Color.web(accentColor));
+
+    valueLabel.setFont(Font.font(
+            "Arial", FontWeight.BOLD, 28
+    ));
+
+    valueLabel.setTextFill(Color.web(DARK_GREEN));
+
+    Label title = new Label(heading);
+
+    title.setFont(Font.font("Arial", 13));
+    title.setTextFill(Color.web("#666666"));
+
+    VBox card = new VBox(12);
+
+    card.setPadding(new Insets(20));
+
+    card.setMinHeight(125);
+    card.setPrefHeight(125);
+
+    card.setAlignment(Pos.CENTER_LEFT);
+
+    card.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 14;" +
+            "-fx-border-width: 1;" +
+            "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.07), 8, 0, 0, 3);"
+    );
+
+    Region spacer = new Region();
+
+    HBox top = new HBox(icon, spacer);
+
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+
+    card.getChildren().addAll(
+            top,
+            valueLabel,
+            title
+    );
+
+    return card;
+}
+
+
+// ==========================================
+// UPDATE SUMMARY CARDS
+// ==========================================
+
+private void updateSummaryCards() {
+
+    if (totalLabel == null ||
+            pendingLabel == null ||
+            approvedLabel == null) {
+        return;
+    }
+
+    totalLabel.setText(
+            String.valueOf(applications.size())
+    );
+
+    long pending = applications.stream()
+            .filter(a -> a.getStatus().equals("Pending"))
+            .count();
+
+    long approved = applications.stream()
+            .filter(a -> a.getStatus().equals("Approved"))
+            .count();
+
+    pendingLabel.setText(String.valueOf(pending));
+
+    approvedLabel.setText(String.valueOf(approved));
+}
+// ==========================================
+// SEARCH AND FILTER
+// ==========================================
+
+private HBox createSearchFilter() {
+
+    Label searchIcon = new Label("⌕");
+    searchIcon.setFont(Font.font(22));
+    searchIcon.setTextFill(Color.web(DARK_GREEN));
+
+    searchField = new TextField();
+    searchField.setPromptText("Search by Name or Application ID...");
+    searchField.setPrefWidth(300);
+    searchField.setPrefHeight(40);
+
+    searchField.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 8;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 8;" +
+            "-fx-font-size: 12px;"
+    );
+
+    statusFilter = new ComboBox<>();
+
+    statusFilter.getItems().addAll(
+            "All Status",
+            "Pending",
+            "Approved",
+            "Rejected"
+    );
+
+    statusFilter.setValue("All Status");
+    statusFilter.setPrefWidth(150);
+    statusFilter.setPrefHeight(40);
+
+    statusFilter.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 8;" +
+            "-fx-background-radius: 8;"
+    );
+
+    searchField.textProperty().addListener(
+            (obs, oldValue, newValue) -> applyFilters()
+    );
+
+    statusFilter.valueProperty().addListener(
+            (obs, oldValue, newValue) -> applyFilters()
+    );
+
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+
+    HBox searchBox = new HBox(8, searchIcon, searchField);
+    searchBox.setAlignment(Pos.CENTER_LEFT);
+
+    HBox filterBox = new HBox(10, new Label("Status:"), statusFilter);
+    filterBox.setAlignment(Pos.CENTER_RIGHT);
+
+    HBox container = new HBox(
+            15, searchBox, spacer, filterBox
+    );
+
+    container.setAlignment(Pos.CENTER_LEFT);
+
+    return container;
+}
+
+
+// ==========================================
+// APPLY SEARCH AND FILTER
+// ==========================================
+
+private void applyFilters() {
+
+    String searchText = searchField.getText()
+            .trim()
+            .toLowerCase();
+
+    String selectedStatus = statusFilter.getValue();
+
+    filteredApplications.setPredicate(application -> {
+
+        boolean matchesSearch =
+                application.getApplicantName()
+                        .toLowerCase()
+                        .contains(searchText)
+                ||
+                application.getApplicationId()
+                        .toLowerCase()
+                        .contains(searchText);
+
+        boolean matchesStatus =
+                selectedStatus.equals("All Status")
+                ||
+                application.getStatus()
+                        .equals(selectedStatus);
+
+        return matchesSearch && matchesStatus;
+    });
+}
+
+
+// ==========================================
+// APPLICATION TABLE SECTION
+// ==========================================
+
+private VBox createApplicationTable() {
+
+    Label tableTitle = new Label("Application Details");
+
+    tableTitle.setFont(Font.font(
+            "Arial", FontWeight.BOLD, 18
+    ));
+
+    tableTitle.setTextFill(Color.web(DARK_GREEN));
+
+    applicationTable = new TableView<>();
+
+    applicationTable.setItems(filteredApplications);
+
+    applicationTable.setColumnResizePolicy(
+            TableView.CONSTRAINED_RESIZE_POLICY
+    );
+
+    applicationTable.setPrefHeight(450);
+    applicationTable.setMinHeight(350);
+
+    applicationTable.setPlaceholder(
+            new Label("No applications found.")
+    );
+
+    applicationTable.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 10;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 10;" +
+            "-fx-font-size: 12px;"
+    );
+
+    // Application ID
+    TableColumn<ApplicationData, String> idColumn =
+            new TableColumn<>("Application ID");
+
+    idColumn.setCellValueFactory(
+            data -> data.getValue().applicationIdProperty()
+    );
+
+    // Applicant Name
+    TableColumn<ApplicationData, String> nameColumn =
+            new TableColumn<>("Applicant Name");
+
+    nameColumn.setCellValueFactory(
+            data -> data.getValue().applicantNameProperty()
+    );
+
+    // Account Type
+    TableColumn<ApplicationData, String> typeColumn =
+            new TableColumn<>("Account Type");
+
+    typeColumn.setCellValueFactory(
+            data -> data.getValue().accountTypeProperty()
+    );
+
+    // Mobile Number
+    TableColumn<ApplicationData, String> mobileColumn =
+            new TableColumn<>("Mobile");
+
+    mobileColumn.setCellValueFactory(
+            data -> data.getValue().mobileProperty()
+    );
+
+    // Status
+    TableColumn<ApplicationData, String> statusColumn =
+            new TableColumn<>("Status");
+
+    statusColumn.setCellValueFactory(
+            data -> data.getValue().statusProperty()
+    );
+
+    statusColumn.setCellFactory(column ->
+            new TableCell<ApplicationData, String>() {
+
+        @Override
+        protected void updateItem(String status, boolean empty) {
+
+            super.updateItem(status, empty);
+
+            if (empty || status == null) {
+                setText(null);
+                setStyle("");
+                return;
+            }
+
+            setText(status);
+
+            if (status.equals("Pending")) {
+
+                setStyle(
+                        "-fx-text-fill: #C58B28;" +
+                        "-fx-font-weight: bold;"
+                );
+
+            } else if (status.equals("Approved")) {
+
+                setStyle(
+                        "-fx-text-fill: #27804A;" +
+                        "-fx-font-weight: bold;"
+                );
+
+            } else if (status.equals("Rejected")) {
+
+                setStyle(
+                        "-fx-text-fill: #C0392B;" +
+                        "-fx-font-weight: bold;"
+                );
+            }
+        }
+    });
+
+    // Action
+    TableColumn<ApplicationData, Void> actionColumn =
+            new TableColumn<>("Action");
+
+    actionColumn.setCellFactory(column ->
+            new TableCell<ApplicationData, Void>() {
+
+        private final Button viewButton = new Button("View");
+
+        {
+            viewButton.setStyle(
+                    "-fx-background-color: #176B45;" +
+                    "-fx-text-fill: white;" +
+                    "-fx-font-size: 11px;" +
+                    "-fx-font-weight: bold;" +
+                    "-fx-background-radius: 6;" +
+                    "-fx-padding: 6 15 6 15;" +
+                    "-fx-cursor: hand;"
+            );
+
+            viewButton.setOnAction(event -> {
+
+                ApplicationData application =
+                        getTableView().getItems().get(getIndex());
+
+                showApplicationDetails(application);
+            });
+        }
+
+        @Override
+        protected void updateItem(Void item, boolean empty) {
+
+            super.updateItem(item, empty);
+
+            if (empty) {
+                setGraphic(null);
+            } else {
+                setGraphic(viewButton);
+                setAlignment(Pos.CENTER);
+            }
+        }
+    });
+
+    applicationTable.getColumns().addAll(
+            idColumn,
+            nameColumn,
+            typeColumn,
+            mobileColumn,
+            statusColumn,
+            actionColumn
+    );
+
+    VBox tableBox = new VBox(15);
+
+    tableBox.setPadding(new Insets(20));
+
+    tableBox.setStyle(
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 14;"
+    );
+
+    tableBox.getChildren().addAll(
+            tableTitle,
+            applicationTable
+    );
+
+    return tableBox;
+}
+// ==========================================
+// VIEW APPLICATION DETAILS
+// ==========================================
+
+private void showApplicationDetails(ApplicationData application) {
+
+    Dialog<ButtonType> dialog = new Dialog<>();
+
+    dialog.setTitle("Application Details");
+    dialog.setHeaderText("Review Applicant Information");
+
+    ButtonType approveButton = new ButtonType(
+            "✓ Approve",
+            ButtonBar.ButtonData.OK_DONE
+    );
+
+    ButtonType rejectButton = new ButtonType(
+            "✕ Reject",
+            ButtonBar.ButtonData.OTHER
+    );
+
+    ButtonType closeButton = new ButtonType(
+            "Close",
+            ButtonBar.ButtonData.CANCEL_CLOSE
+    );
+
+    dialog.getDialogPane().getButtonTypes().addAll(
+            approveButton,
+            rejectButton,
+            closeButton
+    );
+
+    GridPane details = new GridPane();
+
+    details.setHgap(20);
+    details.setVgap(15);
+    details.setPadding(new Insets(20));
+
+    addDetailRow(details, 0, "Application ID:",
+            application.getApplicationId());
+
+    addDetailRow(details, 1, "Applicant Name:",
+            application.getApplicantName());
+
+    addDetailRow(details, 2, "Account Type:",
+            application.getAccountType());
+
+    addDetailRow(details, 3, "Mobile Number:",
+            application.getMobile());
+
+    addDetailRow(details, 4, "Email:",
+            application.getEmail());
+
+    addDetailRow(details, 5, "Address:",
+            application.getAddress());
+
+    addDetailRow(details, 6, "Status:",
+            application.getStatus());
+
+    if (!application.getRejectionReason().isEmpty()) {
+
+        addDetailRow(details, 7, "Rejection Reason:",
+                application.getRejectionReason());
+    }
+
+    dialog.getDialogPane().setContent(details);
+
+    dialog.getDialogPane().setPrefWidth(480);
+
+    // Disable Approve and Reject for processed applications
+    Node approveNode = dialog.getDialogPane()
+            .lookupButton(approveButton);
+
+    Node rejectNode = dialog.getDialogPane()
+            .lookupButton(rejectButton);
+
+    boolean isPending = application.getStatus().equals("Pending");
+
+    approveNode.setDisable(!isPending);
+    rejectNode.setDisable(!isPending);
+
+    Optional<ButtonType> result = dialog.showAndWait();
+
+    if (result.isPresent()) {
+
+        if (result.get() == approveButton) {
+
+            application.setStatus("Approved");
+
+            application.setRejectionReason("");
+
+            applicationTable.refresh();
+
+            updateSummaryCards();
+
+            showMessage(
+                    "Success",
+                    "Application approved successfully."
+            );
+
+        } else if (result.get() == rejectButton) {
+
+            showRejectDialog(application);
+        }
+    }
+}
+
+
+// ==========================================
+// ADD DETAIL ROW
+// ==========================================
+
+private void addDetailRow(
+        GridPane grid,
+        int row,
+        String heading,
+        String value) {
+
+    Label headingLabel = new Label(heading);
+
+    headingLabel.setFont(
+            Font.font("Arial", FontWeight.BOLD, 12)
+    );
+
+    headingLabel.setTextFill(Color.web(DARK_GREEN));
+
+    Label valueLabel = new Label(
+            value == null || value.isEmpty() ? "Not provided" : value
+    );
+
+    valueLabel.setFont(Font.font("Arial", 12));
+
+    valueLabel.setTextFill(Color.web("#444444"));
+
+    valueLabel.setWrapText(true);
+
+    grid.add(headingLabel, 0, row);
+    grid.add(valueLabel, 1, row);
+}
+
+
+// ==========================================
+// REJECT APPLICATION
+// ==========================================
+
+private void showRejectDialog(ApplicationData application) {
+
+    Dialog<ButtonType> dialog = new Dialog<>();
+
+    dialog.setTitle("Reject Application");
+    dialog.setHeaderText(
+            "Enter the reason for rejecting this application."
+    );
+
+    ButtonType confirmButton = new ButtonType(
+            "Confirm Reject",
+            ButtonBar.ButtonData.OK_DONE
+    );
+
+    ButtonType cancelButton = new ButtonType(
+            "Cancel",
+            ButtonBar.ButtonData.CANCEL_CLOSE
+    );
+
+    dialog.getDialogPane().getButtonTypes().addAll(
+            confirmButton,
+            cancelButton
+    );
+
+    Label reasonLabel = new Label("Rejection Reason");
+
+    reasonLabel.setFont(
+            Font.font("Arial", FontWeight.BOLD, 13)
+    );
+
+    TextArea reasonArea = new TextArea();
+
+    reasonArea.setPromptText(
+            "Enter the reason for rejection..."
+    );
+
+    reasonArea.setPrefRowCount(5);
+
+    reasonArea.setWrapText(true);
+
+    reasonArea.setStyle(
+            "-fx-font-size: 12px;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 8;"
+    );
+
+    VBox content = new VBox(12);
+
+    content.setPadding(new Insets(15));
+
+    content.getChildren().addAll(
+            reasonLabel,
+            reasonArea
+    );
+
+    dialog.getDialogPane().setContent(content);
+
+    dialog.getDialogPane().setPrefWidth(420);
+
+    Button confirmNode = (Button) dialog.getDialogPane()
+            .lookupButton(confirmButton);
+
+    confirmNode.addEventFilter(
+            javafx.event.ActionEvent.ACTION,
+            event -> {
+
+                if (reasonArea.getText().trim().isEmpty()) {
+
+                    event.consume();
+
+                    showMessage(
+                            "Required",
+                            "Please enter a rejection reason."
+                    );
+                }
+            }
+    );
+
+    Optional<ButtonType> result = dialog.showAndWait();
+
+    if (result.isPresent() &&
+            result.get() == confirmButton) {
+
+        String reason = reasonArea.getText().trim();
+
+        application.setStatus("Rejected");
+
+        application.setRejectionReason(reason);
+
+        applicationTable.refresh();
+
+        updateSummaryCards();
+
+        showMessage(
+                "Application Rejected",
+                "The application has been rejected successfully."
+        );
+    }
+}
+
+
+// ==========================================
+// COMMON MESSAGE
+// ==========================================
+
+private void showMessage(String title, String message) {
+
+    Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+
+    alert.showAndWait();
+}
+// ==========================================
+// LOAD SAMPLE DATA
+// ==========================================
+
+private void loadSampleData() {
+
+    applications.addAll(
+
+            new ApplicationData(
+                    "AV001",
+                    "Rahul Patil",
+                    "Farmer",
+                    "9876543210",
+                    "rahul@gmail.com",
+                    "Pune, Maharashtra",
+                    "Pending",
+                    ""
+            ),
+
+            new ApplicationData(
+                    "AV002",
+                    "Sneha Jadhav",
+                    "Nursery",
+                    "9876543211",
+                    "sneha@gmail.com",
+                    "Satara, Maharashtra",
+                    "Approved",
+                    ""
+            ),
+
+            new ApplicationData(
+                    "AV003",
+                    "Amit Shinde",
+                    "Farmer",
+                    "9876543212",
+                    "amit@gmail.com",
+                    "Nashik, Maharashtra",
+                    "Pending",
+                    ""
+            ),
+
+            new ApplicationData(
+                    "AV004",
+                    "Priya Pawar",
+                    "Nursery",
+                    "9876543213",
+                    "priya@gmail.com",
+                    "Kolhapur, Maharashtra",
+                    "Rejected",
+                    "Incomplete registration information."
+            ),
+
+            new ApplicationData(
+                    "AV005",
+                    "Sagar More",
+                    "Farmer",
+                    "9876543214",
+                    "sagar@gmail.com",
+                    "Pune, Maharashtra",
+                    "Approved",
+                    ""
+            ),
+
+            new ApplicationData(
+                    "AV006",
+                    "Pooja Deshmukh",
+                    "Nursery",
+                    "9876543215",
+                    "pooja@gmail.com",
+                    "Sangli, Maharashtra",
+                    "Pending",
+                    ""
+            )
+    );
+}
+
+
+// ==========================================
+// APPLICATION DATA MODEL
+// ==========================================
+
+public static class ApplicationData {
+
+    private final javafx.beans.property.SimpleStringProperty applicationId;
+
+    private final javafx.beans.property.SimpleStringProperty applicantName;
+
+    private final javafx.beans.property.SimpleStringProperty accountType;
+
+    private final javafx.beans.property.SimpleStringProperty mobile;
+
+    private final javafx.beans.property.SimpleStringProperty email;
+
+    private final javafx.beans.property.SimpleStringProperty address;
+
+    private final javafx.beans.property.SimpleStringProperty status;
+
+    private final javafx.beans.property.SimpleStringProperty rejectionReason;
+
+
+    public ApplicationData(
+            String applicationId,
+            String applicantName,
+            String accountType,
+            String mobile,
+            String email,
+            String address,
+            String status,
+            String rejectionReason) {
+
+        this.applicationId =
+                new javafx.beans.property.SimpleStringProperty(applicationId);
+
+        this.applicantName =
+                new javafx.beans.property.SimpleStringProperty(applicantName);
+
+        this.accountType =
+                new javafx.beans.property.SimpleStringProperty(accountType);
+
+        this.mobile =
+                new javafx.beans.property.SimpleStringProperty(mobile);
+
+        this.email =
+                new javafx.beans.property.SimpleStringProperty(email);
+
+        this.address =
+                new javafx.beans.property.SimpleStringProperty(address);
+
+        this.status =
+                new javafx.beans.property.SimpleStringProperty(status);
+
+        this.rejectionReason =
+                new javafx.beans.property.SimpleStringProperty(rejectionReason);
+    }
+
+
+    // GETTERS
+
+    public String getApplicationId() {
+        return applicationId.get();
+    }
+
+    public String getApplicantName() {
+        return applicantName.get();
+    }
+
+    public String getAccountType() {
+        return accountType.get();
+    }
+
+    public String getMobile() {
+        return mobile.get();
+    }
+
+    public String getEmail() {
+        return email.get();
+    }
+
+    public String getAddress() {
+        return address.get();
+    }
+
+    public String getStatus() {
+        return status.get();
+    }
+
+    public String getRejectionReason() {
+        return rejectionReason.get();
+    }
+
+
+    // SETTERS
+
+    public void setStatus(String status) {
+        this.status.set(status);
+    }
+
+    public void setRejectionReason(String reason) {
+        this.rejectionReason.set(reason);
+    }
+
+
+    // PROPERTY METHODS
+
+    public javafx.beans.property.SimpleStringProperty applicationIdProperty() {
+        return applicationId;
+    }
+
+    public javafx.beans.property.SimpleStringProperty applicantNameProperty() {
+        return applicantName;
+    }
+
+    public javafx.beans.property.SimpleStringProperty accountTypeProperty() {
+        return accountType;
+    }
+
+    public javafx.beans.property.SimpleStringProperty mobileProperty() {
+        return mobile;
+    }
+
+    public javafx.beans.property.SimpleStringProperty statusProperty() {
+        return status;
+    }
+}
+
+}
