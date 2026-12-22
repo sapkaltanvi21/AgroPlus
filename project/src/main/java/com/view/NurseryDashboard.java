@@ -14,6 +14,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
@@ -66,6 +67,8 @@ public class NurseryDashboard {
     private BorderPane root;
     private Node dashboardContent;
     private Timeline clock;
+    private Stage primaryStage;
+    private VBox mainArea;
 
     private final ObservableList<Product> products =
         FXCollections.observableArrayList();
@@ -86,14 +89,10 @@ public class NurseryDashboard {
     public Scene getScene() {
 
         root = new BorderPane();
-        root.setStyle(
-            "-fx-background-color: " + background + ";"
-        );
+        KrushiNextTheme.applyDashboardBackground(root);
 
-        // Fixed header
-        root.setTop(createHeader());
-
-        // Fixed sidebar
+        // Fixed sidebar and a right-side area containing the header
+        // and the scrollable page content.
 // Scrollable Sidebar
 // FIXED NON-SCROLLABLE SIDEBAR
 VBox sidebar = createSidebar();
@@ -107,11 +106,38 @@ sidebar.setMaxHeight(Double.MAX_VALUE);
 root.setLeft(sidebar);
         // Main content
         content = new VBox(12);
+        content.setStyle("-fx-background-color: transparent;");
+        content.setBackground(Background.EMPTY);
         content.setPadding(new Insets(18));
         content.setFillWidth(true);
         content.setMaxWidth(Double.MAX_VALUE);
         content.setMinHeight(Region.USE_PREF_SIZE);
         content.setMinWidth(0);
+
+        // Apply the common KrushiNext theme to every feature page added
+        // inside the dashboard content area, including pages opened by
+        // sidebar buttons and dashboard quick actions.
+        content.getChildren().addListener((ListChangeListener<Node>) change -> {
+            while (change.next()) {
+                if (change.wasAdded()) {
+                    for (Node addedNode : change.getAddedSubList()) {
+                        applyFeatureTheme(addedNode);
+                    }
+                }
+            }
+        });
+
+        // Keep the shared background visible even when another feature
+        // tries to assign its own solid page background.
+        content.styleProperty().addListener((obs, oldStyle, newStyle) -> {
+            if (newStyle != null &&
+                    newStyle.toLowerCase().contains("-fx-background-color") &&
+                    !newStyle.toLowerCase().contains("transparent")) {
+                content.setStyle("-fx-background-color: transparent;");
+                content.setBackground(Background.EMPTY);
+            }
+        });
+
        inventoryManagement =new InventoryManagement(content, this::showDashboard);
         // IMPORTANT: Only ONE ScrollPane
         scrollPane = new ScrollPane();
@@ -124,28 +150,25 @@ root.setLeft(sidebar);
         scrollPane.setFitToHeight(false);
         scrollPane.setPannable(true);
         scrollPane.setFitToWidth(true);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
-        scrollPane.setVbarPolicy(
-            ScrollPane.ScrollBarPolicy.AS_NEEDED
-        );
-
-        scrollPane.setHbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-        );
-
         scrollPane.setStyle(
-            "-fx-background: " + background + ";" +
-            "-fx-background-color: " + background + ";" +
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;" +
             "-fx-border-color: transparent;"
         );
+        scrollPane.setBackground(Background.EMPTY);
 
-        // Only center content scrolls
-        root.setCenter(scrollPane);
+        // Header and page content share the area to the right of the sidebar.
+        mainArea = new VBox();
+        HBox header = createHeader();
+        mainArea.getChildren().addAll(header, scrollPane);
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        root.setCenter(mainArea);
 
-// IMPORTANT: Store the original dashboard ScrollPane
-dashboardContent = scrollPane;
+        // IMPORTANT: Store the original dashboard ScrollPane.
+        dashboardContent = scrollPane;
 
 content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -162,6 +185,7 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     }
 
     public void show(Stage stage) {
+    this.primaryStage = stage;
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("AgroPlus - Nursery Dashboard");
@@ -213,9 +237,8 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
             new Insets(12, 12, 10, 12)
         );
 
-        sidebar.setStyle(
-            "-fx-background-color: " + darkGreen + ";"
-        );
+        // Shared Farmer Dashboard sidebar theme (image with gradient fallback).
+        KrushiNextTheme.applySidebar(sidebar);
 
         Label logo = new Label("🌳 KrushiNext");
 
@@ -277,12 +300,12 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         logout.setAlignment(Pos.CENTER_LEFT);
         logout.setPadding(new Insets(2, 10, 8, 14));
 
-        logout.setStyle(
-            "-fx-background-color: transparent;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
-            "-fx-padding: 12;" +
-            "-fx-cursor: hand;"
+        KrushiNextTheme.applyNavButton(logout);
+        logout.setOnMouseEntered(e ->
+            KrushiNextTheme.applyActiveNavButton(logout)
+        );
+        logout.setOnMouseExited(e ->
+            KrushiNextTheme.applyNavButton(logout)
         );
 
         logout.setOnAction(e -> showLogoutConfirmation());
@@ -304,7 +327,7 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     content.setPadding(new Insets(25));
     content.setSpacing(18);
 
-    content.setStyle("-fx-background-color: #F4F8E9;");
+    content.setStyle("-fx-background-color: transparent;");
 
     // HEADING
 
@@ -461,7 +484,8 @@ buttonBar.getChildren().addAll(
 
     scrollPane.setFitToWidth(true);
     scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    scrollPane.setPannable(true);
 
     scrollPane.setStyle(
         "-fx-background: #F4F8E9;" +
@@ -600,7 +624,7 @@ private void showBuyerMarketplace() {
 
     VBox main = new VBox(20);
     main.setPadding(new Insets(25));
-    main.setStyle("-fx-background-color: #F7FBF2;");
+    main.setStyle("-fx-background-color: transparent;");
 
     // PAGE HEADER
 
@@ -1106,7 +1130,7 @@ private void showBuyerMarketplace() {
     scrollPane.setPannable(true);
 
     scrollPane.setVbarPolicy(
-            ScrollPane.ScrollBarPolicy.AS_NEEDED
+            ScrollPane.ScrollBarPolicy.NEVER
     );
 
     scrollPane.setHbarPolicy(
@@ -1143,9 +1167,12 @@ private VBox createMarketplaceCard(
     HBox.setHgrow(card, Priority.ALWAYS);
 
     card.setStyle(
-            "-fx-background-color: " + color + ";" +
-            "-fx-background-radius: 15;" +
-            "-fx-border-radius: 15;"
+            "-fx-background-color: rgba(193,235,190,0.72);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(255,255,255,0.75);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
     );
 
     Label titleLabel = new Label(title);
@@ -1200,7 +1227,7 @@ private void showMarketplaceAlert(String message) {
     VBox page = new VBox(20);
 
     page.setPadding(new Insets(25));
-    page.setStyle("-fx-background-color: #F7FBF2;");
+    page.setStyle("-fx-background-color: transparent;");
 
     // Heading
     Label heading = new Label("🌾 Crop Auction Management");
@@ -1276,7 +1303,7 @@ scrollPane.setFitToHeight(false);
 scrollPane.setPannable(true);
 
 scrollPane.setVbarPolicy(
-        ScrollPane.ScrollBarPolicy.ALWAYS
+        ScrollPane.ScrollBarPolicy.NEVER
 );
 
 scrollPane.setHbarPolicy(
@@ -1299,10 +1326,12 @@ private VBox createAuctionCard(String title, String value) {
     card.setAlignment(Pos.CENTER_LEFT);
 
     card.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 15;" +
-            "-fx-border-color: #D5EACD;" +
-            "-fx-border-radius: 15;"
+            "-fx-background-color: rgba(193,235,190,0.72);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(255,255,255,0.75);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
     );
 
     Label titleLabel = new Label(title);
@@ -1387,28 +1416,40 @@ private VBox createAuctionForm() {
     grid.setHgap(15);
     grid.setVgap(15);
 
-    grid.add(new Label("Farmer Name"), 0, 0);
+    Label farmerLabel = new Label("Farmer Name");
+    Label cropLabel = new Label("Crop Name");
+    Label categoryLabel = new Label("Category");
+    Label quantityLabel = new Label("Quantity (kg)");
+    Label priceLabel = new Label("Minimum Price (₹/kg)");
+    Label startDateLabel = new Label("Starting Date");
+    Label endDateLabel = new Label("Ending Date");
+    Label descriptionLabel = new Label("Description");
+
+    for (Label fieldLabel : new Label[]{
+            farmerLabel, cropLabel, categoryLabel, quantityLabel,
+            priceLabel, startDateLabel, endDateLabel, descriptionLabel}) {
+        fieldLabel.setStyle(
+            "-fx-text-fill: #06452F;" +
+            "-fx-font-weight: bold;" +
+            "-fx-font-size: 13px;"
+        );
+    }
+
+    grid.add(farmerLabel, 0, 0);
     grid.add(farmer, 1, 0);
-
-    grid.add(new Label("Crop Name"), 2, 0);
+    grid.add(cropLabel, 2, 0);
     grid.add(crop, 3, 0);
-
-    grid.add(new Label("Category"), 0, 1);
+    grid.add(categoryLabel, 0, 1);
     grid.add(category, 1, 1);
-
-    grid.add(new Label("Quantity (kg)"), 2, 1);
+    grid.add(quantityLabel, 2, 1);
     grid.add(quantity, 3, 1);
-
-    grid.add(new Label("Minimum Price (₹/kg)"), 0, 2);
+    grid.add(priceLabel, 0, 2);
     grid.add(price, 1, 2);
-
-    grid.add(new Label("Starting Date"), 2, 2);
+    grid.add(startDateLabel, 2, 2);
     grid.add(startDate, 3, 2);
-
-    grid.add(new Label("Ending Date"), 0, 3);
+    grid.add(endDateLabel, 0, 3);
     grid.add(endDate, 1, 3);
-
-    grid.add(new Label("Description"), 0, 4);
+    grid.add(descriptionLabel, 0, 4);
     grid.add(description, 1, 4, 3, 1);
 
     Button addButton = new Button("➕ Add Auction");
@@ -1530,6 +1571,16 @@ private VBox createAuctionForm() {
 private VBox createAvailableAuctions() {
 
     VBox box = new VBox(15);
+
+    box.setPadding(new Insets(18));
+    box.setStyle(
+        "-fx-background-color: rgba(193,235,190,0.72);" +
+        "-fx-background-radius: 18;" +
+        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-radius: 18;" +
+        "-fx-border-width: 1.2;" +
+        "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
+    );
 
     Label title = new Label("🌱 Available Crop Auctions");
 
@@ -1669,6 +1720,16 @@ private VBox createBiddingSection() {
 
     VBox box = new VBox(12);
 
+    box.setPadding(new Insets(18));
+    box.setStyle(
+        "-fx-background-color: rgba(193,235,190,0.72);" +
+        "-fx-background-radius: 18;" +
+        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-radius: 18;" +
+        "-fx-border-width: 1.2;" +
+        "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
+    );
+
     Label title = new Label("🔨 Bidding Management");
 
     title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
@@ -1754,6 +1815,16 @@ private VBox createBiddingSection() {
 private VBox createAuctionResults() {
 
     VBox box = new VBox(12);
+
+    box.setPadding(new Insets(18));
+    box.setStyle(
+        "-fx-background-color: rgba(193,235,190,0.72);" +
+        "-fx-background-radius: 18;" +
+        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-radius: 18;" +
+        "-fx-border-width: 1.2;" +
+        "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
+    );
 
     Label title = new Label("🏆 Auction Results");
 
@@ -2400,6 +2471,7 @@ private void showTransportManagement() {
 
     vehicleCard.setPadding(new Insets(20));
     vehicleCard.setStyle(cardStyle());
+        applyCardHover(vehicleCard);
 
     Label vehicleHeading =
         sectionHeading("🚚 Vehicle Management");
@@ -2505,6 +2577,7 @@ private void showTransportManagement() {
 
     driverCard.setPadding(new Insets(20));
     driverCard.setStyle(cardStyle());
+        applyCardHover(driverCard);
 
     Label driverHeading =
         sectionHeading("👨‍✈️ Driver Management");
@@ -2599,6 +2672,7 @@ private void showTransportManagement() {
 
     deliveryCard.setPadding(new Insets(20));
     deliveryCard.setStyle(cardStyle());
+        applyCardHover(deliveryCard);
 
     Label deliveryHeading =
         sectionHeading("📦 Delivery Management");
@@ -2876,6 +2950,7 @@ private void showTransportManagement() {
 
     expenseCard.setPadding(new Insets(20));
     expenseCard.setStyle(cardStyle());
+        applyCardHover(expenseCard);
 
     Label expenseHeading =
         sectionHeading("💰 Transportation Expenses");
@@ -2968,6 +3043,7 @@ private void addTransportStat(
     card.setMinHeight(110);
 
     card.setStyle(cardStyle());
+        applyCardHover(card);
 
     Label heading = new Label(title);
 
@@ -3129,6 +3205,7 @@ private void showRatingAndReportPage() {
 
     averageCard.setPadding(new Insets(20));
     averageCard.setStyle(cardStyle());
+        applyCardHover(averageCard);
 
     Label averageTitle = new Label("Average Rating");
 
@@ -3151,6 +3228,7 @@ private void showRatingAndReportPage() {
 
     totalReviewsCard.setPadding(new Insets(20));
     totalReviewsCard.setStyle(cardStyle());
+        applyCardHover(totalReviewsCard);
 
     Label reviewsTitle = new Label("Total Reviews");
 
@@ -3173,6 +3251,7 @@ private void showRatingAndReportPage() {
 
     positiveCard.setPadding(new Insets(20));
     positiveCard.setStyle(cardStyle());
+        applyCardHover(positiveCard);
 
     Label positiveTitle = new Label("Positive Reviews");
 
@@ -3373,6 +3452,7 @@ private VBox createReportCard(
     card.setMaxWidth(Double.MAX_VALUE);
 
     card.setStyle(cardStyle());
+        applyCardHover(card);
 
     Label titleLabel = new Label(title);
 
@@ -3445,6 +3525,7 @@ content.getChildren().add(backBox);
     VBox profileCard = new VBox(15);
     profileCard.setPadding(new Insets(25));
     profileCard.setStyle(cardStyle());
+        applyCardHover(profileCard);
 
     Label profileHeading = sectionHeading("👤 Profile Settings");
 
@@ -3472,6 +3553,7 @@ content.getChildren().add(backBox);
     VBox nurseryCard = new VBox(15);
     nurseryCard.setPadding(new Insets(25));
     nurseryCard.setStyle(cardStyle());
+        applyCardHover(nurseryCard);
 
     Label nurseryHeading =
         sectionHeading("🌱 Nursery Information");
@@ -3500,6 +3582,7 @@ content.getChildren().add(backBox);
     VBox securityCard = new VBox(15);
     securityCard.setPadding(new Insets(25));
     securityCard.setStyle(cardStyle());
+        applyCardHover(securityCard);
 
     Label securityHeading =
         sectionHeading("🔐 Security Settings");
@@ -3558,6 +3641,7 @@ content.getChildren().add(backBox);
     VBox notificationCard = new VBox(15);
     notificationCard.setPadding(new Insets(25));
     notificationCard.setStyle(cardStyle());
+        applyCardHover(notificationCard);
 
     Label notificationHeading =
         sectionHeading("🔔 Notification Settings");
@@ -3596,6 +3680,7 @@ content.getChildren().add(backBox);
     VBox appearanceCard = new VBox(15);
     appearanceCard.setPadding(new Insets(25));
     appearanceCard.setStyle(cardStyle());
+        applyCardHover(appearanceCard);
 
     Label appearanceHeading =
         sectionHeading("🎨 Appearance Settings");
@@ -3647,6 +3732,7 @@ content.getChildren().add(backBox);
     VBox aboutCard = new VBox(12);
     aboutCard.setPadding(new Insets(25));
     aboutCard.setStyle(cardStyle());
+        applyCardHover(aboutCard);
 
     Label aboutHeading =
         sectionHeading("ℹ About AgroPlus");
@@ -3702,20 +3788,22 @@ private void addNavButton(
     button.setAlignment(Pos.CENTER_LEFT);
     button.setPadding(new Insets(5, 10, 5, 10));
 
-    button.setStyle(navStyle(false));
+    KrushiNextTheme.applyNavButton(button);
 
     button.setOnMouseEntered(e ->
-        button.setStyle(navStyle(true))
+        KrushiNextTheme.applyActiveNavButton(button)
     );
 
     button.setOnMouseExited(e ->
-        button.setStyle(navStyle(false))
+        KrushiNextTheme.applyNavButton(button)
     );
 
     button.setOnAction(e -> {
 
-        // Restore the original dashboard ScrollPane
-        root.setCenter(dashboardContent);
+        // Keep the header and restore the original dashboard content area.
+        if (mainArea != null && !mainArea.getChildren().contains(dashboardContent)) {
+            mainArea.getChildren().setAll(createHeader(), (Node) dashboardContent);
+        }
 
         // Execute the selected page
         action.run();
@@ -3757,9 +3845,8 @@ private void addNavButton(
         header.setMinHeight(75);
         header.setPrefHeight(75);
 
-        header.setStyle(
-            "-fx-background-color: " + darkGreen + ";"
-        );
+        // Shared Farmer Dashboard header gradient.
+        KrushiNextTheme.applyHeader(header);
 
         Label heading = new Label("Nursery Dashboard");
 
@@ -4007,6 +4094,7 @@ card.setPadding(new Insets(12));
         card.setMaxWidth(Double.MAX_VALUE);
 
         card.setStyle(cardStyle());
+        applyCardHover(card);
 
         Label name = new Label(title);
 
@@ -4036,6 +4124,7 @@ card.setPadding(new Insets(12));
         card.setMinWidth(220);
 
         card.setStyle(cardStyle());
+        applyCardHover(card);
 
         Label image = new Label(product.emoji);
 
@@ -4218,7 +4307,7 @@ private void showOrders() {
     content.setPadding(new Insets(25));
     content.setSpacing(20);
 
-    content.setStyle("-fx-background-color: #F7FBF2;");
+    content.setStyle("-fx-background-color: transparent;");
 
     // PAGE HEADING
 
@@ -5041,6 +5130,7 @@ public static class ReservationData {
 
         card.setPadding(new Insets(25));
         card.setStyle(cardStyle());
+        applyCardHover(card);
 
         Label message = new Label(
             name + " page is ready for further development."
@@ -5426,10 +5516,24 @@ private void showLogoutConfirmation() {
     // Cancel action
     cancel.setOnAction(e -> popup.close());
 
-    // Logout action
+    // Logout action: return to the main HomePage using the same Stage.
     logout.setOnAction(e -> {
         popup.close();
-        // logoutUser(); // Your existing logout navigation method
+        try {
+            Stage currentStage = primaryStage;
+            if (currentStage == null && root != null && root.getScene() != null
+                    && root.getScene().getWindow() instanceof Stage) {
+                currentStage = (Stage) root.getScene().getWindow();
+            }
+            if (currentStage != null) {
+                new HomePage().show(currentStage);
+            } else {
+                showMessage("Navigation Error", "Dashboard window was not found.");
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+            showMessage("Navigation Error", "Unable to open the Home Page.");
+        }
     });
 
     popup.showAndWait();
@@ -5474,12 +5578,269 @@ private void showLogoutConfirmation() {
     }
 
     private String cardStyle() {
+        // Use the exact shared card styling from KrushiNextTheme.
+        return KrushiNextTheme.CARD_STYLE;
+    }
 
-        return
-            "-fx-background-color: " + cardColor + ";" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #D8DED5;" +
-            "-fx-border-radius: 12;";
+    private void applyCardHover(Region card) {
+
+        card.setOnMouseEntered(e -> {
+            card.setStyle(
+                "-fx-background-color: " + KrushiNextTheme.MINT_GREEN + ";" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(255,255,255,0.95);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.30), 20, 0, 0, 7);"
+            );
+            card.setTranslateY(-3);
+        });
+
+        card.setOnMouseExited(e -> {
+            card.setStyle(cardStyle());
+            card.setTranslateY(0);
+        });
+    }
+
+    /**
+     * Applies the same green glass table appearance used by Inventory Management.
+     * This changes table visuals only; columns, data and event handlers remain intact.
+     */
+    private <T> void applyGreenTableTheme(TableView<T> table) {
+
+        table.setStyle(
+            "-fx-background-color: rgba(193,235,190,0.75);" +
+            "-fx-control-inner-background: rgba(221,244,217,0.92);" +
+            "-fx-control-inner-background-alt: rgba(200,235,203,0.92);" +
+            "-fx-table-cell-border-color: rgba(6,69,47,0.16);" +
+            "-fx-selection-bar: #32A86B;" +
+            "-fx-selection-bar-non-focused: #C8EBCB;" +
+            "-fx-table-header-border-color: #08784F;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: rgba(255,255,255,0.85);" +
+            "-fx-border-width: 1.2;" +
+            "-fx-border-radius: 14;"
+        );
+
+        table.setFixedCellSize(45);
+
+        // Give every table row the same soft green glass appearance.
+        table.setRowFactory(tv -> new TableRow<T>() {
+            {
+                setStyle(
+                    "-fx-background-color: rgba(221,244,217,0.92);" +
+                    "-fx-border-color: transparent transparent rgba(6,69,47,0.12) transparent;"
+                );
+
+                setOnMouseEntered(e -> {
+                    if (!isEmpty() && !isSelected()) {
+                        setStyle(
+                            "-fx-background-color: rgba(200,235,203,0.98);" +
+                            "-fx-border-color: transparent transparent rgba(6,69,47,0.12) transparent;"
+                        );
+                    }
+                });
+
+                setOnMouseExited(e -> {
+                    if (!isEmpty() && !isSelected()) {
+                        setStyle(
+                            "-fx-background-color: rgba(221,244,217,0.92);" +
+                            "-fx-border-color: transparent transparent rgba(6,69,47,0.12) transparent;"
+                        );
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(T item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty) {
+                    setStyle("-fx-background-color: transparent;");
+                } else if (!isHover()) {
+                    setStyle(
+                        "-fx-background-color: rgba(221,244,217,0.92);" +
+                        "-fx-border-color: transparent transparent rgba(6,69,47,0.12) transparent;"
+                    );
+                }
+            }
+        });
+
+        // Style the table header and hide its internal scrollbars after
+        // JavaFX creates the table skin. Mouse-wheel scrolling remains enabled.
+        Runnable styleTableSkin = () -> javafx.application.Platform.runLater(() -> {
+                    for (Node header : table.lookupAll(".column-header-background")) {
+                        header.setStyle(
+                            "-fx-background-color: linear-gradient(to right, #06452F, #08784F);"
+                        );
+                    }
+
+                    for (Node header : table.lookupAll(".column-header")) {
+                        header.setStyle(
+                            "-fx-background-color: transparent;" +
+                            "-fx-border-color: transparent rgba(255,255,255,0.18) rgba(255,255,255,0.18) transparent;"
+                        );
+                    }
+
+                    for (Node filler : table.lookupAll(".filler")) {
+                        filler.setStyle(
+                            "-fx-background-color: #075438;" +
+                            "-fx-border-color: transparent;"
+                        );
+                    }
+
+                    for (Node label : table.lookupAll(".column-header .label")) {
+                        if (label instanceof Label) {
+                            ((Label) label).setTextFill(Color.WHITE);
+                            ((Label) label).setFont(
+                                Font.font("Arial", FontWeight.BOLD, 13)
+                            );
+                        }
+                    }
+
+                    // TableView owns separate internal ScrollBar controls.
+                    // Make them invisible without disabling table scrolling.
+                    for (Node scrollBar : table.lookupAll(".scroll-bar")) {
+                        scrollBar.setOpacity(0);
+                        scrollBar.setMouseTransparent(true);
+                    }
+                });
+
+        table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                styleTableSkin.run();
+            }
+        });
+
+        table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+            if (newSkin != null) {
+                styleTableSkin.run();
+            }
+        });
+
+        // Also apply immediately when the skin already exists.
+        if (table.getSkin() != null) {
+            styleTableSkin.run();
+        }
+    }
+
+    /**
+     * Applies the shared KrushiNext visual theme to a feature page.
+     * Existing page content and event handlers are preserved.
+     */
+    private void applyFeatureTheme(Node node) {
+
+        if (node == null) {
+            return;
+        }
+
+        if (node instanceof ScrollPane) {
+            ScrollPane pane = (ScrollPane) node;
+            pane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            pane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            pane.setPannable(true);
+            pane.setStyle(
+                "-fx-background: transparent;" +
+                "-fx-background-color: transparent;" +
+                "-fx-border-color: transparent;"
+            );
+            pane.setBackground(Background.EMPTY);
+
+            // ScrollPane content is not always exposed through
+            // getChildrenUnmodifiable() before its skin is created.
+            // Theme it directly so cards and tables inside every page
+            // receive the shared design.
+            Node scrollContent = pane.getContent();
+            if (scrollContent != null) {
+                applyFeatureTheme(scrollContent);
+            }
+        }
+
+        if (node instanceof TextInputControl) {
+            ((TextInputControl) node).setStyle(
+                "-fx-background-color: rgba(255,255,255,0.92);" +
+                "-fx-background-radius: 10;" +
+                "-fx-border-color: #B7D9B5;" +
+                "-fx-border-radius: 10;" +
+                "-fx-padding: 9 12;" +
+                "-fx-text-fill: #173F2A;" +
+                "-fx-prompt-text-fill: #7A8C7D;"
+            );
+        }
+
+        if (node instanceof ComboBoxBase<?>) {
+            ((ComboBoxBase<?>) node).setStyle(
+                "-fx-background-color: rgba(255,255,255,0.92);" +
+                "-fx-background-radius: 10;" +
+                "-fx-border-color: #B7D9B5;" +
+                "-fx-border-radius: 10;"
+            );
+        }
+
+        if (node instanceof TableView<?>) {
+            applyGreenTableTheme((TableView<?>) node);
+        }
+
+        if (node instanceof Button) {
+            Button button = (Button) node;
+            String existingStyle = button.getStyle() == null
+                ? "" : button.getStyle().toLowerCase();
+
+            // Keep destructive actions visibly distinct.
+            boolean dangerButton =
+                existingStyle.contains("#d32f2f") ||
+                existingStyle.contains("#f44336") ||
+                existingStyle.contains("#b71c1c") ||
+                existingStyle.contains("#c62828");
+
+            if (!dangerButton) {
+                KrushiNextTheme.applyPrimaryButton(button);
+            }
+        }
+
+        if (node instanceof Region) {
+            Region region = (Region) node;
+
+            if (!(node instanceof ScrollPane) &&
+                    !(node instanceof TableView<?>)) {
+                String existingStyle = region.getStyle() == null
+                    ? "" : region.getStyle().toLowerCase();
+
+                boolean hasBackground =
+                    existingStyle.contains("-fx-background-color") &&
+                    !existingStyle.contains("transparent");
+
+                boolean cardLike =
+                    existingStyle.contains("-fx-background-radius") ||
+                    existingStyle.contains("-fx-border-radius") ||
+                    existingStyle.contains("dropshadow");
+
+                boolean explicitlyTransparent =
+                    existingStyle.contains("transparent");
+
+                boolean paddedPanel =
+                    node instanceof Pane &&
+                    !explicitlyTransparent &&
+                    !Insets.EMPTY.equals(((Pane) node).getPadding());
+
+                if ((hasBackground && cardLike) || paddedPanel) {
+                    KrushiNextTheme.applyCard(region);
+                    applyCardHover(region);
+                } else if (hasBackground) {
+                    // Remove old full-page solid fills so the common
+                    // dashboard background remains visible.
+                    region.setStyle("-fx-background-color: transparent;");
+                    region.setBackground(Background.EMPTY);
+                }
+            }
+        }
+
+        if (node instanceof javafx.scene.Parent) {
+            for (Node child :
+                    ((javafx.scene.Parent) node).getChildrenUnmodifiable()) {
+                applyFeatureTheme(child);
+            }
+        }
     }
 
     private void showMessage(
