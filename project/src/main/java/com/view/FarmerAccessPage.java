@@ -33,6 +33,21 @@ public class FarmerAccessPage {
 
 
         StackPane root = new StackPane();
+        // BACK TO HOME BUTTON
+                Button backButton = new Button("← Back to Home");
+
+                backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+                backButton.setStyle(
+                        "-fx-background-color: white;" +
+                        "-fx-text-fill: " + darkGreen + ";" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-padding: 10 18;" +
+                        "-fx-cursor: hand;"
+                );
+
+                backButton.setOnAction(e -> {
+                new HomePage().show(primaryStage);
+                });
 
 // 1. BACKGROUND IMAGE
 
@@ -90,10 +105,16 @@ public class FarmerAccessPage {
         mainLayout.setPadding(new Insets(25, 50, 25, 20));
 
         // 4. LOGIN CARD
-        VBox card = new VBox(10);
+                VBox card = new VBox(10);
 
-        card.setPrefWidth(370);
-        card.setMaxWidth(370);
+                card.setPrefWidth(370);
+                card.setMinWidth(370);
+                card.setMaxWidth(370);
+
+                // Keep the card size constant for Login and Register
+                card.setPrefHeight(550);
+                card.setMinHeight(550);
+                card.setMaxHeight(550);
         //card.setMaxHeight(Region.USE_COMPUTED_SIZE);
         card.setPadding(new Insets(10, 25, 10, 25));
                 card.setAlignment(Pos.CENTER_LEFT);
@@ -121,17 +142,23 @@ public class FarmerAccessPage {
         // 5. REGISTER AND LOGIN TABS
         HBox tabs = new HBox(10);
 
-        registerTab = new Button("Register");
-        loginTab = new Button("Login");
+        // LOGIN AND REGISTER TABS
+                loginTab = new Button("Login");
+                registerTab = new Button("Register");
 
-        registerTab.setMaxWidth(Double.MAX_VALUE);
-        loginTab.setMaxWidth(Double.MAX_VALUE);
+                loginTab.setMaxWidth(Double.MAX_VALUE);
+                registerTab.setMaxWidth(Double.MAX_VALUE);
 
-        HBox.setHgrow(registerTab, Priority.ALWAYS);
-        HBox.setHgrow(loginTab, Priority.ALWAYS);
+                loginTab.setPrefHeight(42);
+                registerTab.setPrefHeight(42);
 
-        tabs.getChildren().addAll(registerTab, loginTab);
+                loginTab.setMinWidth(0);
+                registerTab.setMinWidth(0);
 
+                HBox.setHgrow(loginTab, Priority.ALWAYS);
+                HBox.setHgrow(registerTab, Priority.ALWAYS);
+
+                tabs.getChildren().addAll(loginTab, registerTab);
         // Form container
         formContent = new VBox(13);
 
@@ -139,10 +166,9 @@ public class FarmerAccessPage {
         registerTab.setOnAction(e -> showRegisterForm());
         loginTab.setOnAction(e -> showLoginForm());
 
-        // Initial screen
-        updateTabs();
-        showRegisterForm();
-
+        // Initial screen - Show Login form first
+                updateTabs();
+                showLoginForm();
         card.getChildren().addAll(
                 heading,
                 subtitle,
@@ -167,9 +193,58 @@ public class FarmerAccessPage {
         mainLayout.setAlignment(Pos.CENTER_LEFT);
         mainLayout.setFillHeight(false);
 
-        mainLayout.getChildren().add(card);
+        // Back to Home button below login card
+//Button backButton = new Button("← Back to Home");
 
-        root.getChildren().add(mainLayout);
+backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+backButton.setPrefWidth(370);
+backButton.setPrefHeight(42);
+
+backButton.setStyle(
+        "-fx-background-color: " + green + ";" +
+        "-fx-text-fill: white;" +
+        "-fx-background-radius: 10;" +
+        "-fx-cursor: hand;"
+);
+
+backButton.setOnMouseEntered(e ->
+        backButton.setStyle(
+                "-fx-background-color: " + darkGreen + ";" +
+                "-fx-text-fill: white;" +
+                "-fx-background-radius: 10;" +
+                "-fx-cursor: hand;"
+        )
+);
+
+backButton.setOnMouseExited(e ->
+        backButton.setStyle(
+                "-fx-background-color: " + green + ";" +
+                "-fx-text-fill: white;" +
+                "-fx-background-radius: 10;" +
+                "-fx-cursor: hand;"
+        )
+);
+
+        backButton.setOnAction(e -> {
+        new HomePage().show(primaryStage);
+        });
+
+        // Put card and button vertically
+        VBox cardContainer = new VBox(15);
+        cardContainer.setAlignment(Pos.CENTER);
+        cardContainer.getChildren().addAll(card, backButton);
+
+        mainLayout.getChildren().add(cardContainer);
+
+        //root.getChildren().add(mainLayout);
+        // Add main layout
+                root.getChildren().add(mainLayout);
+
+                // Add Back to Home button at top-left
+                // StackPane.setAlignment(backButton, Pos.TOP_LEFT);
+                // StackPane.setMargin(backButton, new Insets(20, 0, 0, 25));
+
+                // root.getChildren().add(backButton);
         
         // 7. SCENE AND STAGE
         Scene scene = new Scene(root, 1200, 750);
