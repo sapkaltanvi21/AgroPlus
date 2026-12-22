@@ -26,10 +26,10 @@ import javafx.scene.text.FontWeight;
 
 public class AICropRecommendationPage {
 
-    private final String GREEN = "#367B50";
-    private final String DARK_GREEN = "#245C40";
-    private final String LIGHT_GREEN = "#F3F5EF";
-    private final String TEXT_COLOR = "#245C40";
+    private final String GREEN = "#287A42";
+    private final String DARK_GREEN = "#14532D";
+    private final String LIGHT_GREEN = "#F1F8E9";
+    private final String TEXT_COLOR = "#263A2B";
 
     private TextField locationField;
     private TextField areaField;
@@ -102,7 +102,7 @@ public class AICropRecommendationPage {
         );
 
         subtitle.setFont(Font.font("Arial", 14));
-        subtitle.setTextFill(Color.web("#55715E"));
+        subtitle.setTextFill(Color.web("#657568"));
 
         heading.getChildren().addAll(title, subtitle);
 
@@ -145,12 +145,10 @@ public class AICropRecommendationPage {
         card.setMinHeight(110);
 
         card.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.34);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.34);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);"
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #E0EBDD;" +
+            "-fx-border-radius: 14;"
         );
 
         Label iconLabel = new Label(icon);
@@ -167,38 +165,13 @@ public class AICropRecommendationPage {
         Label descLabel = new Label(description);
 
         descLabel.setFont(Font.font(12));
-        descLabel.setTextFill(Color.web("#55715E"));
+        descLabel.setTextFill(Color.web("#758477"));
 
         card.getChildren().addAll(
             iconLabel, titleLabel, descLabel
         );
 
         HBox.setHgrow(card, Priority.ALWAYS);
-
-        String normalCardStyle =
-            "-fx-background-color: rgba(255,255,255,0.34);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.34);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
-
-        String hoverCardStyle =
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + GREEN + ";" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.7;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.23), 19, 0.18, 0, 6);";
-
-        card.setOnMouseEntered(e -> {
-            card.setStyle(hoverCardStyle);
-            card.setTranslateY(-3);
-        });
-        card.setOnMouseExited(e -> {
-            card.setStyle(normalCardStyle);
-            card.setTranslateY(0);
-        });
 
         return card;
     }
@@ -213,12 +186,10 @@ public class AICropRecommendationPage {
         section.setPadding(new Insets(25));
 
         section.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.34);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(54,123,80,0.36);" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1.3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.13), 16, 0.15, 0, 4);"
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: #DFEADD;" +
+            "-fx-border-radius: 16;"
         );
 
         Label heading = new Label(
@@ -235,7 +206,7 @@ public class AICropRecommendationPage {
             "Provide your farm conditions to get suitable crop suggestions."
         );
 
-        description.setTextFill(Color.web("#55715E"));
+        description.setTextFill(Color.web("#718071"));
 
         GridPane form = new GridPane();
 
@@ -424,7 +395,7 @@ public class AICropRecommendationPage {
             "Enter your farm details and click Generate Crop Recommendations."
         );
 
-        resultMessage.setTextFill(Color.web("#55715E"));
+        resultMessage.setTextFill(Color.web("#718071"));
         resultMessage.setWrapText(true);
 
         recommendationContainer = new FlowPane();
@@ -530,12 +501,10 @@ public class AICropRecommendationPage {
         card.setMinHeight(250);
 
         card.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.38);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.38);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);"
+            "-fx-background-color: white;" +
+            "-fx-background-radius: 15;" +
+            "-fx-border-color: #DFEADD;" +
+            "-fx-border-radius: 15;"
         );
 
         Label cropIcon = new Label(crop.icon);
@@ -576,7 +545,7 @@ public class AICropRecommendationPage {
         for (Label label : List.of(duration, water, yield)) {
 
             label.setFont(Font.font(12));
-            label.setTextFill(Color.web("#55715E"));
+            label.setTextFill(Color.web("#657568"));
         }
 
         Button detailsButton = new Button(
@@ -607,31 +576,6 @@ public class AICropRecommendationPage {
             yield,
             detailsButton
         );
-
-        String normalCardStyle =
-            "-fx-background-color: rgba(255,255,255,0.38);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.38);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
-
-        String hoverCardStyle =
-            "-fx-background-color: rgba(220,233,216,0.52);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + GREEN + ";" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.8;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.24), 20, 0.20, 0, 6);";
-
-        card.setOnMouseEntered(e -> {
-            card.setStyle(hoverCardStyle);
-            card.setTranslateY(-4);
-        });
-        card.setOnMouseExited(e -> {
-            card.setStyle(normalCardStyle);
-            card.setTranslateY(0);
-        });
 
         return card;
     }
