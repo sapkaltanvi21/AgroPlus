@@ -27,6 +27,15 @@ public class AdminPage extends Application {
         private BorderPane root;
         private VBox dashboardContent;
         private FarmerManagementPage farmerManagementPage;
+        private AdminNurseryManagement nurseryManagementPage;
+        private AdminAccountVerification accountVerificationPage;
+        private AdminCropProgress cropProgressPage;
+        private AdminBuybackAgreements buybackPage;
+        private AdminOrderPayments orderPaymentsPage;
+        private AdminNotifications notificationsPage;
+        private AdminSettings settingsPage;
+
+
 
         // =========================================
         // START APPLICATION
@@ -257,28 +266,156 @@ public class AdminPage extends Application {
         item.setOnMouseExited(e -> item.setStyle(
                 "-fx-background-color: transparent;"));
     }
-
     // Navigation Click Event
-    item.setOnMouseClicked(e -> {
+item.setOnMouseClicked(e -> {
 
-        if (item.getText().contains("Dashboard")) {
+    if (item.getText().contains("Dashboard")) {
 
-            root.setCenter(dashboardContent);
+        root.setCenter(dashboardContent);
 
-        } 
-        else if (item.getText().contains("Farmer Management")) {
+    }
 
-            if (farmerManagementPage == null) {
+    else if (item.getText().contains("Farmer Management")) {
 
-                farmerManagementPage = new FarmerManagementPage();
+        if (farmerManagementPage == null) {
 
-            }
+            farmerManagementPage = new FarmerManagementPage();
 
-            root.setCenter(
-                    farmerManagementPage.getPageContent());
+        }
+
+        root.setCenter(
+                farmerManagementPage.getPageContent()
+        );
+
+    }
+
+    else if (item.getText().contains("Nursery Management")) {
+
+        if (nurseryManagementPage == null) {
+
+            nurseryManagementPage = new AdminNurseryManagement();
+
+            nurseryManagementPage.setBackAction(() -> {
+
+                root.setCenter(dashboardContent);
+
+            });
+
+        }
+
+        root.setCenter(
+                nurseryManagementPage.getPageContent()
+        );
+
+    }
+    else if (item.getText().contains("Account Verification")) {
+
+    if (accountVerificationPage == null) {
+        accountVerificationPage = new AdminAccountVerification();
+    }
+
+    root.setCenter(accountVerificationPage.getPageContent());
+}
+else if (item.getText().contains("Crop Progress")) {
+
+    if (cropProgressPage == null) {
+
+        cropProgressPage = new AdminCropProgress();
+
+    }
+
+    root.setCenter(cropProgressPage.getPageContent());
+
+}
+else if (item.getText().contains("Buyback Agreements")) {
+
+    System.out.println("Buyback Clicked!");
+
+    try {
+
+
+        if (buybackPage == null) {
+
+            buybackPage = new AdminBuybackAgreements();
+
+        }
+
+        root.setCenter(
+                buybackPage.getPageContent()
+        );
+
+        System.out.println("Buyback Page Opened!");
+
+    } catch (Exception ex) {
+
+        ex.printStackTrace();
+
+    }
+
+}
+else if (item.getText().contains("Orders & Payments")) {
+
+    try {
+
+        if (orderPaymentsPage == null) {
+            orderPaymentsPage = new AdminOrderPayments();
+        }
+
+        root.setCenter(orderPaymentsPage.getPageContent());
+
+    } catch (Exception ex) {
+        ex.printStackTrace();
+    }
+}
+else if (item.getText().contains("Notifications")) {
+
+    if (notificationsPage == null) {
+
+        notificationsPage = new AdminNotifications();
+
+    }
+
+    root.setCenter(notificationsPage.getPageContent());
+
+}
+
+else if (item.getText().contains("Settings")) {
+
+    if (settingsPage == null) {
+
+        settingsPage = new AdminSettings();
+
+    }
+
+    root.setCenter(settingsPage.getPageContent());
+
+}
+else if (item.getText().contains("Logout")) {
+
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+
+    alert.setTitle("Logout Confirmation");
+    alert.setHeaderText("Are you sure you want to logout?");
+    alert.setContentText("Do you want to exit KrushiNext Admin Panel?");
+
+    ButtonType yesButton = new ButtonType("Yes");
+    ButtonType noButton = new ButtonType("No");
+
+    alert.getButtonTypes().setAll(yesButton, noButton);
+
+    alert.showAndWait().ifPresent(response -> {
+
+        if (response == yesButton) {
+            javafx.application.Platform.exit();
         }
 
     });
+}
+
+
+});
+
+    
 
     item.setStyle(item.getStyle() + "-fx-cursor: hand;");
 
