@@ -1,6 +1,7 @@
 
 package com.view;
 
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
@@ -9,7 +10,6 @@ import javafx.collections.transformation.SortedList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
-import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
@@ -44,16 +44,14 @@ public class InventoryManagement {
 
     private int nextId = 5;
 
-    private final String GREEN = "#08752E";
-    private final String DARK_GREEN = "#004D20";
-    private final String LIGHT_GREEN = "#E8F8D9";
-    private final String BACKGROUND = "#F7FBF2";
+    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+    private final String LIGHT_GREEN = KrushiNextTheme.LIGHT_GREEN;
+    private final String BACKGROUND = KrushiNextTheme.BACKGROUND;
 
     public InventoryManagement(VBox content, Runnable backAction) {
-
         this.content = content;
         this.backAction = backAction;
-
         addSamplePlants();
     }
 
@@ -70,39 +68,35 @@ public class InventoryManagement {
     public void showInventoryManagement() {
 
         content.getChildren().clear();
-
         content.setSpacing(20);
         content.setPadding(new Insets(25));
-        content.setStyle("-fx-background-color: " + BACKGROUND + ";");
+        content.setStyle("-fx-background-color: transparent;");
+
+        // ==============================
+        // HEADING SECTION
+        // ==============================
 
         VBox headingBox = new VBox(10);
-
         headingBox.setPadding(new Insets(25));
-
-        headingBox.setStyle(
-            "-fx-background-color: #FFFFFF;" +
-            "-fx-border-color: #C5D7C5;" +
-            "-fx-border-radius: 5;"
-        );
+        KrushiNextTheme.applyCard(headingBox);
 
         Label heading = new Label("🌱 Inventory Management");
-
-        heading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 27)
-        );
-
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
         heading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         Label subtitle = new Label(
             "Manage your nursery plants and monitor stock."
         );
-
         subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         headingBox.getChildren().addAll(heading, subtitle);
 
-        HBox summaryCards = new HBox(15);
+        // ==============================
+        // SUMMARY CARDS
+        // ==============================
 
+        HBox summaryCards = new HBox(15);
         summaryCards.setAlignment(Pos.CENTER);
 
         totalProductsLabel = new Label("0");
@@ -117,31 +111,33 @@ public class InventoryManagement {
             createSummaryCard("❌ Out of Stock", outOfStockLabel)
         );
 
+        // ==============================
+        // SEARCH AND FILTER SECTION
+        // ==============================
+
         VBox filterBox = new VBox(15);
-
         filterBox.setPadding(new Insets(20));
-
-        filterBox.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 10;"
-        );
+        KrushiNextTheme.applyCard(filterBox);
 
         Label filterHeading = new Label("Search and Filter Plants");
-
-        filterHeading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 18)
-        );
+        filterHeading.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+        filterHeading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         searchField = new TextField();
-
         searchField.setPromptText(
             "Search by plant name or product ID..."
         );
-
         searchField.setPrefWidth(300);
+        searchField.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.85);" +
+            "-fx-background-radius: 10;" +
+            "-fx-border-color: rgba(8,120,79,0.35);" +
+            "-fx-border-radius: 10;" +
+            "-fx-padding: 10;" +
+            "-fx-text-fill: " + DARK_GREEN + ";"
+        );
 
         categoryFilter = new ComboBox<>();
-
         categoryFilter.getItems().addAll(
             "All Categories",
             "Flower",
@@ -151,30 +147,25 @@ public class InventoryManagement {
             "Indoor",
             "Other"
         );
-
         categoryFilter.setValue("All Categories");
+        styleComboBox(categoryFilter);
 
         statusFilter = new ComboBox<>();
-
         statusFilter.getItems().addAll(
             "All Statuses",
             "Available",
             "Low Stock",
             "Out of Stock"
         );
-
         statusFilter.setValue("All Statuses");
+        styleComboBox(statusFilter);
 
         Button addButton = new Button("+ Add Product");
-
         styleButton(addButton);
-
         addButton.setOnAction(e -> showProductDialog(null));
 
         HBox filterRow = new HBox(12);
-
         filterRow.setAlignment(Pos.CENTER_LEFT);
-
         filterRow.getChildren().addAll(
             searchField,
             categoryFilter,
@@ -184,26 +175,73 @@ public class InventoryManagement {
 
         HBox.setHgrow(searchField, Priority.ALWAYS);
 
-        filterBox.getChildren().addAll(
-            filterHeading,
-            filterRow
-        );
+        filterBox.getChildren().addAll(filterHeading, filterRow);
+
+        // ==============================
+        // TABLE HEADING
+        // ==============================
 
         Label tableHeading = new Label("🌱 Plant Inventory");
+        tableHeading.setFont(Font.font("Arial", FontWeight.BOLD, 21));
+        tableHeading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
-        tableHeading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 21)
-        );
-
-        tableHeading.setStyle(
-            "-fx-text-fill: " + DARK_GREEN + ";"
-        );
+        // ==============================
+        // INVENTORY TABLE
+        // ==============================
 
         inventoryTable = new TableView<>();
 
         inventoryTable.setColumnResizePolicy(
             TableView.CONSTRAINED_RESIZE_POLICY
         );
+
+        inventoryTable.setPrefHeight(350);
+        inventoryTable.setFixedCellSize(45);
+
+        inventoryTable.setStyle(
+            "-fx-background-color: rgba(193,235,190,0.75);" +
+            "-fx-control-inner-background: rgba(221,244,217,0.92);" +
+            "-fx-control-inner-background-alt: rgba(200,235,203,0.92);" +
+            "-fx-table-cell-border-color: rgba(6,69,47,0.16);" +
+            "-fx-selection-bar: #32A86B;" +
+            "-fx-selection-bar-non-focused: #C8EBCB;" +
+            "-fx-table-header-border-color: #08784F;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: rgba(255,255,255,0.85);" +
+            "-fx-border-width: 1.2;" +
+            "-fx-border-radius: 14;"
+        );
+
+        inventoryTable.setRowFactory(table -> {
+
+            TableRow<Plant> row = new TableRow<>();
+
+            row.setStyle(
+                "-fx-background-color: rgba(221,244,217,0.92);"
+            );
+
+            row.setOnMouseEntered(e -> {
+                if (!row.isEmpty() && !row.isSelected()) {
+                    row.setStyle(
+                        "-fx-background-color: #B8E5B9;"
+                    );
+                }
+            });
+
+            row.setOnMouseExited(e -> {
+                if (!row.isEmpty() && !row.isSelected()) {
+                    row.setStyle(
+                        "-fx-background-color: rgba(221,244,217,0.92);"
+                    );
+                }
+            });
+
+            return row;
+        });
+
+        // ==============================
+        // PRODUCT ID COLUMN
+        // ==============================
 
         TableColumn<Plant, String> idColumn =
                 new TableColumn<>("Product ID");
@@ -214,6 +252,10 @@ public class InventoryManagement {
             )
         );
 
+        // ==============================
+        // PLANT NAME COLUMN
+        // ==============================
+
         TableColumn<Plant, String> nameColumn =
                 new TableColumn<>("Plant Name");
 
@@ -222,6 +264,10 @@ public class InventoryManagement {
                 data.getValue().getName()
             )
         );
+
+        // ==============================
+        // CATEGORY COLUMN
+        // ==============================
 
         TableColumn<Plant, String> categoryColumn =
                 new TableColumn<>("Category");
@@ -232,6 +278,10 @@ public class InventoryManagement {
             )
         );
 
+        // ==============================
+        // QUANTITY COLUMN
+        // ==============================
+
         TableColumn<Plant, Number> quantityColumn =
                 new TableColumn<>("Quantity");
 
@@ -240,6 +290,10 @@ public class InventoryManagement {
                 data.getValue().getQuantity()
             )
         );
+
+        // ==============================
+        // PRICE COLUMN
+        // ==============================
 
         TableColumn<Plant, Number> priceColumn =
                 new TableColumn<>("Price");
@@ -263,9 +317,17 @@ public class InventoryManagement {
                         ? null
                         : "₹" + String.format("%.2f", item.doubleValue())
                     );
+
+                    setTextFill(
+                        javafx.scene.paint.Color.web(DARK_GREEN)
+                    );
                 }
             }
         );
+
+        // ==============================
+        // STOCK STATUS COLUMN
+        // ==============================
 
         TableColumn<Plant, String> statusColumn =
                 new TableColumn<>("Stock Status");
@@ -295,20 +357,33 @@ public class InventoryManagement {
 
                         if (item.equals("Available")) {
 
-                            setStyle("-fx-text-fill: green; -fx-font-weight: bold;");
+                            setStyle(
+                                "-fx-text-fill: #08784F;" +
+                                "-fx-font-weight: bold;"
+                            );
 
                         } else if (item.equals("Low Stock")) {
 
-                            setStyle("-fx-text-fill: #D97706; -fx-font-weight: bold;");
+                            setStyle(
+                                "-fx-text-fill: #D97706;" +
+                                "-fx-font-weight: bold;"
+                            );
 
                         } else {
 
-                            setStyle("-fx-text-fill: red; -fx-font-weight: bold;");
+                            setStyle(
+                                "-fx-text-fill: #C62828;" +
+                                "-fx-font-weight: bold;"
+                            );
                         }
                     }
                 }
             }
         );
+
+        // ==============================
+        // ACTION COLUMN
+        // ==============================
 
         TableColumn<Plant, Void> actionColumn =
                 new TableColumn<>("Actions");
@@ -331,17 +406,26 @@ public class InventoryManagement {
                 {
                     editButton.setStyle(
                         "-fx-background-color: #D9F2D0;" +
-                        "-fx-text-fill: #004D20;"
+                        "-fx-text-fill: #06452F;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 7;" +
+                        "-fx-cursor: hand;"
                     );
 
                     stockButton.setStyle(
                         "-fx-background-color: #DCEBFA;" +
-                        "-fx-text-fill: #174A75;"
+                        "-fx-text-fill: #174A75;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 7;" +
+                        "-fx-cursor: hand;"
                     );
 
                     deleteButton.setStyle(
                         "-fx-background-color: #FCE1E1;" +
-                        "-fx-text-fill: #B00020;"
+                        "-fx-text-fill: #B00020;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 7;" +
+                        "-fx-cursor: hand;"
                     );
 
                     editButton.setOnAction(e -> {
@@ -391,6 +475,52 @@ public class InventoryManagement {
             actionColumn
         );
 
+        // ==============================
+        // TABLE HEADER STYLING
+        // ==============================
+
+        inventoryTable.sceneProperty().addListener(
+            (observable, oldScene, newScene) -> {
+
+                if (newScene != null) {
+
+                    Platform.runLater(() -> {
+
+                        inventoryTable.lookupAll(
+                            ".column-header-background"
+                        ).forEach(node ->
+                            node.setStyle(
+                                "-fx-background-color: linear-gradient(to right, #06452F, #08784F);"
+                            )
+                        );
+
+                        inventoryTable.lookupAll(
+                            ".column-header"
+                        ).forEach(node ->
+                            node.setStyle(
+                                "-fx-background-color: transparent;" +
+                                "-fx-size: 45px;"
+                            )
+                        );
+
+                        inventoryTable.lookupAll(
+                            ".column-header .label"
+                        ).forEach(node ->
+                            node.setStyle(
+                                "-fx-text-fill: white;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-font-size: 13px;"
+                            )
+                        );
+                    });
+                }
+            }
+        );
+
+        // ==============================
+        // SEARCH AND FILTER FUNCTIONALITY
+        // ==============================
+
         filteredPlants = new FilteredList<>(plants, p -> true);
 
         searchField.textProperty().addListener(
@@ -398,7 +528,6 @@ public class InventoryManagement {
         );
 
         categoryFilter.setOnAction(e -> applyFilters());
-
         statusFilter.setOnAction(e -> applyFilters());
 
         SortedList<Plant> sortedPlants =
@@ -410,7 +539,9 @@ public class InventoryManagement {
 
         inventoryTable.setItems(sortedPlants);
 
-        inventoryTable.setPrefHeight(350);
+        // ==============================
+        // BACK BUTTON
+        // ==============================
 
         Button backButton = new Button("← Back to Dashboard");
 
@@ -419,10 +550,15 @@ public class InventoryManagement {
             "-fx-text-fill: white;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 20;" +
-            "-fx-background-radius: 6;"
+            "-fx-background-radius: 8;" +
+            "-fx-cursor: hand;"
         );
 
         backButton.setOnAction(e -> backAction.run());
+
+        // ==============================
+        // ADD ALL COMPONENTS
+        // ==============================
 
         content.getChildren().addAll(
             headingBox,
@@ -436,6 +572,27 @@ public class InventoryManagement {
         updateSummary();
     }
 
+    // ==============================
+    // COMBOBOX STYLING
+    // ==============================
+
+    private void styleComboBox(ComboBox<String> comboBox) {
+
+        comboBox.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.88);" +
+            "-fx-background-radius: 9;" +
+            "-fx-border-color: rgba(8,120,79,0.35);" +
+            "-fx-border-radius: 9;" +
+            "-fx-text-fill: " + DARK_GREEN + ";"
+        );
+
+        comboBox.setPrefHeight(38);
+    }
+
+    // ==============================
+    // SUMMARY CARD
+    // ==============================
+
     private VBox createSummaryCard(
             String title,
             Label valueLabel) {
@@ -443,19 +600,11 @@ public class InventoryManagement {
         VBox card = new VBox(15);
 
         card.setAlignment(Pos.CENTER_LEFT);
-
         card.setPadding(new Insets(20));
-
         card.setPrefWidth(250);
-
         card.setMinHeight(115);
 
-        card.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #D5E8D2;" +
-            "-fx-border-radius: 12;"
-        );
+        KrushiNextTheme.applyCard(card);
 
         Label titleLabel = new Label(title);
 
@@ -485,13 +634,16 @@ public class InventoryManagement {
         return card;
     }
 
+    // ==============================
+    // APPLY FILTERS
+    // ==============================
+
     private void applyFilters() {
 
         String search = searchField.getText()
                 .toLowerCase().trim();
 
         String category = categoryFilter.getValue();
-
         String status = statusFilter.getValue();
 
         filteredPlants.setPredicate(plant -> {
@@ -513,6 +665,10 @@ public class InventoryManagement {
                     && matchesStatus;
         });
     }
+
+    // ==============================
+    // UPDATE SUMMARY
+    // ==============================
 
     private void updateSummary() {
 
@@ -551,6 +707,10 @@ public class InventoryManagement {
         );
     }
 
+    // ==============================
+    // ADD / EDIT PRODUCT
+    // ==============================
+
     private void showProductDialog(Plant existingPlant) {
 
         Dialog<Plant> dialog = new Dialog<>();
@@ -576,7 +736,6 @@ public class InventoryManagement {
         );
 
         TextField nameField = new TextField();
-
         nameField.setPromptText("Enter plant name");
 
         ComboBox<String> categoryBox = new ComboBox<>();
@@ -593,17 +752,14 @@ public class InventoryManagement {
         categoryBox.setPromptText("Select category");
 
         TextField quantityField = new TextField();
-
         quantityField.setPromptText("Enter quantity");
 
         TextField priceField = new TextField();
-
         priceField.setPromptText("Enter price");
 
         if (existingPlant != null) {
 
             nameField.setText(existingPlant.getName());
-
             categoryBox.setValue(existingPlant.getCategory());
 
             quantityField.setText(
@@ -619,7 +775,6 @@ public class InventoryManagement {
 
         grid.setHgap(12);
         grid.setVgap(15);
-
         grid.setPadding(new Insets(20));
 
         grid.add(new Label("Plant Name:"), 0, 0);
@@ -643,7 +798,6 @@ public class InventoryManagement {
                 try {
 
                     String name = nameField.getText().trim();
-
                     String category = categoryBox.getValue();
 
                     int quantity = Integer.parseInt(
@@ -699,11 +853,8 @@ public class InventoryManagement {
             } else {
 
                 existingPlant.setName(plant.getName());
-
                 existingPlant.setCategory(plant.getCategory());
-
                 existingPlant.setQuantity(plant.getQuantity());
-
                 existingPlant.setPrice(plant.getPrice());
 
                 inventoryTable.refresh();
@@ -713,6 +864,10 @@ public class InventoryManagement {
             applyFilters();
         });
     }
+
+    // ==============================
+    // UPDATE STOCK
+    // ==============================
 
     private void updateStock(Plant plant) {
 
@@ -743,9 +898,7 @@ public class InventoryManagement {
                 plant.setQuantity(quantity);
 
                 inventoryTable.refresh();
-
                 updateSummary();
-
                 applyFilters();
 
             } catch (NumberFormatException ex) {
@@ -757,6 +910,10 @@ public class InventoryManagement {
             }
         });
     }
+
+    // ==============================
+    // DELETE PRODUCT
+    // ==============================
 
     private void deletePlant(Plant plant) {
 
@@ -780,35 +937,45 @@ public class InventoryManagement {
             plants.remove(plant);
 
             updateSummary();
-
             applyFilters();
         }
     }
 
+    // ==============================
+    // BUTTON STYLING
+    // ==============================
+
     private void styleButton(Button button) {
 
-        button.setStyle(
-            "-fx-background-color: #08752E;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-weight: bold;" +
-            "-fx-padding: 10 18;" +
-            "-fx-background-radius: 6;" +
-            "-fx-cursor: hand;"
+        KrushiNextTheme.applyPrimaryButton(button);
+
+        button.setOnMouseEntered(e ->
+            button.setOpacity(0.88)
+        );
+
+        button.setOnMouseExited(e ->
+            button.setOpacity(1.0)
         );
     }
+
+    // ==============================
+    // ALERT
+    // ==============================
 
     private void showAlert(String title, String message) {
 
         Alert alert = new Alert(Alert.AlertType.ERROR);
 
         alert.setTitle(title);
-
         alert.setHeaderText(null);
-
         alert.setContentText(message);
 
         alert.showAndWait();
     }
+
+    // ==============================
+    // PLANT CLASS
+    // ==============================
 
     public static class Plant {
 
@@ -882,4 +1049,3 @@ public class InventoryManagement {
         }
     }
 }
-

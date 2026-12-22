@@ -5,9 +5,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
+//import com.view.KrushiNextTheme;
 //import org.threeten.bp.LocalDate;
-
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.StageStyle;
@@ -49,17 +48,30 @@ public class FarmerDashboard {
     private final String background = "#B7E4C7";
     private final String muted = "#66736A";*/
 
-    /*private final String darkGreen = "#0C342C";
+   /* private final String darkGreen = "#0C342C";
     private final String green = "#076653";
     private final String lightGreen = "#E3EF26";
     private final String background = "#E2FBCE";
     private final String muted = "#66736A";*/
 
-    private final String darkGreen = "#06231D";
+   /*private final String darkGreen = "#06231D";
     private final String green = "#076653";
     private final String lightGreen = "#E3EF26";
     private final String background = "#E2FBCE";
-    private final String muted = "#66736A";
+    private final String muted = "#66736A";*/
+
+   /*private final String darkGreen = KrushiNextTheme.DARK_GREEN;
+    private final String green = KrushiNextTheme.EMERALD;
+    private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
+    private final String background = KrushiNextTheme.BACKGROUND;
+    private final String muted = KrushiNextTheme.TEXT_LIGHT;*/
+
+    // Common KrushiNext Theme
+    private final String darkGreen = KrushiNextTheme.DARK_GREEN;
+    private final String green = KrushiNextTheme.PRIMARY_GREEN;
+    private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
+    private final String background = KrushiNextTheme.BACKGROUND;
+    private final String muted = "#35634A";
 
 
     private BorderPane root;
@@ -189,34 +201,60 @@ public class FarmerDashboard {
 
         primaryStage = stage;
 
+        // root = new BorderPane();
+        // root.setStyle("-fx-background-color: " + background + ";");
         root = new BorderPane();
-        root.setStyle("-fx-background-color: " + background + ";");
+
+    KrushiNextTheme.applyDashboardBackground(root);
 
         root.setLeft(createSidebar());
 
+        // VBox mainShell = new VBox();
+        // mainShell.setStyle("-fx-background-color: " + background + ";");
+
         VBox mainShell = new VBox();
-        mainShell.setStyle("-fx-background-color: " + background + ";");
 
-        HBox header = createHeader();
-        HBox welcomeBanner = createWelcomeBanner();
+    KrushiNextTheme.applyDashboardBackground(mainShell);
 
-        VBox.setMargin(welcomeBanner, new Insets(18, 24, 0, 24));
+       /* HBox header = createHeader();
+        HBox welcomeBanner = createWelcomeBanner();*/
+        VBox combinedHeader = createCombinedHeader();
+
+        //VBox.setMargin(welcomeBanner, new Insets(18, 24, 0, 24));
 
         contentArea = new VBox(22);
         contentArea.setPadding(new Insets(24));
+        contentArea.setStyle("-fx-background-color: transparent;");
 
         ScrollPane scrollPane = new ScrollPane(contentArea);
         scrollPane.setFitToWidth(true);
+
+        // Hide both scrollbars
+        scrollPane.setHbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        scrollPane.setVbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        // Keep scrolling functional
+        scrollPane.setPannable(true);
+
         scrollPane.setStyle(
-            "-fx-background: " + background + ";" +
-            "-fx-background-color: " + background + ";" +
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;" +
             "-fx-border-color: transparent;"
         );
 
-        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        // Background image is placed only behind the dashboard content area.
+        // The existing sidebar, header, cards, controls and page logic remain unchanged.
+        StackPane dashboardContent = createDashboardBackground(scrollPane);
+        VBox.setVgrow(dashboardContent, Priority.ALWAYS);
 
+        mainShell.setStyle("-fx-background-color: transparent;");
         mainShell.getChildren().addAll(
-            header, welcomeBanner, scrollPane
+            combinedHeader, dashboardContent
         );
 
         root.setCenter(mainShell);
@@ -230,6 +268,33 @@ public class FarmerDashboard {
         stage.setMinHeight(650);
         stage.setScene(scene);
         stage.show();
+}
+
+    // Adds the farm landscape image behind the existing dashboard content.
+    // Place dashboard_farm_background.png in src/main/resources/.
+    private StackPane createDashboardBackground(ScrollPane scrollPane) {
+
+        StackPane backgroundPane = new StackPane();
+
+        java.net.URL imageUrl = getClass().getResource("/dashboard_farm_background.png");
+        if (imageUrl != null) {
+            Image backgroundImage = new Image(imageUrl.toExternalForm());
+            ImageView backgroundView = new ImageView(backgroundImage);
+            backgroundView.setPreserveRatio(false);
+            backgroundView.fitWidthProperty().bind(backgroundPane.widthProperty());
+            backgroundView.fitHeightProperty().bind(backgroundPane.heightProperty());
+            backgroundView.setMouseTransparent(true);
+            backgroundPane.getChildren().add(backgroundView);
+        }
+
+        scrollPane.setStyle(
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;" +
+            "-fx-border-color: transparent;"
+        );
+        backgroundPane.getChildren().add(scrollPane);
+
+        return backgroundPane;
     }
 
     // ================= SIDEBAR =================
@@ -239,7 +304,8 @@ public class FarmerDashboard {
         VBox sidebar = new VBox(12);
         sidebar.setPrefWidth(255);
         sidebar.setPadding(new Insets(22, 14, 20, 14));
-        sidebar.setStyle("-fx-background-color: " + darkGreen + ";");
+        //sidebar.setStyle("-fx-background-color: " + darkGreen + ";");
+        KrushiNextTheme.applySidebar(sidebar);
 
         Label logo = new Label("🌱 KrushiNext");
         logo.setStyle(
@@ -304,11 +370,21 @@ public class FarmerDashboard {
         //addMenuButton(menu, "❔  Help & Support", "settings");
         addMenuButton(menu, "⚙  Settings", "settings");
 
-        ScrollPane menuScroll = new ScrollPane(menu);
+       ScrollPane menuScroll = new ScrollPane(menu);
+
         menuScroll.setFitToWidth(true);
+
+        // Hide both scrollbars
+        menuScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        menuScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        // Keep scrolling functional
+        menuScroll.setPannable(true);
+
         menuScroll.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-background: transparent;"
+            "-fx-background: transparent;" +
+            "-fx-border-color: transparent;"
         );
 
         VBox.setVgrow(menuScroll, Priority.ALWAYS);
@@ -480,142 +556,111 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
     private HBox createHeader() {
 
-        HBox header = new HBox(18);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(13, 25, 13, 25));
-        header.setStyle("-fx-background-color: " + darkGreen + ";");
+    HBox header = new HBox(18);
+    header.setAlignment(Pos.CENTER_LEFT);
+    header.setPadding(new Insets(18, 25, 18, 25));
+    KrushiNextTheme.applyHeader(header);
 
-        TextField search = new TextField();
-        search.setPromptText("Search crops, soil reports, schemes, or experts...");
-        search.setPrefWidth(480);
-        search.setStyle(
-            "-fx-background-color: #F1F8E9;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 11;"
-        );
+    // Good Morning Text
+    Label welcome = new Label("Good Morning, Farmer! 👋");
+    welcome.setStyle(
+        "-fx-font-size: 23px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: white;"
+    );
 
-        Region space = new Region();
-        HBox.setHgrow(space, Priority.ALWAYS);
+    // Search Bar
+    TextField search = new TextField();
+    search.setPromptText("Search crops, soil reports, schemes, or experts...");
+    search.setPrefWidth(330);
+    search.setMaxWidth(380);
+    search.setStyle(
+        "-fx-background-color: #F1F8E9;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 11;"
+    );
 
-        Button voice = actionButton(
-            "🎙  Voice Assistant",
-            () -> switchView("voice")
-        );
+    Region space = new Region();
+    HBox.setHgrow(space, Priority.ALWAYS);
 
-       // Label notification = new Label("🔔");
-       // notification.setStyle("-fx-font-size: 20px;");
-    //    Button notification = new Button("🔔");
-    //         notification.setStyle(
-    //             "-fx-font-size: 22px;" +
-    //             "-fx-text-fill: white;" +
-    //             "-fx-background-color: transparent;" +
-    //             "-fx-cursor: hand;"
-    //         );
-        StackPane notificationBox = new StackPane();
+    // Voice Assistant
+    Button voice = actionButton(
+        "🎙 Voice Assistant",
+        () -> switchView("voice")
+    );
 
-        /*Button notification = new Button("♟");
-        notification.setStyle(
-            "-fx-font-size: 22px;" +
-            "-fx-text-fill: white;" +
-            "-fx-background-color: transparent;" +
-            "-fx-cursor: hand;"
-        );*/
-        SVGPath bellIcon = new SVGPath();
-            bellIcon.setContent(
-                "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z"
-            );
-            bellIcon.setFill(Color.WHITE);
+    // Notification
+    StackPane notificationBox = new StackPane();
 
-            Button notification = new Button();
-            notification.setGraphic(bellIcon);
-            notification.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-cursor: hand;"
-            );
+    SVGPath bellIcon = new SVGPath();
+    bellIcon.setContent(
+        "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z"
+    );
+    bellIcon.setFill(Color.WHITE);
 
-notification.setOnAction(e -> switchView("notifications"));
+    Button notification = new Button();
+    notification.setGraphic(bellIcon);
+    notification.setStyle(
+        "-fx-background-color: transparent;" +
+        "-fx-cursor: hand;"
+    );
+    notification.setOnAction(e -> switchView("notifications"));
 
-        notification.setOnAction(e -> switchView("notifications"));
+    notificationBadge = new Label("6");
+    notificationBadge.setStyle(
+        "-fx-background-color: #F44336;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 10px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 20;" +
+        "-fx-padding: 3 6 3 6;"
+    );
 
-        notificationBadge = new Label("6");
-        notificationBadge.setStyle(
-            "-fx-background-color: #F44336;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-size: 10px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 20;" +
-            "-fx-padding: 3 6 3 6;"
-        );
+    notificationBox.getChildren().addAll(
+        notification,
+        notificationBadge
+    );
 
-        notificationBox.getChildren().addAll(notification, notificationBadge);
-
-       // StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
-       StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
+    StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
     notificationBadge.setTranslateX(5);
     notificationBadge.setTranslateY(-5);
+
     notificationBox.setMinSize(40, 40);
     notificationBox.setPrefSize(40, 40);
 
-            notification.setOnAction(e -> switchView("notifications"));
+    // Farmer Profile
+    Label profile = new Label("👨‍🌾 Farmer");
+    profile.setStyle(
+        "-fx-font-size: 13px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: white;"
+    );
 
-        Label profile = new Label("👨‍🌾  Farmer");
-        profile.setStyle(
-            "-fx-font-size: 13px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
-        );
+    // All components in one horizontal row
+    header.getChildren().addAll(
+        welcome,
+        search,
+        space,
+        voice,
+        notificationBox,
+        profile
+    );
 
-        header.getChildren().addAll(
-            search, space, voice, notificationBox, profile
-        );
-        return header;
-    }
+    return header;
+}
+        private VBox createCombinedHeader() {
 
-    private HBox createWelcomeBanner() {
+    VBox combinedHeader = new VBox(0);
+    combinedHeader.setPadding(new Insets(0, 0, 10, 0));
 
-        HBox banner = new HBox(15);
-        banner.setAlignment(Pos.CENTER_LEFT);
-        banner.setPadding(new Insets(24, 28, 24, 28));
-        banner.setStyle(
-            "-fx-background-color: " + darkGreen + ";" +
-            "-fx-background-radius: 12;"
-        );
+    HBox topRow = createHeader();
 
-        Label location = new Label(
-            "☀  Nashik Cluster · Plot A & Polyhouse B"
-        );
-        location.setStyle(
-            "-fx-font-size: 12px;" +
-            "-fx-text-fill: " + lightGreen + ";" +
-            "-fx-font-weight: bold;"
-        );
+    combinedHeader.getChildren().add(topRow);
 
-        Label welcome = new Label("Good Morning, Farmer!");
-        welcome.setStyle(
-            "-fx-font-size: 26px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
-        );
+    KrushiNextTheme.applyHeader(combinedHeader);
 
-        Label message = new Label(
-            "Welcome to your smart farming dashboard."
-        );
-        message.setStyle("-fx-text-fill: white;");
-
-        VBox text = new VBox(9, location, welcome, message);
-
-        Region space = new Region();
-        HBox.setHgrow(space, Priority.ALWAYS);
-
-        Button explore = actionButton(
-            "Explore New Crops",
-            () -> switchView("crops")
-        );
-
-        banner.getChildren().addAll(text, space, explore);
-
-        return banner;
-    }
+    return combinedHeader;
+}
 
     // ================= PAGE SWITCHING =================
 
@@ -885,121 +930,440 @@ private VBox createNotification(
     private void showHome() {
 
         contentArea.getChildren().clear();
+        contentArea.setSpacing(18);
+        contentArea.setPadding(new Insets(18, 24, 24, 24));
 
-        VBox weather = panel("☀  Live Farm Weather · Nashik");
+        // TOP ROW: WEATHER, FARM SUMMARY AND MY CROPS
+        HBox topCards = new HBox(16);
+        topCards.setAlignment(Pos.CENTER);
+        topCards.setFillHeight(true);
 
+        VBox weather = panel("☀  Live Farm Weather");
+        weather.setPrefWidth(225);
+        weather.setMinHeight(145);
         weather.getChildren().addAll(
-            subheading("Partly Cloudy · 26°C"),
-            subheading("Humidity: 68% · Rain Chance: 15%"),
-            subheading("Wind Speed: 11 km/h")
+            heading("28°C"),
+            subheading("Partly Cloudy"),
+            subheading("Pune, Maharashtra")
         );
-
         weather.setOnMouseClicked(e -> switchView("weather"));
+        weather.setCursor(javafx.scene.Cursor.HAND);
 
-        VBox assistant = panel("🎙  AI Farming & Voice Assistant");
-
-        assistant.getChildren().addAll(
-            subheading("Ask in Marathi, Hindi, or English."),
-            actionButton("Start Voice Assistant",
-                () -> switchView("voice"))
-        );
-
-        VBox cropSection = createHomeCropSection();
-
-        VBox farm = panel("🚜  My Farm Overview");
-
+        VBox farm = panel("🚜  My Farm");
+        farm.setPrefWidth(225);
+        farm.setMinHeight(145);
         farm.getChildren().addAll(
-            subheading("Patil Agro Estate · Plot #KN-204"),
-            subheading("Location: Dindori, Nashik"),
-            subheading("Land Area: 6.4 Acres"),
-            subheading("Soil: Black Loam · pH 6.5"),
-            actionButton("View Farm Details",
-                () -> switchView("land"))
+            heading("6.4 Acres"),
+            subheading("Patil Agro Estate"),
+            subheading("4 Crops · Active"),
+            actionButton("View Farm Details  →", () -> switchView("land"))
         );
 
-         
-        VBox notifications = panel("🔔  Recent Notifications");
+        VBox myCrops = panel("🌱  My Crops");
+        myCrops.setPrefWidth(330);
+        myCrops.setMinHeight(145);
 
-        notifications.getChildren().addAll(
-            subheading("Weather Alert: Check night temperatures."),
-            subheading("Marketplace order picked up by delivery partner."),
-            subheading("Government scheme information available."),
-            actionButton("View All Notifications",
+        HBox cropTiles = new HBox(10);
+        cropTiles.setAlignment(Pos.CENTER_LEFT);
+        cropTiles.getChildren().addAll(
+            createMiniCropTile(crops.get(0)),
+            createMiniCropTile(crops.get(3)),
+            createMiniCropTile(crops.get(1))
+        );
+        myCrops.getChildren().add(cropTiles);
+        myCrops.setOnMouseClicked(e -> switchView("crops"));
+        myCrops.setCursor(javafx.scene.Cursor.HAND);
+
+        HBox.setHgrow(weather, Priority.ALWAYS);
+        HBox.setHgrow(farm, Priority.ALWAYS);
+        HBox.setHgrow(myCrops, Priority.ALWAYS);
+        topCards.getChildren().addAll(weather, farm, myCrops);
+
+        // MIDDLE ROW: CROP HEALTH, GROWTH TRACKER AND AI ASSISTANT
+        HBox middleCards = new HBox(16);
+        middleCards.setAlignment(Pos.CENTER);
+
+        VBox health = panel("🌿  Crop Health");
+        health.setPrefWidth(235);
+        health.setMinHeight(190);
+
+        Label healthValue = heading("92%  Healthy");
+        healthValue.setStyle(
+            "-fx-font-size: 25px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + green + ";"
+        );
+        ProgressBar healthProgress = new ProgressBar(0.92);
+        healthProgress.setMaxWidth(Double.MAX_VALUE);
+        healthProgress.setPrefHeight(16);
+        health.getChildren().addAll(
+            healthValue,
+            healthProgress,
+            subheading("Your crops are in good condition.")
+        );
+        health.setOnMouseClicked(e -> switchView("monitoring"));
+        health.setCursor(javafx.scene.Cursor.HAND);
+
+        VBox growth = panel("📈  Growth Tracker");
+        growth.setPrefWidth(330);
+        growth.setMinHeight(190);
+        growth.getChildren().addAll(
+            subheading("Weekly crop growth progress"),
+            createGrowthRow("Oyster Mushroom", 0.78),
+            createGrowthRow("Dragon Fruit", 0.62),
+            createGrowthRow("Saffron", 0.45)
+        );
+        growth.setOnMouseClicked(e -> switchView("growth"));
+        growth.setCursor(javafx.scene.Cursor.HAND);
+
+        VBox assistant = panel("🤖  AI Assistant");
+        assistant.setPrefWidth(235);
+        assistant.setMinHeight(190);
+        assistant.getChildren().addAll(
+            heading("Smart Crop Advice"),
+            subheading("Get helpful guidance for your crops."),
+            actionButton("Ask Now  →", () -> switchView("ai"))
+        );
+
+        HBox.setHgrow(health, Priority.ALWAYS);
+        HBox.setHgrow(growth, Priority.ALWAYS);
+        HBox.setHgrow(assistant, Priority.ALWAYS);
+        middleCards.getChildren().addAll(health, growth, assistant);
+
+        // BOTTOM ROW: QUICK ACTIONS AND RECENT TASKS
+        HBox bottomCards = new HBox(16);
+        bottomCards.setAlignment(Pos.CENTER);
+
+        VBox quickActions = panel("⚡  Quick Actions");
+        quickActions.setPrefWidth(460);
+        quickActions.setMinHeight(165);
+
+        GridPane actionsGrid = new GridPane();
+        actionsGrid.setHgap(10);
+        actionsGrid.setVgap(10);
+        actionsGrid.setAlignment(Pos.CENTER);
+        actionsGrid.add(createQuickAction("🌱", "Plan Cultivation",
+            () -> switchView("planning")), 0, 0);
+        actionsGrid.add(createQuickAction("🛒", "Marketplace",
+            () -> switchView("marketplace")), 1, 0);
+        actionsGrid.add(createQuickAction("👨‍🌾", "Find Experts",
+            () -> switchView("experts")), 2, 0);
+        actionsGrid.add(createQuickAction("📊", "Track Growth",
+            () -> switchView("growth")), 3, 0);
+        quickActions.getChildren().add(actionsGrid);
+
+        VBox recentTasks = panel("📋  Recent Tasks");
+        recentTasks.setPrefWidth(350);
+        recentTasks.setMinHeight(165);
+        recentTasks.getChildren().addAll(
+            subheading("○  Check crop health for Dragon Fruit"),
+            subheading("○  Review market prices"),
+            subheading("○  Watering reminder - Mushroom Farm"),
+            actionButton("View All Notifications  →",
                 () -> switchView("notifications"))
         );
 
+        HBox.setHgrow(quickActions, Priority.ALWAYS);
+        HBox.setHgrow(recentTasks, Priority.ALWAYS);
+        bottomCards.getChildren().addAll(quickActions, recentTasks);
 
         contentArea.getChildren().addAll(
-            weather, assistant, cropSection, farm, notifications
+            topCards,
+            middleCards,
+            bottomCards
         );
+    }
+
+    private VBox createMiniCropTile(CropInfo crop) {
+
+        VBox tile = new VBox(6);
+        tile.setAlignment(Pos.CENTER);
+        tile.setPadding(new Insets(7));
+        tile.setPrefWidth(88);
+        tile.setCursor(javafx.scene.Cursor.HAND);
+        tile.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.30);" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: rgba(54,123,80,0.25);" +
+            "-fx-border-radius: 12;"
+        );
+
+        Image image = loadCropImage(crop.image);
+        if (image != null) {
+            ImageView imageView = new ImageView(image);
+            imageView.setFitWidth(66);
+            imageView.setFitHeight(58);
+            imageView.setPreserveRatio(false);
+            tile.getChildren().add(imageView);
+        } else {
+            Label placeholder = new Label("🌱");
+            placeholder.setStyle("-fx-font-size: 28px;");
+            tile.getChildren().add(placeholder);
+        }
+
+        Label name = new Label(crop.name);
+        name.setWrapText(true);
+        name.setMaxWidth(72);
+        name.setAlignment(Pos.CENTER);
+        name.setStyle(
+            "-fx-font-size: 10px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        tile.getChildren().add(name);
+        tile.setOnMouseClicked(e -> showCropDetails(crop));
+
+        tile.setOnMouseEntered(e -> tile.setStyle(
+            "-fx-background-color: rgba(220,233,216,0.48);" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: " + green + ";" +
+            "-fx-border-radius: 12;"
+        ));
+        tile.setOnMouseExited(e -> tile.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.30);" +
+            "-fx-background-radius: 12;" +
+            "-fx-border-color: rgba(54,123,80,0.25);" +
+            "-fx-border-radius: 12;"
+        ));
+
+        return tile;
+    }
+
+    private VBox createGrowthRow(String cropName, double progress) {
+
+        VBox row = new VBox(5);
+        HBox labels = new HBox();
+        labels.setAlignment(Pos.CENTER_LEFT);
+
+        Label name = subheading(cropName);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label percent = new Label((int) (progress * 100) + "%");
+        percent.setStyle(
+            "-fx-font-size: 12px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        labels.getChildren().addAll(name, spacer, percent);
+
+        ProgressBar bar = new ProgressBar(progress);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        bar.setPrefHeight(9);
+
+        row.getChildren().addAll(labels, bar);
+        return row;
+    }
+
+    private VBox createQuickAction(String icon, String title, Runnable callback) {
+
+        VBox actionCard = new VBox(7);
+        actionCard.setAlignment(Pos.CENTER);
+        actionCard.setPadding(new Insets(12, 8, 12, 8));
+        actionCard.setPrefWidth(105);
+        actionCard.setMinHeight(78);
+        actionCard.setCursor(javafx.scene.Cursor.HAND);
+        actionCard.setStyle(
+            "-fx-background-color: rgba(220,233,216,0.38);" +
+            "-fx-background-radius: 13;" +
+            "-fx-border-color: rgba(54,123,80,0.20);" +
+            "-fx-border-radius: 13;"
+        );
+
+        Label iconLabel = new Label(icon);
+        iconLabel.setStyle("-fx-font-size: 22px;");
+
+        Label titleLabel = new Label(title);
+        titleLabel.setWrapText(true);
+        titleLabel.setAlignment(Pos.CENTER);
+        titleLabel.setStyle(
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " + darkGreen + ";"
+        );
+
+        actionCard.getChildren().addAll(iconLabel, titleLabel);
+        actionCard.setOnMouseClicked(e -> callback.run());
+
+        actionCard.setOnMouseEntered(e -> {
+            actionCard.setStyle(
+                "-fx-background-color: rgba(220,233,216,0.70);" +
+                "-fx-background-radius: 13;" +
+                "-fx-border-color: " + green + ";" +
+                "-fx-border-radius: 13;"
+            );
+            actionCard.setTranslateY(-3);
+        });
+
+        actionCard.setOnMouseExited(e -> {
+            actionCard.setStyle(
+                "-fx-background-color: rgba(220,233,216,0.38);" +
+                "-fx-background-radius: 13;" +
+                "-fx-border-color: rgba(54,123,80,0.20);" +
+                "-fx-border-radius: 13;"
+            );
+            actionCard.setTranslateY(0);
+        });
+
+        return actionCard;
     }
 
     // ================= HOME CROP SECTION =================
 
     private VBox createHomeCropSection() {
-
         VBox section = panel("🌱  Explore High-Value Crops");
-
-        Label description = subheading(
-            "Discover specialty crops suitable for different farming conditions."
+        section.getChildren().add(
+            actionButton("Show All Crops  →", () -> switchView("crops"))
         );
-
-        HBox top = new HBox();
-        top.setAlignment(Pos.CENTER_LEFT);
-
-        Region space = new Region();
-        HBox.setHgrow(space, Priority.ALWAYS);
-
-        Button showButton = actionButton(
-            "Show All Crops →",
-            () -> switchView("crops")
-        );
-
-        top.getChildren().addAll(description, space, showButton);
-
-        GridPane grid = new GridPane();
-        grid.setHgap(15);
-        grid.setVgap(15);
-
-        for (int i = 0; i < 3; i++) {
-            grid.add(createCropCard(crops.get(i)), i, 0);
-        }
-
-        section.getChildren().addAll(top, grid);
-
         return section;
     }
 
     // ================= CROP CARDS =================
 
+    // private VBox createCropCard(CropInfo crop) {
+
+    //     VBox box = new VBox(9);
+    //     box.setPadding(new Insets(14));
+    //     box.setPrefWidth(230);
+    //     box.setMaxWidth(250);
+
+    //     box.setStyle(
+    //         "-fx-background-color: white;" +
+    //         "-fx-background-radius: 10;" +
+    //         "-fx-border-color: #DCE5D9;" +
+    //         "-fx-border-radius: 10;" +
+    //         "-fx-cursor: hand;"
+    //     );
+
+    //     Image image = loadCropImage(crop.image);
+
+    //     if (image != null) {
+
+    //         ImageView imageView = new ImageView(image);
+    //         imageView.setFitWidth(200);
+    //         imageView.setFitHeight(130);
+    //         imageView.setPreserveRatio(false);
+
+    //         box.getChildren().add(imageView);
+
+    //     } else {
+
+    //         Label missing = new Label("Image not found");
+    //         missing.setPrefHeight(130);
+    //         box.getChildren().add(missing);
+    //     }
+
+    //     Label name = new Label(crop.name);
+    //     name.setWrapText(true);
+    //     name.setStyle(
+    //         "-fx-font-size: 15px;" +
+    //         "-fx-font-weight: bold;" +
+    //         "-fx-text-fill: " + darkGreen + ";"
+    //     );
+
+    //     box.getChildren().addAll(
+    //         name,
+    //         subheading(crop.season),
+    //         subheading("Temperature: " + crop.temperature),
+    //         subheading("Market Price: " + crop.price),
+    //         subheading("Investment: " + crop.investment),
+    //         subheading("Cycle: " + crop.duration)
+    //     );
+
+    //     box.setOnMouseClicked(e -> showCropDetails(crop));
+
+    //     return box;
+    // }
+
+    // private VBox createCropCard(CropInfo crop) {
+
+    //     VBox box = new VBox(9);
+    //     box.setPadding(new Insets(14));
+
+    //     // Compact card size
+    //     box.setPrefWidth(230);
+    //     box.setMinWidth(230);
+    //     box.setMaxWidth(230);
+
+    //     box.setPrefHeight(340);
+    //     box.setMinHeight(340);
+    //     box.setMaxHeight(340);
+
+    //     // Apply common KrushiNext card theme
+    //     KrushiNextTheme.applyCard(box);
+
+    //     box.setStyle(
+    //         KrushiNextTheme.CARD_STYLE +
+    //         "-fx-cursor: hand;"
+    //     );
+
+    //     Image image = loadCropImage(crop.image);
+
+    //     if (image != null) {
+
+    //         ImageView imageView = new ImageView(image);
+    //         imageView.setFitWidth(200);
+    //         imageView.setFitHeight(130);
+    //         imageView.setPreserveRatio(false);
+
+    //         box.getChildren().add(imageView);
+
+    //     } else {
+
+    //         Label missing = new Label("Image not found");
+    //         missing.setPrefHeight(130);
+    //         box.getChildren().add(missing);
+    //     }
+
+    //     Label name = new Label(crop.name);
+    //     name.setWrapText(true);
+    //     name.setStyle(
+    //         "-fx-font-size: 15px;" +
+    //         "-fx-font-weight: bold;" +
+    //         "-fx-text-fill: " + darkGreen + ";"
+    //     );
+
+    //     box.getChildren().addAll(
+    //         name,
+    //         subheading(crop.season),
+    //         subheading("Temperature: " + crop.temperature),
+    //         subheading("Market Price: " + crop.price),
+    //         subheading("Investment: " + crop.investment),
+    //         subheading("Cycle: " + crop.duration)
+    //     );
+
+    //     box.setOnMouseClicked(e -> showCropDetails(crop));
+
+    //     return box;
+    // }
+
     private VBox createCropCard(CropInfo crop) {
 
         VBox box = new VBox(9);
         box.setPadding(new Insets(14));
-        box.setPrefWidth(230);
-        box.setMaxWidth(250);
 
-        box.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: #DCE5D9;" +
-            "-fx-border-radius: 10;" +
-            "-fx-cursor: hand;"
-        );
+        // Fixed compact card dimensions
+        box.setPrefSize(230, 340);
+        box.setMinSize(230, 340);
+        box.setMaxSize(230, 340);
+
+        // Shared KrushiNext card style
+        applyGlassCard(box);
+
+        box.setCursor(javafx.scene.Cursor.HAND);
 
         Image image = loadCropImage(crop.image);
 
         if (image != null) {
-
             ImageView imageView = new ImageView(image);
             imageView.setFitWidth(200);
             imageView.setFitHeight(130);
             imageView.setPreserveRatio(false);
 
             box.getChildren().add(imageView);
-
         } else {
-
             Label missing = new Label("Image not found");
             missing.setPrefHeight(130);
             box.getChildren().add(missing);
@@ -1027,46 +1391,57 @@ private VBox createNotification(
         return box;
     }
 
-    // ================= SHOW ALL CROPS =================
 
-    
-private void showCrops() {
 
-    contentArea.getChildren().clear();
+        // ================= SHOW ALL CROPS =================
 
-    contentArea.getChildren().addAll(
-        heading("Explore All Crops"),
-        subheading("Select any crop to view its complete cultivation information.")
-    );
+        
+    private void showCrops() {
 
-    Button back = actionButton(
-        "← Back to Dashboard",
-        () -> switchView("home")
-    );
+        contentArea.getChildren().clear();
 
-    contentArea.getChildren().add(back);
+        contentArea.getChildren().addAll(
+            heading("Explore All Crops"),
+            subheading("Select any crop to view its complete cultivation information.")
+        );
 
-    GridPane grid = new GridPane();
+        Button back = actionButton(
+            "← Back to Dashboard",
+            () -> switchView("home")
+        );
 
-    grid.setHgap(15);
-    grid.setVgap(15);
+        contentArea.getChildren().add(back);
 
-    // Center all crop cards
-    grid.setAlignment(Pos.CENTER);
+        // GridPane grid = new GridPane();
 
-    for (int i = 0; i < crops.size(); i++) {
+        // grid.setHgap(15);
+        // grid.setVgap(15);
 
-        int column = i % 3;
-        int row = i / 3;
+        // // Center all crop cards
+        // grid.setAlignment(Pos.CENTER);
+        GridPane grid = new GridPane();
 
-        grid.add(createCropCard(crops.get(i)), column, row);
+            grid.setHgap(18);
+            grid.setVgap(18);
+
+            // Keep crop cards compact and aligned to the left
+            grid.setAlignment(Pos.TOP_LEFT);
+            grid.setMaxWidth(760);
+            grid.setMinWidth(0);
+
+        for (int i = 0; i < crops.size(); i++) {
+
+            int column = i % 3;
+            int row = i / 3;
+
+            grid.add(createCropCard(crops.get(i)), column, row);
+        }
+
+        // Make the grid take the available width
+       // grid.setMaxWidth(Double.MAX_VALUE);
+
+        contentArea.getChildren().add(grid);
     }
-
-    // Make the grid take the available width
-    grid.setMaxWidth(Double.MAX_VALUE);
-
-    contentArea.getChildren().add(grid);
-}
 
 
     // ================= CROP DETAILS PAGE =================
@@ -1537,13 +1912,8 @@ private VBox createLandCard(
     card.setPadding(new Insets(18));
     card.setPrefWidth(280);
     card.setMinWidth(250);
-    card.setStyle(
-        "-fx-background-color: white;" +
-        "-fx-background-radius: 12;" +
-        "-fx-border-color: #D5E8D0;" +
-        "-fx-border-radius: 12;" +
-        "-fx-border-width: 1;"
-    );
+    applyGlassCard(card);
+    card.setCursor(javafx.scene.Cursor.HAND);
 
     // Store information for search filtering
     card.setUserData(
@@ -2370,17 +2740,54 @@ private void showMessage(String title, String message) {
         return label;
     }
 
+    // Shared permanent glass-card styling with a theme-matched hover effect
+    private void applyGlassCard(VBox card) {
+
+        // The card remains transparent both normally and while hovering.
+        // Only the tint, border and shadow become slightly stronger on hover.
+        String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.30);" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: rgba(54,123,80,0.42);" +
+            "-fx-border-radius: 16;" +
+            "-fx-border-width: 1.3;" +
+            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
+
+        String hoverStyle =
+            "-fx-background-color: rgba(220,233,216,0.48);" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: " + green + ";" +
+            "-fx-border-radius: 16;" +
+            "-fx-border-width: 1.8;" +
+            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.24), 20, 0.20, 0, 6);";
+
+        card.setStyle(normalStyle);
+
+        card.setOnMouseEntered(e -> {
+            card.setStyle(hoverStyle);
+            card.setTranslateY(-4);
+        });
+
+        card.setOnMouseExited(e -> {
+            card.setStyle(normalStyle);
+            card.setTranslateY(0);
+        });
+    }
+
     private VBox panel(String title) {
 
         VBox box = new VBox(14);
         box.setPadding(new Insets(20));
 
-        box.setStyle(
+       /*   box.setStyle(
             "-fx-background-color: white;" +
             "-fx-background-radius: 12;" +
             "-fx-border-color: #DCE5D9;" +
             "-fx-border-radius: 12;"
-        );
+        );*/
+       // box.setStyle(KrushiNextTheme.glassCardStyle());
+      //  KrushiNextTheme.addCardHover(box);
+      applyGlassCard(box);
 
         Label label = new Label(title);
 
@@ -2395,7 +2802,7 @@ private void showMessage(String title, String message) {
         return box;
     }
 
-    private Button actionButton(String text, Runnable action) {
+   /* private Button actionButton(String text, Runnable action) {
 
         Button button = new Button(text);
 
@@ -2407,6 +2814,16 @@ private void showMessage(String title, String message) {
             "-fx-padding: 10 16 10 16;" +
             "-fx-background-radius: 8;"
         );
+
+        button.setOnAction(e -> action.run());
+
+        return button;
+    }*/
+        private Button actionButton(String text, Runnable action) {
+
+        Button button = new Button(text);
+
+        KrushiNextTheme.applyPrimaryButton(button);
 
         button.setOnAction(e -> action.run());
 
