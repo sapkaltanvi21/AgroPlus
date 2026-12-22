@@ -1,0 +1,818 @@
+package com.view;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+
+public class AdminCropProgress {
+
+    private VBox contentArea;
+
+    private TableView<CropRecord> table;
+    private ObservableList<CropRecord> cropList;
+    private FilteredList<CropRecord> filteredList;
+
+    private TextField searchField;
+    private ComboBox<String> statusFilter;
+    private ComboBox<String> seasonFilter;
+
+    // Theme Colors
+    private final String DARK_GREEN = "#176B45";
+    private final String LIGHT_GREEN = "#EAF6E9";
+    private final String BACKGROUND = "#F5F9F4";
+    private final String TEXT_DARK = "#20352A";
+    private final String GREY = "#718078";
+
+    // Main Page
+    public VBox getPageContent() {
+
+        contentArea = new VBox(22);
+        contentArea.setPadding(new Insets(25));
+        contentArea.setStyle(
+                "-fx-background-color: " + BACKGROUND + ";");
+
+        contentArea.getChildren().addAll(
+                createPageHeader(),
+                createSummaryCards(),
+                createSearchFilter(),
+                createCropProgressTable()
+        );
+
+        ScrollPane scrollPane = new ScrollPane(contentArea);
+
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+
+        scrollPane.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-background: transparent;"
+        );
+
+        VBox page = new VBox(scrollPane);
+
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+
+        return page;
+    }
+
+    // PAGE HEADER
+    private HBox createPageHeader() {
+
+        Label title = new Label("Crop Progress");
+
+        title.setFont(Font.font(
+                "Arial", FontWeight.BOLD, 27));
+
+        title.setTextFill(Color.web(TEXT_DARK));
+
+        Label subtitle = new Label(
+                "Monitor and track farmers' crop growth.");
+
+        subtitle.setFont(Font.font("Arial", 13));
+        subtitle.setTextFill(Color.web(GREY));
+
+        VBox titleBox = new VBox(6, title, subtitle);
+
+        Button refreshButton = new Button("↻ Refresh");
+
+        refreshButton.setStyle(
+                "-fx-background-color: " + DARK_GREEN + ";" +
+                "-fx-text-fill: white;" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 9;" +
+                "-fx-padding: 11 20;" +
+                "-fx-cursor: hand;"
+        );
+
+        refreshButton.setOnAction(e -> refreshData());
+
+        HBox header = new HBox(titleBox, refreshButton);
+
+        header.setAlignment(Pos.CENTER_LEFT);
+        header.setSpacing(20);
+
+        HBox.setHgrow(titleBox, Priority.ALWAYS);
+
+        return header;
+    }
+
+    // SUMMARY CARDS
+    private HBox createSummaryCards() {
+
+        HBox cards = new HBox(18);
+
+        cards.setAlignment(Pos.CENTER);
+
+        VBox totalCard = createProgressCard(
+                "🌱", "36",
+                "Total Crops",
+                "Registered Crops",
+                "#E5F6E5"
+        );
+
+        VBox onTrackCard = createProgressCard(
+                "✓", "24",
+                "On Track",
+                "Growing Successfully",
+                "#E5F6E5"
+        );
+
+        VBox attentionCard = createProgressCard(
+                "⚠", "12",
+                "Needs Attention",
+                "Requires Monitoring",
+                "#FFF2D9"
+        );
+
+        HBox.setHgrow(totalCard, Priority.ALWAYS);
+        HBox.setHgrow(onTrackCard, Priority.ALWAYS);
+        HBox.setHgrow(attentionCard, Priority.ALWAYS);
+
+        cards.getChildren().addAll(
+                totalCard,
+                onTrackCard,
+                attentionCard
+        );
+
+        return cards;
+    }
+
+    // GLASS EFFECT CARD
+    private VBox createProgressCard(
+            String icon,
+            String number,
+            String title,
+            String description,
+            String color) {
+
+        VBox card = new VBox(8);
+
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setPadding(new Insets(18, 20, 18, 20));
+        card.setPrefHeight(135);
+        card.setMinHeight(125);
+        card.setMaxWidth(Double.MAX_VALUE);
+
+        String normalStyle =
+                "-fx-background-color: rgba(255,255,255,0.75);" +
+                "-fx-background-radius: 20;" +
+                "-fx-border-color: rgba(255,255,255,0.9);" +
+                "-fx-border-width: 1.5;" +
+                "-fx-border-radius: 20;" +
+                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.18), 20, 0.15, 0, 6);";
+
+        card.setStyle(normalStyle);
+
+        Label iconLabel = new Label(icon);
+
+        iconLabel.setFont(Font.font(22));
+        iconLabel.setAlignment(Pos.CENTER);
+        iconLabel.setMinSize(45, 45);
+        iconLabel.setPrefSize(45, 45);
+
+        iconLabel.setStyle(
+                "-fx-background-color: " + color + ";" +
+                "-fx-background-radius: 13;"
+        );
+
+        Label count = new Label(number);
+
+        count.setFont(Font.font(
+                "Arial", FontWeight.BOLD, 26));
+
+        count.setTextFill(Color.web(DARK_GREEN));
+
+        Label name = new Label(title);
+
+        name.setFont(Font.font(
+                "Arial", FontWeight.BOLD, 14));
+
+        name.setTextFill(Color.web(TEXT_DARK));
+
+        Label detail = new Label(description);
+
+        detail.setFont(Font.font("Arial", 11));
+        detail.setTextFill(Color.web(GREY));
+
+        card.getChildren().addAll(
+                iconLabel, count, name, detail);
+
+        card.setOnMouseEntered(e -> card.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.98);" +
+                "-fx-background-radius: 20;" +
+                "-fx-border-color: #A9D5B5;" +
+                "-fx-border-width: 1.5;" +
+                "-fx-border-radius: 20;" +
+                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.25), 24, 0.18, 0, 8);"
+        ));
+
+        card.setOnMouseExited(e -> card.setStyle(normalStyle));
+
+        return card;
+    }
+
+    // SEARCH AND FILTER
+    private VBox createSearchFilter() {
+
+        VBox box = new VBox(15);
+
+        box.setPadding(new Insets(20));
+
+        box.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.78);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(255,255,255,0.9);" +
+                "-fx-border-radius: 18;" +
+                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.12), 15, 0.1, 0, 4);"
+        );
+
+        Label heading = new Label("Search & Filter");
+
+        heading.setFont(Font.font(
+                "Arial", FontWeight.BOLD, 17));
+
+        heading.setTextFill(Color.web(TEXT_DARK));
+
+        searchField = new TextField();
+
+        searchField.setPromptText(
+                "Search Farmer Name / Crop Name");
+
+        statusFilter = new ComboBox<>();
+
+        statusFilter.getItems().addAll(
+                "All Status",
+                "On Track",
+                "Needs Attention",
+                "Completed"
+        );
+
+        statusFilter.setValue("All Status");
+
+        seasonFilter = new ComboBox<>();
+
+        seasonFilter.getItems().addAll(
+                "All Seasons",
+                "Kharif",
+                "Rabi",
+                "Summer",
+                "Annual"
+        );
+
+        seasonFilter.setValue("All Seasons");
+
+        String inputStyle =
+                "-fx-background-color: #FFFFFF;" +
+                "-fx-border-color: #D9E6D9;" +
+                "-fx-border-radius: 9;" +
+                "-fx-background-radius: 9;" +
+                "-fx-padding: 10;" +
+                "-fx-font-size: 12px;";
+
+        searchField.setStyle(inputStyle);
+        statusFilter.setStyle(inputStyle);
+        seasonFilter.setStyle(inputStyle);
+
+        HBox filterRow = new HBox(12);
+
+        filterRow.setAlignment(Pos.CENTER_LEFT);
+
+        filterRow.getChildren().addAll(
+                searchField,
+                statusFilter,
+                seasonFilter
+        );
+
+        HBox.setHgrow(searchField, Priority.ALWAYS);
+        HBox.setHgrow(statusFilter, Priority.ALWAYS);
+        HBox.setHgrow(seasonFilter, Priority.ALWAYS);
+
+        searchField.setMaxWidth(Double.MAX_VALUE);
+        statusFilter.setMaxWidth(Double.MAX_VALUE);
+        seasonFilter.setMaxWidth(Double.MAX_VALUE);
+
+        searchField.textProperty().addListener(
+                (obs, oldValue, newValue) -> applyFilters());
+
+        statusFilter.valueProperty().addListener(
+                (obs, oldValue, newValue) -> applyFilters());
+
+        seasonFilter.valueProperty().addListener(
+                (obs, oldValue, newValue) -> applyFilters());
+
+        box.getChildren().addAll(heading, filterRow);
+
+        return box;
+    }
+
+    // CROP PROGRESS TABLE
+    private VBox createCropProgressTable() {
+
+        VBox box = new VBox(15);
+
+        box.setPadding(new Insets(20));
+
+        box.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.80);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(255,255,255,0.95);" +
+                "-fx-border-radius: 18;" +
+                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.13), 15, 0.1, 0, 4);"
+        );
+
+        Label heading = new Label("Crop Progress Records");
+
+        heading.setFont(Font.font(
+                "Arial", FontWeight.BOLD, 18));
+
+        heading.setTextFill(Color.web(TEXT_DARK));
+
+        table = new TableView<>();
+
+        table.setColumnResizePolicy(
+                TableView.CONSTRAINED_RESIZE_POLICY);
+
+        table.setPrefHeight(350);
+        table.setMinHeight(300);
+
+        table.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-border-color: #E5EDE5;" +
+                "-fx-border-radius: 10;" +
+                "-fx-background-radius: 10;"
+        );
+
+        TableColumn<CropRecord, String> farmerCol =
+                new TableColumn<>("Farmer Name");
+
+        farmerCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().farmer));
+
+        TableColumn<CropRecord, String> cropCol =
+                new TableColumn<>("Crop Name");
+
+        cropCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().crop));
+
+        TableColumn<CropRecord, String> seasonCol =
+                new TableColumn<>("Season");
+
+        seasonCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().season));
+
+        TableColumn<CropRecord, String> landCol =
+                new TableColumn<>("Land Area");
+
+        landCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().land));
+
+        TableColumn<CropRecord, String> sowingCol =
+                new TableColumn<>("Sowing Date");
+
+        sowingCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().sowingDate));
+
+        TableColumn<CropRecord, String> harvestCol =
+                new TableColumn<>("Harvest Date");
+
+        harvestCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().harvestDate));
+
+        // PROGRESS BAR COLUMN
+        TableColumn<CropRecord, Number> progressCol =
+                new TableColumn<>("Progress");
+
+        progressCol.setCellValueFactory(data ->
+                new javafx.beans.property.SimpleIntegerProperty(
+                        data.getValue().progress));
+
+        progressCol.setCellFactory(column ->
+                new TableCell<CropRecord, Number>() {
+
+                    private final ProgressBar progressBar =
+                            new ProgressBar();
+
+                    private final Label percentage =
+                            new Label();
+
+                    private final HBox container =
+                            new HBox(7, progressBar, percentage);
+
+                    {
+                        progressBar.setPrefWidth(65);
+                        progressBar.setPrefHeight(9);
+
+                        container.setAlignment(Pos.CENTER_LEFT);
+
+                        percentage.setFont(Font.font(
+                                "Arial", FontWeight.BOLD, 11));
+
+                        percentage.setTextFill(
+                                Color.web(DARK_GREEN));
+                    }
+
+                    @Override
+                    protected void updateItem(
+                            Number value, boolean empty) {
+
+                        super.updateItem(value, empty);
+
+                        if (empty || value == null) {
+
+                            setGraphic(null);
+
+                        } else {
+
+                            int progress = value.intValue();
+
+                            progressBar.setProgress(
+                                    progress / 100.0);
+
+                            percentage.setText(
+                                    progress + "%");
+
+                            setGraphic(container);
+                        }
+                    }
+                });
+
+        // STATUS COLUMN
+        TableColumn<CropRecord, String> statusCol =
+                new TableColumn<>("Status");
+
+        statusCol.setCellValueFactory(data ->
+                new SimpleStringProperty(
+                        data.getValue().status));
+
+        statusCol.setCellFactory(column ->
+                new TableCell<CropRecord, String>() {
+
+                    private final Label badge = new Label();
+
+                    @Override
+                    protected void updateItem(
+                            String status, boolean empty) {
+
+                        super.updateItem(status, empty);
+
+                        if (empty || status == null) {
+
+                            setGraphic(null);
+
+                        } else {
+
+                            badge.setText(status);
+
+                            badge.setFont(Font.font(
+                                    "Arial", FontWeight.BOLD, 10));
+
+                            badge.setPadding(
+                                    new Insets(6, 9, 6, 9));
+
+                            badge.setStyle(
+                                    getStatusStyle(status));
+
+                            setGraphic(badge);
+                        }
+                    }
+                });
+
+        // ACTION COLUMN
+        TableColumn<CropRecord, Void> actionCol =
+                new TableColumn<>("Action");
+
+        actionCol.setCellFactory(column ->
+                new TableCell<CropRecord, Void>() {
+
+                    private final Button viewButton =
+                            new Button("View");
+
+                    {
+                        viewButton.setStyle(
+                                "-fx-background-color: " + DARK_GREEN + ";" +
+                                "-fx-text-fill: white;" +
+                                "-fx-font-size: 11px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-background-radius: 7;" +
+                                "-fx-padding: 6 12;" +
+                                "-fx-cursor: hand;"
+                        );
+
+                        viewButton.setOnAction(e -> {
+
+                            CropRecord record =
+                                    getTableView().getItems()
+                                            .get(getIndex());
+
+                            showCropDetails(record);
+                        });
+                    }
+
+                    @Override
+                    protected void updateItem(
+                            Void item, boolean empty) {
+
+                        super.updateItem(item, empty);
+
+                        setGraphic(empty ? null : viewButton);
+                    }
+                });
+
+        table.getColumns().addAll(
+                farmerCol,
+                cropCol,
+                seasonCol,
+                landCol,
+                sowingCol,
+                harvestCol,
+                progressCol,
+                statusCol,
+                actionCol
+        );
+
+        loadCropData();
+
+        table.setItems(filteredList);
+
+        box.getChildren().addAll(
+                heading,
+                table
+        );
+
+        return box;
+    }
+
+    // STATUS BADGE COLORS
+    private String getStatusStyle(String status) {
+
+        switch (status) {
+
+            case "On Track":
+                return
+                        "-fx-background-color: #DDF3E2;" +
+                        "-fx-text-fill: #176B45;" +
+                        "-fx-background-radius: 15;";
+
+            case "Needs Attention":
+                return
+                        "-fx-background-color: #FFF0D5;" +
+                        "-fx-text-fill: #B87913;" +
+                        "-fx-background-radius: 15;";
+
+            case "Completed":
+                return
+                        "-fx-background-color: #DCEBFA;" +
+                        "-fx-text-fill: #2463A0;" +
+                        "-fx-background-radius: 15;";
+
+            default:
+                return
+                        "-fx-background-color: #EEEEEE;" +
+                        "-fx-text-fill: #333333;" +
+                        "-fx-background-radius: 15;";
+        }
+    }
+
+    // SAMPLE DATA
+    private void loadCropData() {
+
+        cropList = FXCollections.observableArrayList(
+
+                new CropRecord(
+                        "Rahul Patil",
+                        "Wheat",
+                        "Rabi",
+                        "2 Acres",
+                        "10 Nov 2026",
+                        "15 Mar 2027",
+                        65,
+                        "On Track"
+                ),
+
+                new CropRecord(
+                        "Sneha Jadhav",
+                        "Rice",
+                        "Kharif",
+                        "3 Acres",
+                        "15 Jun 2026",
+                        "20 Oct 2026",
+                        100,
+                        "Completed"
+                ),
+
+                new CropRecord(
+                        "Amit Shinde",
+                        "Soybean",
+                        "Kharif",
+                        "2.5 Acres",
+                        "20 Jun 2026",
+                        "15 Oct 2026",
+                        40,
+                        "Needs Attention"
+                ),
+
+                new CropRecord(
+                        "Priya Pawar",
+                        "Cotton",
+                        "Kharif",
+                        "4 Acres",
+                        "25 Jun 2026",
+                        "10 Dec 2026",
+                        75,
+                        "On Track"
+                ),
+
+                new CropRecord(
+                        "Rohit Kale",
+                        "Sugarcane",
+                        "Annual",
+                        "5 Acres",
+                        "05 Jan 2026",
+                        "05 Jan 2027",
+                        55,
+                        "On Track"
+                )
+        );
+
+        filteredList = new FilteredList<>(
+                cropList, record -> true);
+    }
+
+    // SEARCH AND FILTER FUNCTIONALITY
+    private void applyFilters() {
+
+        if (filteredList == null) {
+            return;
+        }
+
+        String search = searchField.getText()
+                .trim().toLowerCase();
+
+        String selectedStatus = statusFilter.getValue();
+        String selectedSeason = seasonFilter.getValue();
+
+        filteredList.setPredicate(record -> {
+
+            boolean matchesSearch =
+                    record.farmer.toLowerCase().contains(search)
+                    ||
+                    record.crop.toLowerCase().contains(search);
+
+            boolean matchesStatus =
+                    selectedStatus.equals("All Status")
+                    ||
+                    record.status.equals(selectedStatus);
+
+            boolean matchesSeason =
+                    selectedSeason.equals("All Seasons")
+                    ||
+                    record.season.equals(selectedSeason);
+
+            return matchesSearch
+                    && matchesStatus
+                    && matchesSeason;
+        });
+    }
+
+    // VIEW DETAILS POPUP
+    private void showCropDetails(CropRecord record) {
+
+        Dialog<Void> dialog = new Dialog<>();
+
+        dialog.setTitle("Crop Details");
+        dialog.setHeaderText("Crop Progress Information");
+
+        VBox details = new VBox(12);
+
+        details.setPadding(new Insets(15));
+
+        details.setStyle(
+                "-fx-background-color: #F5F9F4;"
+        );
+
+        Label farmer = createDetailLabel(
+                "Farmer Name: " + record.farmer);
+
+        Label crop = createDetailLabel(
+                "Crop Name: " + record.crop);
+
+        Label season = createDetailLabel(
+                "Season: " + record.season);
+
+        Label land = createDetailLabel(
+                "Land Area: " + record.land);
+
+        Label sowing = createDetailLabel(
+                "Sowing Date: " + record.sowingDate);
+
+        Label harvest = createDetailLabel(
+                "Expected Harvest: " + record.harvestDate);
+
+        Label progress = createDetailLabel(
+                "Crop Progress: " + record.progress + "%");
+
+        Label status = createDetailLabel(
+                "Current Status: " + record.status);
+
+        ProgressBar bar = new ProgressBar(
+                record.progress / 100.0);
+
+        bar.setPrefWidth(280);
+
+        details.getChildren().addAll(
+                farmer,
+                crop,
+                season,
+                land,
+                sowing,
+                harvest,
+                progress,
+                bar,
+                status
+        );
+
+        dialog.getDialogPane().setContent(details);
+
+        dialog.getDialogPane().getButtonTypes().add(
+                ButtonType.CLOSE);
+
+        dialog.showAndWait();
+    }
+
+    private Label createDetailLabel(String text) {
+
+        Label label = new Label(text);
+
+        label.setFont(Font.font(
+                "Arial", FontWeight.NORMAL, 13));
+
+        label.setTextFill(Color.web(TEXT_DARK));
+
+        return label;
+    }
+
+    // REFRESH FUNCTIONALITY
+    private void refreshData() {
+
+        searchField.clear();
+
+        statusFilter.setValue("All Status");
+
+        seasonFilter.setValue("All Seasons");
+
+        loadCropData();
+
+        table.setItems(filteredList);
+
+        table.refresh();
+    }
+
+    // CROP RECORD MODEL
+    private static class CropRecord {
+
+        String farmer;
+        String crop;
+        String season;
+        String land;
+        String sowingDate;
+        String harvestDate;
+        int progress;
+        String status;
+
+        CropRecord(
+                String farmer,
+                String crop,
+                String season,
+                String land,
+                String sowingDate,
+                String harvestDate,
+                int progress,
+                String status) {
+
+            this.farmer = farmer;
+            this.crop = crop;
+            this.season = season;
+            this.land = land;
+            this.sowingDate = sowingDate;
+            this.harvestDate = harvestDate;
+            this.progress = progress;
+            this.status = status;
+        }
+    }
+}
