@@ -1,8 +1,8 @@
-
 package com.view;
 
-//import java.io.File;
+import com.controller.AuthController;
 
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -27,97 +27,133 @@ public class FarmerAccessPage {
 
     private boolean isLogin = false;
     private Stage primaryStage;
-    
-    public void show(Stage stage) {
-        this.primaryStage=stage;
 
+    // ==========================================
+    // MAIN PAGE
+    // ==========================================
+
+    public void show(Stage stage) {
+
+        this.primaryStage = stage;
 
         StackPane root = new StackPane();
+
         // BACK TO HOME BUTTON
-                Button backButton = new Button("← Back to Home");
+        Button backButton = new Button("← Back to Home");
 
-                backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
-                backButton.setStyle(
-                        "-fx-background-color: white;" +
-                        "-fx-text-fill: " + darkGreen + ";" +
-                        "-fx-background-radius: 10;" +
-                        "-fx-padding: 10 18;" +
-                        "-fx-cursor: hand;"
-                );
+        backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
 
-                backButton.setOnAction(e -> {
-                new HomePage().show(primaryStage);
-                });
-
-// 1. BACKGROUND IMAGE
-
-    var imageURL = getClass().getResource("/assets/backgroundImage.png");
-
-    if (imageURL != null) {
-
-        Image backgroundImage1 = new Image(
-                imageURL.toExternalForm(),
-                false
+        backButton.setStyle(
+                "-fx-background-color: white;" +
+                "-fx-text-fill: " + darkGreen + ";" +
+                "-fx-background-radius: 10;" +
+                "-fx-padding: 10 18;" +
+                "-fx-cursor: hand;"
         );
 
-        if (backgroundImage1.isError()) {
+        backButton.setOnAction(e ->
+                new HomePage().show(primaryStage)
+        );
 
-            System.out.println("Image loading error: "
-                    + backgroundImage1.getException());
+        // BACKGROUND IMAGE
+
+        var imageURL = getClass().getResource(
+                "/assets/backgroundImage.png"
+        );
+
+        if (imageURL != null) {
+
+            Image backgroundImage1 = new Image(
+                    imageURL.toExternalForm(),
+                    false
+            );
+
+            if (backgroundImage1.isError()) {
+
+                System.out.println(
+                        "Image loading error: "
+                        + backgroundImage1.getException()
+                );
+
+            } else {
+
+                ImageView background = new ImageView(
+                        backgroundImage1
+                );
+
+                background.setPreserveRatio(false);
+
+                background.fitWidthProperty().bind(
+                        root.widthProperty()
+                );
+
+                background.fitHeightProperty().bind(
+                        root.heightProperty()
+                );
+
+                root.getChildren().add(background);
+            }
 
         } else {
 
-            ImageView background = new ImageView(backgroundImage1);
+            System.out.println(
+                    "BACKGROUND IMAGE NOT FOUND IN RESOURCES!"
+            );
 
-            background.setPreserveRatio(false);
-
-            background.fitWidthProperty().bind(root.widthProperty());
-            background.fitHeightProperty().bind(root.heightProperty());
-
-            root.getChildren().add(background);
+            root.setStyle(
+                    "-fx-background-color: linear-gradient(to right, #dcefdc, #6da77c);"
+            );
         }
 
-    } else {
+        // DARK OVERLAY
 
-        System.out.println("BACKGROUND IMAGE NOT FOUND IN RESOURCES!");
-
-        root.setStyle(
-                "-fx-background-color: linear-gradient(to right, #dcefdc, #6da77c);"
-        );
-    }
-
-
-
-        // 2. SLIGHT DARK OVERLAY
         Rectangle overlay = new Rectangle();
 
         overlay.widthProperty().bind(root.widthProperty());
         overlay.heightProperty().bind(root.heightProperty());
 
-        overlay.setFill(Color.rgb(0, 30, 15, 0.12));
+        overlay.setFill(
+                Color.rgb(0, 30, 15, 0.12)
+        );
 
         root.getChildren().add(overlay);
 
-        // 3. MAIN LAYOUT
+        // MAIN LAYOUT
+
         HBox mainLayout = new HBox();
 
         mainLayout.setAlignment(Pos.CENTER_LEFT);
-        mainLayout.setPadding(new Insets(25, 50, 25, 20));
+        mainLayout.setPadding(
+                new Insets(25, 20, 15, 20)
+        );
 
-        // 4. LOGIN CARD
-                VBox card = new VBox(10);
+        mainLayout.setSpacing(25);
 
-                card.setPrefWidth(370);
-                card.setMinWidth(370);
-                card.setMaxWidth(370);
+        mainLayout.prefWidthProperty().bind(
+                root.widthProperty()
+        );
 
-                // Keep the card size constant for Login and Register
-                card.setPrefHeight(550);
-                card.setMinHeight(550);
-                card.setMaxHeight(550);
-        //card.setMaxHeight(Region.USE_COMPUTED_SIZE);
-        card.setPadding(new Insets(10, 25, 10, 25));
-                card.setAlignment(Pos.CENTER_LEFT);
+        mainLayout.prefHeightProperty().bind(
+                root.heightProperty()
+        );
+
+        // LOGIN CARD
+
+        VBox card = new VBox(10);
+
+        card.setPrefWidth(370);
+        card.setMinWidth(370);
+        card.setMaxWidth(370);
+
+        card.setPrefHeight(550);
+        card.setMinHeight(550);
+        card.setMaxHeight(550);
+
+        card.setPadding(
+                new Insets(10, 25, 10, 25)
+        );
+
+        card.setAlignment(Pos.CENTER_LEFT);
 
         card.setStyle(
                 "-fx-background-color: rgba(255,255,255,0.96);" +
@@ -128,137 +164,147 @@ public class FarmerAccessPage {
                 "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 22, 0.15, 0, 8);"
         );
 
-        // Heading
-        Label heading = new Label("Welcome, Farmer! 🌱");
+        // HEADING
 
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 25));
-        heading.setTextFill(Color.web(darkGreen));
+        Label heading = new Label(
+                "Welcome, Farmer! 🌱"
+        );
 
-        Label subtitle = new Label("Join KrushiNext and grow smarter.");
+        heading.setFont(
+                Font.font("Arial", FontWeight.BOLD, 25)
+        );
 
-        subtitle.setFont(Font.font("Arial", 14));
-        subtitle.setTextFill(Color.web("#63766A"));
+        heading.setTextFill(
+                Color.web(darkGreen)
+        );
 
-        // 5. REGISTER AND LOGIN TABS
-        HBox tabs = new HBox(10);
+        Label subtitle = new Label(
+                "Join KrushiNext and grow smarter."
+        );
+
+        subtitle.setFont(
+                Font.font("Arial", 14)
+        );
+
+        subtitle.setTextFill(
+                Color.web("#63766A")
+        );
 
         // LOGIN AND REGISTER TABS
-                loginTab = new Button("Login");
-                registerTab = new Button("Register");
 
-                loginTab.setMaxWidth(Double.MAX_VALUE);
-                registerTab.setMaxWidth(Double.MAX_VALUE);
+        HBox tabs = new HBox(10);
 
-                loginTab.setPrefHeight(42);
-                registerTab.setPrefHeight(42);
+        loginTab = new Button("Login");
+        registerTab = new Button("Register");
 
-                loginTab.setMinWidth(0);
-                registerTab.setMinWidth(0);
+        loginTab.setMaxWidth(Double.MAX_VALUE);
+        registerTab.setMaxWidth(Double.MAX_VALUE);
 
-                HBox.setHgrow(loginTab, Priority.ALWAYS);
-                HBox.setHgrow(registerTab, Priority.ALWAYS);
+        loginTab.setPrefHeight(42);
+        registerTab.setPrefHeight(42);
 
-                tabs.getChildren().addAll(loginTab, registerTab);
-        // Form container
+        loginTab.setMinWidth(0);
+        registerTab.setMinWidth(0);
+
+        HBox.setHgrow(loginTab, Priority.ALWAYS);
+        HBox.setHgrow(registerTab, Priority.ALWAYS);
+
+        tabs.getChildren().addAll(
+                loginTab,
+                registerTab
+        );
+
         formContent = new VBox(13);
 
-        // Tab actions
-        registerTab.setOnAction(e -> showRegisterForm());
-        loginTab.setOnAction(e -> showLoginForm());
+        registerTab.setOnAction(e ->
+                showRegisterForm()
+        );
 
-        // Initial screen - Show Login form first
-                updateTabs();
-                showLoginForm();
+        loginTab.setOnAction(e ->
+                showLoginForm()
+        );
+
+        // INITIAL SCREEN
+
+        updateTabs();
+        showLoginForm();
+
         card.getChildren().addAll(
                 heading,
                 subtitle,
                 tabs,
                 formContent
         );
-         // 6. MAIN LAYOUT - FEATURES IN ONE ROW AT BOTTOM
 
-        
+        // BACK BUTTON DESIGN
 
-        
-        // Main layout
-        mainLayout.getChildren().clear();
+        backButton.setPrefWidth(370);
+        backButton.setPrefHeight(42);
 
-        mainLayout.setSpacing(25);
-        mainLayout.setAlignment(Pos.CENTER_LEFT);
-        mainLayout.setPadding(new Insets(25, 20, 15, 20));
-
-        mainLayout.prefWidthProperty().bind(root.widthProperty());
-        mainLayout.prefHeightProperty().bind(root.heightProperty());
-
-        mainLayout.setAlignment(Pos.CENTER_LEFT);
-        mainLayout.setFillHeight(false);
-
-        // Back to Home button below login card
-//Button backButton = new Button("← Back to Home");
-
-backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
-backButton.setPrefWidth(370);
-backButton.setPrefHeight(42);
-
-backButton.setStyle(
-        "-fx-background-color: " + green + ";" +
-        "-fx-text-fill: white;" +
-        "-fx-background-radius: 10;" +
-        "-fx-cursor: hand;"
-);
-
-backButton.setOnMouseEntered(e ->
-        backButton.setStyle(
-                "-fx-background-color: " + darkGreen + ";" +
-                "-fx-text-fill: white;" +
-                "-fx-background-radius: 10;" +
-                "-fx-cursor: hand;"
-        )
-);
-
-backButton.setOnMouseExited(e ->
         backButton.setStyle(
                 "-fx-background-color: " + green + ";" +
                 "-fx-text-fill: white;" +
                 "-fx-background-radius: 10;" +
                 "-fx-cursor: hand;"
-        )
-);
+        );
 
-        backButton.setOnAction(e -> {
-        new HomePage().show(primaryStage);
-        });
+        backButton.setOnMouseEntered(e ->
+                backButton.setStyle(
+                        "-fx-background-color: " + darkGreen + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-cursor: hand;"
+                )
+        );
 
-        // Put card and button vertically
+        backButton.setOnMouseExited(e ->
+                backButton.setStyle(
+                        "-fx-background-color: " + green + ";" +
+                        "-fx-text-fill: white;" +
+                        "-fx-background-radius: 10;" +
+                        "-fx-cursor: hand;"
+                )
+        );
+
+        // CARD CONTAINER
+
         VBox cardContainer = new VBox(15);
+
         cardContainer.setAlignment(Pos.CENTER);
-        cardContainer.getChildren().addAll(card, backButton);
+
+        cardContainer.getChildren().addAll(
+                card,
+                backButton
+        );
 
         mainLayout.getChildren().add(cardContainer);
 
-        //root.getChildren().add(mainLayout);
-        // Add main layout
-                root.getChildren().add(mainLayout);
+        root.getChildren().add(mainLayout);
 
-                // Add Back to Home button at top-left
-                // StackPane.setAlignment(backButton, Pos.TOP_LEFT);
-                // StackPane.setMargin(backButton, new Insets(20, 0, 0, 25));
+        // SCENE AND STAGE
 
-                // root.getChildren().add(backButton);
-        
-        // 7. SCENE AND STAGE
         Scene scene = new Scene(root, 1200, 750);
 
-        stage.setTitle("KrushiNext - Farmer Access");
+        stage.setTitle(
+                "KrushiNext - Farmer Access"
+        );
+
         stage.setMinWidth(850);
         stage.setMinHeight(600);
+
         stage.setScene(scene);
         stage.show();
     }
 
+
+    // ==========================================
+    // REGISTER FORM
+    // ==========================================
+
     private void showRegisterForm() {
 
         isLogin = false;
+
         updateTabs();
 
         formContent.getChildren().clear();
@@ -291,21 +337,39 @@ backButton.setOnMouseExited(e ->
                 "Already have an account? Login"
         );
 
-        bottomText.setTextFill(Color.web(green));
-        bottomText.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+        bottomText.setTextFill(
+                Color.web(green)
+        );
 
-        bottomText.setOnMouseClicked(e -> showLoginForm());
+        bottomText.setFont(
+                Font.font("Arial", FontWeight.BOLD, 12)
+        );
+
+        bottomText.setOnMouseClicked(e ->
+                showLoginForm()
+        );
+
+        // REGISTER BUTTON ACTION
 
         registerButton.setOnAction(e -> {
 
             String name = nameField.getText().trim();
-            String mobile = mobileField.getText().trim();
-            String email = emailField.getText().trim();
-            String password = passwordField.getText();
-            String confirmPassword = confirmPasswordField.getText();
 
-            if (name.isEmpty() || mobile.isEmpty() ||
-                    email.isEmpty() || password.isEmpty() ||
+            String mobile = mobileField.getText().trim();
+
+            String email = emailField.getText().trim();
+
+            String password = passwordField.getText();
+
+            String confirmPassword =
+                    confirmPasswordField.getText();
+
+            // VALIDATION
+
+            if (name.isEmpty() ||
+                    mobile.isEmpty() ||
+                    email.isEmpty() ||
+                    password.isEmpty() ||
                     confirmPassword.isEmpty()) {
 
                 showAlert(
@@ -326,7 +390,9 @@ backButton.setOnMouseExited(e ->
                 return;
             }
 
-            if (!email.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+            if (!email.matches(
+                    "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"
+            )) {
 
                 showAlert(
                         "Invalid Email",
@@ -356,11 +422,100 @@ backButton.setOnMouseExited(e ->
                 return;
             }
 
-           /*  showAlert(
-                    "Registration UI Ready",
-                    "Your details are valid. Firebase registration will be connected next."
-            );*/
-            showLoginForm();
+            // FIREBASE REGISTRATION
+
+            registerButton.setDisable(true);
+
+            registerButton.setText(
+                    "Creating Account..."
+            );
+
+            AuthController authController =
+                    new AuthController();
+
+            Task<Boolean> registerTask = new Task<>() {
+
+                @Override
+                protected Boolean call() {
+
+                    // STEP 1: FIREBASE AUTHENTICATION
+
+                    boolean registered =
+                            authController.signUp(
+                                    email,
+                                    password
+                            );
+
+                    if (!registered) {
+                        return false;
+                    }
+
+                    // STEP 2: SAVE FARMER PROFILE IN FIRESTORE
+
+                    boolean profileSaved =
+                            authController.saveUserProfile(
+                                    name,
+                                    mobile,
+                                    email,
+                                    "farmer"
+                            );
+
+                    return profileSaved;
+                }
+            };
+
+            registerTask.setOnSucceeded(event -> {
+
+                registerButton.setDisable(false);
+
+                registerButton.setText(
+                        "Create Farmer Account"
+                );
+
+                if (registerTask.getValue()) {
+
+                    showAlert(
+                            "Registration Successful",
+                            "Your Farmer account has been created successfully!\n\nPlease login to continue."
+                    );
+
+                    showLoginForm();
+
+                } else {
+
+                    String error =
+                            authController.getErrorMessage();
+
+                    showAlert(
+                            "Registration Failed",
+                            error == null || error.isEmpty()
+                                    ? "Unable to create your account. Please try again."
+                                    : error
+                    );
+                }
+            });
+
+            registerTask.setOnFailed(event -> {
+
+                registerButton.setDisable(false);
+
+                registerButton.setText(
+                        "Create Farmer Account"
+                );
+
+                registerTask.getException().printStackTrace();
+
+                showAlert(
+                        "Registration Error",
+                        "Something went wrong during registration."
+                );
+            });
+
+            Thread thread = new Thread(registerTask);
+
+            thread.setDaemon(true);
+
+            thread.start();
         });
 
         formContent.getChildren().addAll(
@@ -374,9 +529,15 @@ backButton.setOnMouseExited(e ->
         );
     }
 
+
+    // ==========================================
+    // LOGIN FORM
+    // ==========================================
+
     private void showLoginForm() {
 
         isLogin = true;
+
         updateTabs();
 
         formContent.getChildren().clear();
@@ -389,53 +550,157 @@ backButton.setOnMouseExited(e ->
                 "🔒  Password"
         );
 
-        CheckBox rememberMe = new CheckBox("Keep me logged in");
-
-        rememberMe.setStyle("-fx-text-fill: #52665A; -fx-font-size: 12px;");
-
-        Button loginButton = createMainButton("Login to KrushiNext");
-
-        Label bottomText = new Label("New to KrushiNext? Create an account");
-
-        bottomText.setTextFill(Color.web(green));
-        bottomText.setFont(Font.font("Arial", FontWeight.BOLD, 12));
-
-        bottomText.setOnMouseClicked(e -> showRegisterForm());
-
-         
-loginButton.setOnAction(e -> {
-
-    String email = emailField.getText().trim();
-    String password = passwordField.getText();
-
-    if (email.isEmpty() || password.isEmpty()) {
-
-        showAlert(
-            "Missing Details",
-            "Please enter your email and password."
+        CheckBox rememberMe = new CheckBox(
+                "Keep me logged in"
         );
 
-        return;
-    }
-
-    try {
-
-        FarmerDashboard dashboard = new FarmerDashboard();
-        dashboard.show(primaryStage);
-
-    } catch (Exception ex) {
-
-        ex.printStackTrace();
-
-        showAlert(
-            "Dashboard Error",
-            ex.getMessage() == null
-                ? ex.toString()
-                : ex.getMessage()
+        rememberMe.setStyle(
+                "-fx-text-fill: #52665A; -fx-font-size: 12px;"
         );
-    }
-});
 
+        Button loginButton = createMainButton(
+                "Login to KrushiNext"
+        );
+
+        Label bottomText = new Label(
+                "New to KrushiNext? Create an account"
+        );
+
+        bottomText.setTextFill(
+                Color.web(green)
+        );
+
+        bottomText.setFont(
+                Font.font("Arial", FontWeight.BOLD, 12)
+        );
+
+        bottomText.setOnMouseClicked(e ->
+                showRegisterForm()
+        );
+
+        // LOGIN BUTTON ACTION
+
+        loginButton.setOnAction(e -> {
+
+            String email = emailField.getText().trim();
+
+            String password = passwordField.getText();
+
+            if (email.isEmpty() || password.isEmpty()) {
+
+                showAlert(
+                        "Missing Details",
+                        "Please enter your email and password."
+                );
+
+                return;
+            }
+
+            loginButton.setDisable(true);
+
+            loginButton.setText(
+                    "Logging in..."
+            );
+
+            AuthController authController =
+                    new AuthController();
+
+            Task<Boolean> loginTask = new Task<>() {
+
+                @Override
+                protected Boolean call() {
+
+                    // STEP 1: FIREBASE LOGIN
+
+                    boolean loggedIn =
+                            authController.signIn(
+                                    email,
+                                    password
+                            );
+
+                    if (!loggedIn) {
+                        return false;
+                    }
+
+                    // STEP 2: VERIFY FARMER ROLE
+
+                    return authController.verifyUserRole(
+                            "farmer"
+                    );
+                }
+            };
+
+            loginTask.setOnSucceeded(event -> {
+
+                loginButton.setDisable(false);
+
+                loginButton.setText(
+                        "Login to KrushiNext"
+                );
+
+                if (loginTask.getValue()) {
+
+                    try {
+
+                        // STEP 3: OPEN FARMER DASHBOARD
+
+                        FarmerDashboard dashboard =
+                                new FarmerDashboard();
+
+                        dashboard.show(primaryStage);
+
+                    } catch (Exception ex) {
+
+                        ex.printStackTrace();
+
+                        authController.clearSession();
+
+                        showAlert(
+                                "Dashboard Error",
+                                ex.getMessage() == null
+                                        ? "Unable to open Farmer Dashboard."
+                                        : ex.getMessage()
+                        );
+                    }
+
+                } else {
+
+                    String error =
+                            authController.getErrorMessage();
+
+                    authController.clearSession();
+
+                    showAlert(
+                            "Login Failed",
+                            error == null || error.isEmpty()
+                                    ? "Invalid email/password or this account is not registered as a Farmer."
+                                    : error
+                    );
+                }
+            });
+
+            loginTask.setOnFailed(event -> {
+
+                loginButton.setDisable(false);
+
+                loginButton.setText(
+                        "Login to KrushiNext"
+                );
+
+                loginTask.getException().printStackTrace();
+
+                showAlert(
+                        "Login Error",
+                        "Something went wrong during login."
+                );
+            });
+
+            Thread thread = new Thread(loginTask);
+
+            thread.setDaemon(true);
+
+            thread.start();
+        });
 
         formContent.getChildren().addAll(
                 emailField,
@@ -446,13 +711,22 @@ loginButton.setOnAction(e -> {
         );
     }
 
+
+    // ==========================================
+    // TEXT FIELD DESIGN
+    // ==========================================
+
     private TextField createTextField(String prompt) {
 
         TextField field = new TextField();
 
         field.setPromptText(prompt);
+
         field.setPrefHeight(45);
-        field.setFont(Font.font("Arial", 13));
+
+        field.setFont(
+                Font.font("Arial", 13)
+        );
 
         field.setStyle(
                 "-fx-background-color: #F4F8F4;" +
@@ -466,13 +740,18 @@ loginButton.setOnAction(e -> {
         return field;
     }
 
+
     private PasswordField createPasswordField(String prompt) {
 
         PasswordField field = new PasswordField();
 
         field.setPromptText(prompt);
+
         field.setPrefHeight(45);
-        field.setFont(Font.font("Arial", 13));
+
+        field.setFont(
+                Font.font("Arial", 13)
+        );
 
         field.setStyle(
                 "-fx-background-color: #F4F8F4;" +
@@ -485,6 +764,7 @@ loginButton.setOnAction(e -> {
         return field;
     }
 
+
     // ==========================================
     // MAIN BUTTON DESIGN
     // ==========================================
@@ -494,6 +774,7 @@ loginButton.setOnAction(e -> {
         Button button = new Button(text);
 
         button.setMaxWidth(Double.MAX_VALUE);
+
         button.setPrefHeight(48);
 
         button.setFont(
@@ -527,6 +808,7 @@ loginButton.setOnAction(e -> {
 
         return button;
     }
+
 
     // ==========================================
     // TAB DESIGN
@@ -566,31 +848,46 @@ loginButton.setOnAction(e -> {
         }
     }
 
+
     // ==========================================
     // ALERT MESSAGE
     // ==========================================
 
     private void showAlert(String title, String message) {
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = new Alert(
+                Alert.AlertType.INFORMATION
+        );
 
         alert.setTitle(title);
+
         alert.setHeaderText(null);
+
         alert.setContentText(message);
 
         alert.showAndWait();
     }
+
+
+    // ==========================================
+    // FEATURE CARD
+    // ==========================================
 
     private VBox featureCard(String title, String imageName) {
 
         VBox feature = new VBox(7);
 
         feature.setAlignment(Pos.CENTER);
+
         feature.setPrefSize(150, 105);
+
         feature.setMinSize(130, 100);
+
         feature.setMaxSize(150, 105);
 
-        feature.setPadding(new Insets(8));
+        feature.setPadding(
+                new Insets(8)
+        );
 
         String path = "/assets/" + imageName;
 
@@ -598,25 +895,36 @@ loginButton.setOnAction(e -> {
 
         if (imageURL != null) {
 
-            Image image = new Image(imageURL.toExternalForm());
+            Image image = new Image(
+                    imageURL.toExternalForm()
+            );
 
             ImageView imageView = new ImageView(image);
 
             imageView.setFitWidth(48);
+
             imageView.setFitHeight(48);
+
             imageView.setPreserveRatio(true);
 
             feature.getChildren().add(imageView);
 
         } else {
 
-            System.out.println("Feature image not found: " + path);
+            System.out.println(
+                    "Feature image not found: " + path
+            );
         }
 
         Label name = new Label(title);
 
-        name.setFont(Font.font("Arial", FontWeight.BOLD, 12));
-        name.setTextFill(Color.web(darkGreen));
+        name.setFont(
+                Font.font("Arial", FontWeight.BOLD, 12)
+        );
+
+        name.setTextFill(
+                Color.web(darkGreen)
+        );
 
         feature.getChildren().add(name);
 
