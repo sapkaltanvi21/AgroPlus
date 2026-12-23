@@ -10,23 +10,34 @@ import javafx.scene.layout.*;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.scene.shape.Rectangle;
-import javafx.application.Platform;
+//import javafx.stage.StageStyle;
 
 public class DeliveryPartnerDashboard {
-
     private Stage primaryStage;
 
-    // KRUSHINEXT COMMON THEME
-    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
-    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
-    private final String LIME = KrushiNextTheme.TEXT_LIGHT;
-    private final String BACKGROUND = KrushiNextTheme.BACKGROUND;
-    private final String MUTED = "#245E3D";
-    private final String WHITE = KrushiNextTheme.WHITE;
-    private final String SOFT = KrushiNextTheme.LIGHT_GREEN;
-    private final String TEXT = KrushiNextTheme.TEXT_DARK;
-    private final String BORDER = KrushiNextTheme.MINT_GREEN;
+    // KrushiNext Theme
+   /* private final String DARK_GREEN = "#06231D";
+    private final String GREEN = "#076653";
+    private final String LIME = "#E3EF26";
+    private final String BACKGROUND = "#E2FBCE";
+    private final String WHITE = "#FEFCF7";
+    private final String SOFT = "#E8EDE5";
+    private final String TEXT = "#181D18";
+    private final String MUTED = "#66736A";
+    private final String BORDER = "#C3C8C0";*/
 
+    // KrushiNext Theme
+    private final String DARK_GREEN = "#06231D";
+    private final String GREEN = "#076653";
+    private final String LIME = "#E3EF26";
+    private final String BACKGROUND = "#E2FBCE";
+    private final String MUTED = "#66736A";
+
+    private final String WHITE = "#FFFFFF";
+    private final String SOFT = "#E2FBCE";
+    private final String TEXT = "#06231D";
+    private final String BORDER = "#66736A";
+    
     private BorderPane root;
     private ScrollPane pageScroll;
     private Label pageTitleLabel;
@@ -40,13 +51,14 @@ public class DeliveryPartnerDashboard {
     private Button deliveredButton;
     private Button notifyFarmerButton;
 
-    private int currentStep = 0;
+    // Existing delivery is currently at Step 4
+    private int currentStep = 4;
+
     private boolean onDuty = true;
 
     // MAIN DASHBOARD
 
     public void show(Stage stage) {
-
         primaryStage = stage;
 
         root = new BorderPane();
@@ -92,7 +104,9 @@ public class DeliveryPartnerDashboard {
         sidebar.setMinWidth(250);
         sidebar.setPadding(new Insets(0, 12, 18, 12));
 
-        KrushiNextTheme.applySidebar(sidebar);
+        sidebar.setStyle(
+            "-fx-background-color: " + DARK_GREEN + ";"
+        );
 
         HBox brand = new HBox(10);
         brand.setAlignment(Pos.CENTER_LEFT);
@@ -188,9 +202,22 @@ public class DeliveryPartnerDashboard {
 
     private String menuStyle(boolean selected) {
 
-        return selected
-            ? KrushiNextTheme.ACTIVE_NAV_STYLE
-            : KrushiNextTheme.NAV_BUTTON_STYLE;
+        if (selected) {
+            return
+                "-fx-background-color: " + GREEN + ";"
+                + "-fx-text-fill: white;"
+                + "-fx-font-size: 13px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-background-radius: 7;"
+                + "-fx-cursor: hand;";
+        }
+
+        return
+            "-fx-background-color: transparent;"
+            + "-fx-text-fill: " + SOFT + ";"
+            + "-fx-font-size: 13px;"
+            + "-fx-background-radius: 7;"
+            + "-fx-cursor: hand;";
     }
 
     // HEADER
@@ -202,12 +229,16 @@ public class DeliveryPartnerDashboard {
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(16, 28, 16, 28));
 
-        KrushiNextTheme.applyHeader(header);
+        header.setStyle(
+            "-fx-background-color: " + WHITE + ";"
+            + "-fx-border-color: " + BORDER + ";"
+            + "-fx-border-width: 0 0 1 0;"
+        );
 
         Label title = new Label("Delivery Partner Operations");
 
         title.setStyle(
-            "-fx-text-fill: white;"
+            "-fx-text-fill: " + DARK_GREEN + ";"
             + "-fx-font-size: 20px;"
             + "-fx-font-weight: bold;"
         );
@@ -215,7 +246,7 @@ public class DeliveryPartnerDashboard {
         pageTitleLabel = new Label("Dashboard");
 
         pageTitleLabel.setStyle(
-            "-fx-text-fill: white;"
+            "-fx-text-fill: " + DARK_GREEN + ";"
             + "-fx-font-size: 20px;"
             + "-fx-font-weight: bold;"
         );
@@ -227,8 +258,8 @@ public class DeliveryPartnerDashboard {
         duty.setPadding(new Insets(8, 13, 8, 13));
 
         duty.setStyle(
-            "-fx-background-color: rgba(221,244,217,0.95);"
-            + "-fx-text-fill: " + DARK_GREEN + ";"
+            "-fx-background-color: #CDFBE1;"
+            + "-fx-text-fill: " + GREEN + ";"
             + "-fx-background-radius: 20;"
             + "-fx-font-size: 12px;"
             + "-fx-font-weight: bold;"
@@ -237,7 +268,7 @@ public class DeliveryPartnerDashboard {
         Label name = new Label("Suresh Jadhav");
 
         name.setStyle(
-            "-fx-text-fill: white;"
+            "-fx-text-fill: " + TEXT + ";"
             + "-fx-font-size: 13px;"
             + "-fx-font-weight: bold;"
         );
@@ -260,7 +291,9 @@ public class DeliveryPartnerDashboard {
         VBox content = new VBox(24);
         content.setPadding(new Insets(26));
 
-        content.setStyle("-fx-background-color: transparent;");
+        content.setStyle(
+            "-fx-background-color: " + BACKGROUND + ";"
+        );
 
         HBox kpiRow = new HBox(16);
 
@@ -286,41 +319,6 @@ public class DeliveryPartnerDashboard {
         return content;
     }
 
-    // COMMON CARD DESIGN + HOVER EFFECT
-
-    private String cardStyle() {
-        return KrushiNextTheme.CARD_STYLE;
-    }
-
-    private String cardHoverStyle() {
-
-        return
-            "-fx-background-color: rgba(193,235,190,0.88);"
-            + "-fx-background-radius: 18;"
-            + "-fx-border-color: rgba(255,255,255,0.95);"
-            + "-fx-border-radius: 18;"
-            + "-fx-border-width: 1.2;"
-            + "-fx-effect: dropshadow(gaussian,"
-            + "rgba(6,69,47,0.30), 20, 0, 0, 7);";
-    }
-
-    private void applyCardStyle(Region card) {
-
-        card.setStyle(cardStyle());
-
-        card.setOnMouseEntered(e -> {
-
-            card.setStyle(cardHoverStyle());
-            card.setTranslateY(-3);
-        });
-
-        card.setOnMouseExited(e -> {
-
-            card.setStyle(cardStyle());
-            card.setTranslateY(0);
-        });
-    }
-
     // KPI CARDS
 
     private VBox createKpiCard(
@@ -331,8 +329,7 @@ public class DeliveryPartnerDashboard {
         VBox card = new VBox(10);
         card.setPadding(new Insets(20));
         card.setMinHeight(115);
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label title = new Label(heading);
 
@@ -360,8 +357,7 @@ public class DeliveryPartnerDashboard {
 
         VBox section = new VBox(20);
         section.setPadding(new Insets(24));
-
-        applyCardStyle(section);
+        section.setStyle(cardStyle());
 
         HBox headingRow = new HBox(12);
         headingRow.setAlignment(Pos.CENTER_LEFT);
@@ -473,6 +469,7 @@ public class DeliveryPartnerDashboard {
             stepsGrid.add(stepCard, i, 0);
 
             ColumnConstraints column = new ColumnConstraints();
+
             column.setPercentWidth(100.0 / 7.0);
             column.setHgrow(Priority.ALWAYS);
 
@@ -484,26 +481,31 @@ public class DeliveryPartnerDashboard {
         actions.setPadding(new Insets(16, 0, 0, 0));
 
         acceptButton = actionButton("Accept Assignment", false);
+
         acceptButton.setOnAction(e ->
             confirmDeliveryStep(3, "Assignment Accepted")
         );
 
         pickedUpButton = actionButton("Picked Up", false);
+
         pickedUpButton.setOnAction(e ->
             confirmDeliveryStep(4, "Plants Picked Up")
         );
 
         transitButton = actionButton("In Transit", true);
+
         transitButton.setOnAction(e ->
             confirmDeliveryStep(5, "Order In Transit")
         );
 
         deliveredButton = actionButton("Delivered", true);
+
         deliveredButton.setOnAction(e ->
             confirmDeliveryStep(6, "Plants Delivered")
         );
 
         notifyFarmerButton = actionButton("Notify Farmer", false);
+
         notifyFarmerButton.setOnAction(e ->
             confirmDeliveryStep(7, "Farmer Notified")
         );
@@ -573,13 +575,9 @@ public class DeliveryPartnerDashboard {
             "Farmer Notified"
         };
 
-        if (currentStep == 0) {
-            deliveryBadge.setText("Step 1: Farmer Places Order");
-        } else {
-            deliveryBadge.setText(
-                "Step " + currentStep + ": " + messages[currentStep - 1]
-            );
-        }
+        deliveryBadge.setText(
+            "Step " + currentStep + ": " + messages[currentStep - 1]
+        );
 
         for (int i = 0; i < 7; i++) {
 
@@ -596,8 +594,7 @@ public class DeliveryPartnerDashboard {
                 border = GREEN;
                 textColor = DARK_GREEN;
 
-            } else if (stepNumber == currentStep ||
-                       (currentStep == 0 && stepNumber == 1)) {
+            } else if (stepNumber == currentStep) {
 
                 background = GREEN;
                 border = GREEN;
@@ -615,7 +612,6 @@ public class DeliveryPartnerDashboard {
                 + "-fx-border-color: " + border + ";"
                 + "-fx-border-radius: 8;"
                 + "-fx-background-radius: 8;"
-                + "-fx-cursor: hand;"
             );
 
             for (Node node : card.getChildren()) {
@@ -631,6 +627,7 @@ public class DeliveryPartnerDashboard {
             }
         }
 
+        // Only the next action is enabled
         acceptButton.setDisable(currentStep != 2);
         pickedUpButton.setDisable(currentStep != 3);
         transitButton.setDisable(currentStep != 4);
@@ -677,8 +674,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(10);
         card.setPadding(new Insets(22));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label tagLabel = new Label(tag);
 
@@ -756,8 +752,7 @@ public class DeliveryPartnerDashboard {
 
         VBox section = new VBox(16);
         section.setPadding(new Insets(22));
-
-        applyCardStyle(section);
+        section.setStyle(cardStyle());
 
         section.getChildren().add(
             pageHeading(
@@ -801,7 +796,7 @@ public class DeliveryPartnerDashboard {
         row.setPadding(new Insets(14));
 
         row.setStyle(
-            "-fx-background-color: rgba(221,244,217,0.80);"
+            "-fx-background-color: " + SOFT + ";"
             + "-fx-background-radius: 8;"
         );
 
@@ -856,8 +851,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(14);
         card.setPadding(new Insets(22));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         card.getChildren().add(
             pageHeading(
@@ -972,7 +966,7 @@ public class DeliveryPartnerDashboard {
             case "settings":
                 content = createSettingsPage();
                 break;
-
+          
             case "logout":
                 showLogoutDialog();
                 return;
@@ -997,6 +991,8 @@ public class DeliveryPartnerDashboard {
 
         pageTitleLabel.setText(getPageTitle(page));
 
+        // Change only the content.
+        // Sidebar and header remain visible.
         pageScroll.setContent(content);
         pageScroll.setVvalue(0);
     }
@@ -1088,8 +1084,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(12);
         card.setPadding(new Insets(22));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label orderLabel = new Label(order);
 
@@ -1175,8 +1170,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(14);
         card.setPadding(new Insets(24));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label order = new Label("Order #KN-4821");
 
@@ -1248,10 +1242,6 @@ public class DeliveryPartnerDashboard {
             "Plants Delivered",
             "Farmer Notified"
         };
-
-        if (currentStep == 0) {
-            return "Not Started";
-        }
 
         return statuses[currentStep - 1];
     }
@@ -1377,8 +1367,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(10);
         card.setPadding(new Insets(20));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label orderLabel = new Label("Order #" + order);
 
@@ -1392,15 +1381,6 @@ public class DeliveryPartnerDashboard {
         Label statusLabel = new Label("Status: " + status);
         Label earningLabel = new Label("Earning: " + earning);
         Label dateLabel = new Label("Delivery Date: " + date);
-
-        for (Label label : new Label[]{
-            routeLabel, statusLabel, earningLabel, dateLabel
-        }) {
-            label.setStyle(
-                "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 13px;"
-            );
-        }
 
         card.getChildren().addAll(
             orderLabel,
@@ -1440,8 +1420,7 @@ public class DeliveryPartnerDashboard {
 
         VBox details = new VBox(14);
         details.setPadding(new Insets(22));
-
-        applyCardStyle(details);
+        details.setStyle(cardStyle());
 
         details.getChildren().add(
             pageHeading(
@@ -1540,8 +1519,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(8);
         card.setPadding(new Insets(18));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         Label title = new Label("●  " + heading);
 
@@ -1588,8 +1566,7 @@ public class DeliveryPartnerDashboard {
 
         VBox profile = new VBox(14);
         profile.setPadding(new Insets(24));
-
-        applyCardStyle(profile);
+        profile.setStyle(cardStyle());
 
         profile.getChildren().add(
             pageHeading(
@@ -1608,8 +1585,7 @@ public class DeliveryPartnerDashboard {
 
         VBox preferences = new VBox(14);
         preferences.setPadding(new Insets(24));
-
-        applyCardStyle(preferences);
+        preferences.setStyle(cardStyle());
 
         preferences.getChildren().add(
             pageHeading(
@@ -1694,7 +1670,9 @@ public class DeliveryPartnerDashboard {
 
         content.setPadding(new Insets(26));
 
-        content.setStyle("-fx-background-color: transparent;");
+        content.setStyle(
+            "-fx-background-color: " + BACKGROUND + ";"
+        );
 
         return content;
     }
@@ -1708,8 +1686,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(12);
         card.setPadding(new Insets(22));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         card.getChildren().add(
             pageHeading(heading, name)
@@ -1750,8 +1727,7 @@ public class DeliveryPartnerDashboard {
 
         VBox card = new VBox(15);
         card.setPadding(new Insets(24));
-
-        applyCardStyle(card);
+        card.setStyle(cardStyle());
 
         for (String detail : details) {
 
@@ -1799,28 +1775,20 @@ public class DeliveryPartnerDashboard {
         return heading;
     }
 
-    // SCROLL PANE - FIXED BACKGROUND SUPPORT
-
     private ScrollPane createScrollablePage(VBox content) {
 
         ScrollPane scroll = new ScrollPane(content);
 
         scroll.setFitToWidth(true);
-
         scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
 
         scroll.setPannable(true);
 
         scroll.setStyle(
-            "-fx-background: transparent;"
-            + "-fx-background-color: transparent;"
+            "-fx-background: " + BACKGROUND + ";"
+            + "-fx-background-color: " + BACKGROUND + ";"
             + "-fx-border-color: transparent;"
         );
-
-        scroll.setBackground(Background.EMPTY);
-        content.setBackground(Background.EMPTY);
-        content.setStyle("-fx-background-color: transparent;");
 
         return scroll;
     }
@@ -1833,19 +1801,22 @@ public class DeliveryPartnerDashboard {
 
     button.setPadding(new Insets(10, 15, 10, 15));
 
-    button.setStyle(
-        "-fx-background-color: linear-gradient(to right, #06452F, #08784F);"
-        + "-fx-text-fill: white;"
-        + "-fx-border-color: #06452F;"
-        + "-fx-border-radius: 6;"
-        + "-fx-background-radius: 6;"
-        + "-fx-font-size: 12px;"
-        + "-fx-font-weight: bold;"
-        + "-fx-cursor: hand;"
-    );
+        button.setStyle(
+            "-fx-background-color: "
+            + (primary ? GREEN : SOFT) + ";"
+            + "-fx-text-fill: "
+            + (primary ? "white" : TEXT) + ";"
+            + "-fx-border-color: "
+            + (primary ? GREEN : BORDER) + ";"
+            + "-fx-border-radius: 6;"
+            + "-fx-background-radius: 6;"
+            + "-fx-font-size: 12px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-cursor: hand;"
+        );
 
-    return button;
-}
+        return button;
+    }
 
     // POPUP MESSAGE
 
@@ -1860,165 +1831,174 @@ public class DeliveryPartnerDashboard {
         alert.showAndWait();
     }
 
-    // LOGOUT DIALOG
+    // CARD DESIGN
 
-    private void showLogoutDialog() {
+    private String cardStyle() {
 
-        Dialog<Void> dialog = new Dialog<>();
-
-        dialog.initOwner(primaryStage);
-        dialog.initStyle(StageStyle.UNDECORATED);
-        dialog.setHeaderText(null);
-
-        DialogPane pane = dialog.getDialogPane();
-
-        pane.getButtonTypes().clear();
-        pane.setHeaderText(null);
-        pane.setGraphic(null);
-
-        pane.setStyle(
-            "-fx-background-color: #06231D;"
-            + "-fx-background-radius: 18;"
-            + "-fx-border-radius: 18;"
-            + "-fx-padding: 0;"
-        );
-
-        pane.setPrefSize(560, 390);
-
-        Label icon = new Label("↪");
-
-        icon.setStyle(
-            "-fx-text-fill: #A8D96B;"
-            + "-fx-font-size: 32px;"
-            + "-fx-font-weight: bold;"
-        );
-
-        Label heading = new Label("Are you sure?");
-
-        heading.setStyle(
-            "-fx-text-fill: white;"
-            + "-fx-font-size: 28px;"
-            + "-fx-font-weight: bold;"
-        );
-
-        Label subheading = new Label("Do you want to log out?");
-
-        subheading.setStyle(
-            "-fx-text-fill: #A8D96B;"
-            + "-fx-font-size: 23px;"
-            + "-fx-font-weight: bold;"
-        );
-
-        Label message = new Label(
-            "Your delivery journey is important to us.\n"
-            + "Are you sure you want to leave your dashboard?"
-        );
-
-        message.setStyle(
-            "-fx-text-fill: white;"
-            + "-fx-font-size: 16px;"
-            + "-fx-text-alignment: center;"
-        );
-
-        Runnable closePopup = () -> {
-            dialog.getDialogPane().getScene().getWindow().hide();
-        };
-
-        Button closeButton = new Button("×");
-
-        closeButton.setStyle(
-            "-fx-background-color: transparent;"
-            + "-fx-text-fill: #FF4D4D;"
-            + "-fx-font-size: 28px;"
-            + "-fx-font-weight: bold;"
-            + "-fx-cursor: hand;"
-        );
-
-        closeButton.setOnAction(e -> closePopup.run());
-
-        HBox topBar = new HBox(closeButton);
-        topBar.setAlignment(Pos.CENTER_RIGHT);
-
-        Button logoutButton = new Button("Yes, Logout");
-
-        logoutButton.setPrefWidth(135);
-
-        logoutButton.setStyle(
-            "-fx-background-color: #E52525;"
-            + "-fx-text-fill: white;"
-            + "-fx-font-size: 14px;"
-            + "-fx-font-weight: bold;"
-            + "-fx-background-radius: 25;"
-            + "-fx-padding: 12 20;"
-            + "-fx-cursor: hand;"
-        );
-
-        Button cancelButton = new Button("Cancel");
-
-        cancelButton.setPrefWidth(135);
-
-        cancelButton.setStyle(
-            "-fx-background-color: transparent;"
-            + "-fx-text-fill: white;"
-            + "-fx-font-size: 14px;"
-            + "-fx-border-color: #66877A;"
-            + "-fx-border-radius: 25;"
-            + "-fx-background-radius: 25;"
-            + "-fx-padding: 12 20;"
-            + "-fx-cursor: hand;"
-        );
-
-        HBox buttonBox = new HBox(
-            12,
-            logoutButton,
-            cancelButton
-        );
-
-        buttonBox.setAlignment(Pos.CENTER);
-        buttonBox.setPadding(new Insets(10, 0, 10, 0));
-
-        VBox content = new VBox(
-            12,
-            topBar,
-            icon,
-            heading,
-            subheading,
-            message,
-            buttonBox
-        );
-
-        content.setAlignment(Pos.CENTER);
-        content.setPadding(new Insets(15, 20, 20, 20));
-
-        pane.setContent(content);
-
-        Rectangle clip = new Rectangle();
-
-        clip.widthProperty().bind(pane.widthProperty());
-        clip.heightProperty().bind(pane.heightProperty());
-
-        clip.setArcWidth(36);
-        clip.setArcHeight(36);
-
-        pane.setClip(clip);
-
-        cancelButton.setOnAction(e -> closePopup.run());
-
-        closeButton.setOnAction(e -> closePopup.run());
-
-        logoutButton.setOnAction(e -> {
-
-            closePopup.run();
-
-            Platform.runLater(() -> {
-                try {
-                    new HomePage().show(primaryStage);
-                } catch (Exception ex) {
-                    ex.printStackTrace();
-                }
-            });
-        });
-
-        dialog.showAndWait();
+        return
+            "-fx-background-color: " + WHITE + ";"
+            + "-fx-border-color: " + BORDER + ";"
+            + "-fx-border-radius: 9;"
+            + "-fx-background-radius: 9;";
     }
+        
+private void showLogoutDialog() {
+
+    Dialog<Void> dialog = new Dialog<>();
+
+    dialog.initOwner(primaryStage);
+    dialog.initStyle(StageStyle.UNDECORATED);
+
+    DialogPane pane = dialog.getDialogPane();
+
+    pane.getButtonTypes().clear();
+    pane.setHeaderText(null);
+    pane.setGraphic(null);
+
+    pane.setStyle(
+        "-fx-background-color: #06231D;"
+        + "-fx-background-radius: 18;"
+        + "-fx-border-radius: 18;"
+        + "-fx-padding: 0;"
+    );
+
+    pane.setPrefSize(560, 390);
+
+    // LOGOUT ICON
+
+    Label icon = new Label("↪");
+
+    icon.setStyle(
+        "-fx-text-fill: #A8D96B;"
+        + "-fx-font-size: 32px;"
+        + "-fx-font-weight: bold;"
+    );
+
+    // MAIN HEADING
+
+    Label heading = new Label("Are you sure?");
+
+    heading.setStyle(
+        "-fx-text-fill: white;"
+        + "-fx-font-size: 28px;"
+        + "-fx-font-weight: bold;"
+    );
+
+    // SUB HEADING
+
+    Label subheading = new Label("Do you want to log out?");
+
+    subheading.setStyle(
+        "-fx-text-fill: #A8D96B;"
+        + "-fx-font-size: 23px;"
+        + "-fx-font-weight: bold;"
+    );
+
+    // MESSAGE
+
+    Label message = new Label(
+        "Your delivery journey is important to us.\n"
+        + "Are you sure you want to leave your dashboard?"
+    );
+
+    message.setStyle(
+        "-fx-text-fill: white;"
+        + "-fx-font-size: 16px;"
+        + "-fx-text-alignment: center;"
+    );
+
+    // LOGOUT BUTTON
+
+    Button logoutButton = new Button("Yes, Logout");
+
+    logoutButton.setPrefWidth(135);
+
+    logoutButton.setStyle(
+        "-fx-background-color: #E52525;"
+        + "-fx-text-fill: white;"
+        + "-fx-font-size: 14px;"
+        + "-fx-font-weight: bold;"
+        + "-fx-background-radius: 25;"
+        + "-fx-padding: 12 20;"
+        + "-fx-cursor: hand;"
+    );
+
+    // CANCEL BUTTON
+
+    Button cancelButton = new Button("Cancel");
+
+    cancelButton.setPrefWidth(135);
+
+    cancelButton.setStyle(
+        "-fx-background-color: transparent;"
+        + "-fx-text-fill: white;"
+        + "-fx-font-size: 14px;"
+        + "-fx-border-color: #66877A;"
+        + "-fx-border-radius: 25;"
+        + "-fx-background-radius: 25;"
+        + "-fx-padding: 12 20;"
+        + "-fx-cursor: hand;"
+    );
+
+    // CENTER BUTTONS
+
+    HBox buttonBox = new HBox(
+        12,
+        logoutButton,
+        cancelButton
+    );
+
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.setPadding(new Insets(10, 0, 10, 0));
+
+    // MAIN POPUP CONTENT
+
+    VBox content = new VBox(
+        24,
+        icon,
+        heading,
+        subheading,
+        message,
+        buttonBox
+    );
+
+    content.setAlignment(Pos.CENTER);
+    content.setPadding(new Insets(25, 20, 20, 20));
+
+    pane.setContent(content);
+
+    // ROUNDED CORNERS
+
+    Rectangle clip = new Rectangle();
+
+    clip.widthProperty().bind(pane.widthProperty());
+    clip.heightProperty().bind(pane.heightProperty());
+
+    clip.setArcWidth(36);
+    clip.setArcHeight(36);
+
+    pane.setClip(clip);
+
+    // LOGOUT ACTION
+
+    logoutButton.setOnAction(e -> {
+
+        dialog.close();
+
+        try {
+            new HomePage().show(primaryStage);
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        }
+    });
+
+    // CANCEL ACTION
+
+    cancelButton.setOnAction(e -> {
+        dialog.close();
+    });
+
+    dialog.showAndWait();
+}
+
 }

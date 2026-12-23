@@ -54,6 +54,8 @@ public class MyFarmPage {
         tabs.setTabClosingPolicy(
             TabPane.TabClosingPolicy.UNAVAILABLE
         );
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        //tabs.setStyle("-fx-background-color: " + LIGHT_GREEN + ";");
 
         KrushiNextTheme.applyFarmTabs(tabs);
 
@@ -144,6 +146,7 @@ public class MyFarmPage {
 
         KrushiNextTheme.applyTextField(tf);
 
+        tf.setPrefHeight(38);
         return tf;
     }
 
@@ -158,6 +161,7 @@ public class MyFarmPage {
 
         KrushiNextTheme.applyComboBox(cb);
 
+        cb.setPrefHeight(38);
         return cb;
     }
 
@@ -616,6 +620,8 @@ public class MyFarmPage {
             "-fx-background: transparent;"
             + "-fx-background-color: transparent;"
             + "-fx-border-color: transparent;"
+            // + "-fx-background: " + LIGHT_GREEN + ";" +
+            // "-fx-background-color: " + LIGHT_GREEN + ";"
         );
 
         return scroll;

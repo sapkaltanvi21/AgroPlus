@@ -91,7 +91,7 @@ public class AICropRecommendationPage {
         );
 
         subtitle.setFont(Font.font("Arial", 14));
-        subtitle.setTextFill(Color.web(MUTED_TEXT));
+        subtitle.setTextFill(Color.web("#657568"));
 
         heading.getChildren().addAll(title, subtitle);
 
@@ -148,7 +148,7 @@ public class AICropRecommendationPage {
         Label descLabel = new Label(description);
 
         descLabel.setFont(Font.font(12));
-        descLabel.setTextFill(Color.web(MUTED_TEXT));
+        descLabel.setTextFill(Color.web("#758477"));
 
         card.getChildren().addAll(
             iconLabel, titleLabel, descLabel
@@ -183,7 +183,7 @@ public class AICropRecommendationPage {
             "Provide your farm conditions to get suitable crop suggestions."
         );
 
-        description.setTextFill(Color.web(MUTED_TEXT));
+        description.setTextFill(Color.web("#718071"));
 
         GridPane form = new GridPane();
 
@@ -350,7 +350,7 @@ public class AICropRecommendationPage {
             "Enter your farm details and click Generate Crop Recommendations."
         );
 
-        resultMessage.setTextFill(Color.web(MUTED_TEXT));
+        resultMessage.setTextFill(Color.web("#718071"));
         resultMessage.setWrapText(true);
 
         recommendationContainer = new FlowPane();
@@ -522,8 +522,7 @@ public class AICropRecommendationPage {
         for (Label label : List.of(duration, water, yield)) {
 
             label.setFont(Font.font(12));
-            label.setTextFill(Color.web(MUTED_TEXT));
-            label.setWrapText(true);
+            label.setTextFill(Color.web("#657568"));
         }
 
         Button detailsButton = new Button(
