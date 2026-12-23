@@ -40,7 +40,7 @@ public class DeliveryPartnerDashboard {
     private Button deliveredButton;
     private Button notifyFarmerButton;
 
-    private int currentStep = 0;
+    private int currentStep = 2;
     private boolean onDuty = true;
 
     // MAIN DASHBOARD
@@ -1820,41 +1820,22 @@ public class DeliveryPartnerDashboard {
 
     private Button actionButton(String text, boolean primary) {
 
-        Button button = new Button(text);
+    Button button = new Button(text);
+    button.setPadding(new Insets(10, 15, 10, 15));
 
-        button.setPadding(new Insets(10, 15, 10, 15));
+    button.setStyle(
+        "-fx-background-color: " + DARK_GREEN + ";"
+        + "-fx-text-fill: " + WHITE + ";"
+        + "-fx-border-color: " + DARK_GREEN + ";"
+        + "-fx-border-radius: 6;"
+        + "-fx-background-radius: 6;"
+        + "-fx-font-size: 12px;"
+        + "-fx-font-weight: bold;"
+        + "-fx-cursor: hand;"
+    );
 
-        if (primary) {
-
-            button.setStyle(
-                "-fx-background-color: linear-gradient(to right, "
-                + "#075438, #08784F);"
-                + "-fx-text-fill: white;"
-                + "-fx-border-color: " + GREEN + ";"
-                + "-fx-border-radius: 6;"
-                + "-fx-background-radius: 6;"
-                + "-fx-font-size: 12px;"
-                + "-fx-font-weight: bold;"
-                + "-fx-cursor: hand;"
-            );
-
-        } else {
-
-            button.setStyle(
-                "-fx-background-color: " + SOFT + ";"
-                + "-fx-text-fill: " + TEXT + ";"
-                + "-fx-border-color: " + BORDER + ";"
-                + "-fx-border-radius: 6;"
-                + "-fx-background-radius: 6;"
-                + "-fx-font-size: 12px;"
-                + "-fx-font-weight: bold;"
-                + "-fx-cursor: hand;"
-            );
-        }
-
-        return button;
-    }
-
+    return button;
+}
     // POPUP MESSAGE
 
     private void showInfo(String title, String message) {
