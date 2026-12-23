@@ -13,6 +13,8 @@ import javafx.stage.StageStyle;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 //import javafx.scene.control.ButtonBar;
@@ -39,6 +41,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.control.CheckBox;
 
 public class FarmerDashboard {
 
@@ -224,7 +227,7 @@ public class FarmerDashboard {
 
         contentArea = new VBox(22);
         contentArea.setPadding(new Insets(24));
-        contentArea.setStyle("-fx-background-color: transparent;");
+        KrushiNextTheme.applyFeatureBackground(contentArea);
 
         ScrollPane scrollPane = new ScrollPane(contentArea);
         scrollPane.setFitToWidth(true);
@@ -766,7 +769,68 @@ logout.setMaxWidth(Double.MAX_VALUE);
             default:
                 showHome();
         }
+
+        // Apply shared input and scroll styling to the selected feature page.
+        applyFeatureControlStyles(contentArea);
     }
+
+    // Recursively apply the shared theme without changing page functionality.
+    // Apply common theme to all feature page components
+// Recursively apply common theme to feature controls
+private void applyFeatureControlStyles(Node node) {
+
+    if (node instanceof CheckBox) {
+
+        CheckBox checkBox = (CheckBox) node;
+
+        checkBox.setStyle(
+            "-fx-text-fill: #073F2B;"
+        );
+
+        checkBox.setTextFill(
+            Color.web("#073F2B")
+        );
+
+    } else if (node instanceof Label) {
+
+        ((Label) node).setTextFill(
+            Color.web(KrushiNextTheme.TEXT_DARK)
+        );
+
+    } else if (node instanceof Button) {
+
+        KrushiNextTheme.applyPrimaryButton((Button) node);
+
+    } else if (node instanceof TextField) {
+
+        KrushiNextTheme.applyTextField((TextField) node);
+
+    } else if (node instanceof ComboBox<?>) {
+
+        KrushiNextTheme.applyComboBox((ComboBox<?>) node);
+
+    } else if (node instanceof TextArea) {
+
+        KrushiNextTheme.applyTextArea((TextArea) node);
+
+    } else if (node instanceof DatePicker) {
+
+        node.setStyle(KrushiNextTheme.DATE_PICKER_STYLE);
+
+    } else if (node instanceof ScrollPane) {
+
+        KrushiNextTheme.applyScrollPane((ScrollPane) node);
+    }
+
+    if (node instanceof Parent) {
+
+        for (Node child :
+                ((Parent) node).getChildrenUnmodifiable()) {
+
+            applyFeatureControlStyles(child);
+        }
+    }
+}
 
 private void showMyFarm() {
 
@@ -1635,7 +1699,7 @@ private void showLand() {
 
     VBox page = new VBox(18);
     page.setPadding(new Insets(20));
-    page.setStyle("-fx-background-color: #F1F8E9;");
+    page.setStyle("-fx-background-color: transparent;");
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
@@ -2740,38 +2804,9 @@ private void showMessage(String title, String message) {
         return label;
     }
 
-    // Shared permanent glass-card styling with a theme-matched hover effect
+    // Use the shared KrushiNext glass-card theme for every dashboard feature card.
     private void applyGlassCard(VBox card) {
-
-        // The card remains transparent both normally and while hovering.
-        // Only the tint, border and shadow become slightly stronger on hover.
-        String normalStyle =
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.42);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
-
-        String hoverStyle =
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + green + ";" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.8;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.24), 20, 0.20, 0, 6);";
-
-        card.setStyle(normalStyle);
-
-        card.setOnMouseEntered(e -> {
-            card.setStyle(hoverStyle);
-            card.setTranslateY(-4);
-        });
-
-        card.setOnMouseExited(e -> {
-            card.setStyle(normalStyle);
-            card.setTranslateY(0);
-        });
+        KrushiNextTheme.applyGlassCard(card);
     }
 
     private VBox panel(String title) {
@@ -3034,6 +3069,7 @@ private void showCropCalendar() {
 
     DatePicker activityDate = new DatePicker();
     activityDate.setPromptText("Select activity date");
+    activityDate.getEditor().setStyle(KrushiNextTheme.INPUT_FIELD_STYLE);
 
     ComboBox<String> activityType = new ComboBox<>();
     activityType.getItems().addAll(

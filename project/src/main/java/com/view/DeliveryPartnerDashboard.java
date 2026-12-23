@@ -54,7 +54,7 @@ public class DeliveryPartnerDashboard {
         VBox rightLayout = new VBox();
 
         // FIXED BACKGROUND IMAGE
-        // Background is applied to the parent, not the scrollable content.
+        // Uses the common Farmer Dashboard background theme.
         KrushiNextTheme.applyDashboardBackground(rightLayout);
 
         pageScroll = createScrollablePage(createDashboardContent());
@@ -260,7 +260,6 @@ public class DeliveryPartnerDashboard {
         VBox content = new VBox(24);
         content.setPadding(new Insets(26));
 
-        // Transparent content allows the fixed parent background to show.
         content.setStyle("-fx-background-color: transparent;");
 
         HBox kpiRow = new HBox(16);
@@ -449,7 +448,6 @@ public class DeliveryPartnerDashboard {
                 );
             });
 
-            // Timeline card hover effect
             stepCard.setOnMouseEntered(e -> {
                 stepCard.setStyle(
                     "-fx-background-color: rgba(193,235,190,0.95);"
@@ -981,6 +979,20 @@ public class DeliveryPartnerDashboard {
 
             default:
                 content = createDashboardContent();
+        }
+
+        // BACK TO DASHBOARD BUTTON ON EVERY FEATURE PAGE
+        if (!"dashboard".equals(page)) {
+
+            Button backButton = actionButton(
+                "← Back to Dashboard",
+                true
+            );
+
+            backButton.setMaxWidth(190);
+            backButton.setOnAction(e -> showPage("dashboard"));
+
+            content.getChildren().add(0, backButton);
         }
 
         pageTitleLabel.setText(getPageTitle(page));
@@ -1682,7 +1694,6 @@ public class DeliveryPartnerDashboard {
 
         content.setPadding(new Insets(26));
 
-        // Keep page transparent so the background on rightLayout stays fixed.
         content.setStyle("-fx-background-color: transparent;");
 
         return content;
@@ -1801,8 +1812,6 @@ public class DeliveryPartnerDashboard {
 
         scroll.setPannable(true);
 
-        // ScrollPane remains transparent.
-        // Only its content scrolls; parent background stays in place.
         scroll.setStyle(
             "-fx-background: transparent;"
             + "-fx-background-color: transparent;"
@@ -1820,40 +1829,23 @@ public class DeliveryPartnerDashboard {
 
     private Button actionButton(String text, boolean primary) {
 
-        Button button = new Button(text);
+    Button button = new Button(text);
 
-        button.setPadding(new Insets(10, 15, 10, 15));
+    button.setPadding(new Insets(10, 15, 10, 15));
 
-        if (primary) {
+    button.setStyle(
+        "-fx-background-color: linear-gradient(to right, #06452F, #08784F);"
+        + "-fx-text-fill: white;"
+        + "-fx-border-color: #06452F;"
+        + "-fx-border-radius: 6;"
+        + "-fx-background-radius: 6;"
+        + "-fx-font-size: 12px;"
+        + "-fx-font-weight: bold;"
+        + "-fx-cursor: hand;"
+    );
 
-            button.setStyle(
-                "-fx-background-color: linear-gradient(to right, "
-                + "#075438, #08784F);"
-                + "-fx-text-fill: white;"
-                + "-fx-border-color: " + GREEN + ";"
-                + "-fx-border-radius: 6;"
-                + "-fx-background-radius: 6;"
-                + "-fx-font-size: 12px;"
-                + "-fx-font-weight: bold;"
-                + "-fx-cursor: hand;"
-            );
-
-        } else {
-
-            button.setStyle(
-                "-fx-background-color: " + SOFT + ";"
-                + "-fx-text-fill: " + TEXT + ";"
-                + "-fx-border-color: " + BORDER + ";"
-                + "-fx-border-radius: 6;"
-                + "-fx-background-radius: 6;"
-                + "-fx-font-size: 12px;"
-                + "-fx-font-weight: bold;"
-                + "-fx-cursor: hand;"
-            );
-        }
-
-        return button;
-    }
+    return button;
+}
 
     // POPUP MESSAGE
 
