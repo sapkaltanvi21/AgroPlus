@@ -42,36 +42,12 @@ import javafx.scene.shape.SVGPath;
 
 public class FarmerDashboard {
 
-    /*private final String darkGreen = "#123D2B";
-    private final String green = "#246B45";
-    private final String lightGreen = "#A8D76A";
-    private final String background = "#B7E4C7";
-    private final String muted = "#66736A";*/
-
-   /* private final String darkGreen = "#0C342C";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";*/
-
-   /*private final String darkGreen = "#06231D";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";*/
-
-   /*private final String darkGreen = KrushiNextTheme.DARK_GREEN;
-    private final String green = KrushiNextTheme.EMERALD;
-    private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
-    private final String background = KrushiNextTheme.BACKGROUND;
-    private final String muted = KrushiNextTheme.TEXT_LIGHT;*/
-
-    // Common KrushiNext Theme
+// Common KrushiNext Theme
     private final String darkGreen = KrushiNextTheme.DARK_GREEN;
     private final String green = KrushiNextTheme.PRIMARY_GREEN;
     private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
     private final String background = KrushiNextTheme.BACKGROUND;
-    private final String muted = "#35634A";
+    private final String muted = KrushiNextTheme.MUTED_TEXT;
 
 
     private BorderPane root;
@@ -311,7 +287,7 @@ public class FarmerDashboard {
         logo.setStyle(
             "-fx-font-size: 25px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
         );
 
         Label portal = new Label("FARMER PORTAL");
@@ -404,7 +380,7 @@ popupStage.setResizable(false);
     content.setPrefSize(550, 400);
 
     content.setStyle(
-        "-fx-background-color: #123D2B;" +
+        "-fx-background-color: " + KrushiNextTheme.DARK_GREEN + ";" +
         "-fx-background-radius: 20;" +
         "-fx-background-insets: 0;" +
         "-fx-border-color: transparent;" +
@@ -413,21 +389,21 @@ popupStage.setResizable(false);
     Label icon = new Label("⇥");
     icon.setStyle(
         "-fx-font-size: 42px;" +
-        "-fx-text-fill: #A8D76A;"
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
         "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
         "-fx-font-size: 24px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #A8D76A;"
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label description = new Label(
@@ -438,7 +414,7 @@ popupStage.setResizable(false);
     description.setAlignment(Pos.CENTER);
     description.setStyle(
         "-fx-font-size: 16px;" +
-        "-fx-text-fill: white;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
 
@@ -447,8 +423,8 @@ popupStage.setResizable(false);
 
     confirmButton.setPrefSize(145, 48);
     confirmButton.setStyle(
-        "-fx-background-color: #E52B2B;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 15px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
@@ -460,9 +436,9 @@ popupStage.setResizable(false);
     cancelButton.setPrefSize(145, 48);
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
-        "-fx-text-fill: white;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 15px;" +
-        "-fx-border-color: #668777;" +
+        "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
     );
@@ -529,21 +505,21 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
         button.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         );
 
         button.setOnMouseEntered(e -> button.setStyle(
             "-fx-background-color: " + green + ";" +
-            "-fx-text-fill: white;" +
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         ));
 
         button.setOnMouseExited(e -> button.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         ));
@@ -566,7 +542,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     welcome.setStyle(
         "-fx-font-size: 23px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     // Search Bar
@@ -575,7 +551,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     search.setPrefWidth(330);
     search.setMaxWidth(380);
     search.setStyle(
-        "-fx-background-color: #F1F8E9;" +
+        "-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";" +
         "-fx-background-radius: 8;" +
         "-fx-padding: 11;"
     );
@@ -608,8 +584,8 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
     notificationBadge = new Label("6");
     notificationBadge.setStyle(
-        "-fx-background-color: #F44336;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 10px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 20;" +
@@ -633,7 +609,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     profile.setStyle(
         "-fx-font-size: 13px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     // All components in one horizontal row
@@ -892,14 +868,14 @@ private VBox createNotification(
 
     Label status = new Label("● Unread");
     status.setStyle(
-        "-fx-text-fill: #D97706; -fx-font-weight: bold;"
+        "-fx-text-fill: " + KrushiNextTheme.WARNING_AMBER + "; -fx-font-weight: bold;"
     );
 
     Button readButton = actionButton("✓ Mark as Read", () -> {
 
     status.setText("✓ Read");
     status.setStyle(
-        "-fx-text-fill: #08784F; -fx-font-weight: bold;"
+        "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + "; -fx-font-weight: bold;"
     );
 
     long unread = statuses.stream()
@@ -1081,12 +1057,7 @@ private VBox createNotification(
         tile.setPadding(new Insets(7));
         tile.setPrefWidth(88);
         tile.setCursor(javafx.scene.Cursor.HAND);
-        tile.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: rgba(54,123,80,0.25);" +
-            "-fx-border-radius: 12;"
-        );
+        tile.setStyle(KrushiNextTheme.CROP_TILE_STYLE);
 
         Image image = loadCropImage(crop.image);
         if (image != null) {
@@ -1114,18 +1085,12 @@ private VBox createNotification(
         tile.getChildren().add(name);
         tile.setOnMouseClicked(e -> showCropDetails(crop));
 
-        tile.setOnMouseEntered(e -> tile.setStyle(
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: " + green + ";" +
-            "-fx-border-radius: 12;"
-        ));
-        tile.setOnMouseExited(e -> tile.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: rgba(54,123,80,0.25);" +
-            "-fx-border-radius: 12;"
-        ));
+        tile.setOnMouseEntered(e ->
+            tile.setStyle(KrushiNextTheme.CROP_TILE_HOVER_STYLE)
+        );
+        tile.setOnMouseExited(e ->
+            tile.setStyle(KrushiNextTheme.CROP_TILE_STYLE)
+        );
 
         return tile;
     }
@@ -1165,12 +1130,7 @@ private VBox createNotification(
         actionCard.setPrefWidth(105);
         actionCard.setMinHeight(78);
         actionCard.setCursor(javafx.scene.Cursor.HAND);
-        actionCard.setStyle(
-            "-fx-background-color: rgba(220,233,216,0.38);" +
-            "-fx-background-radius: 13;" +
-            "-fx-border-color: rgba(54,123,80,0.20);" +
-            "-fx-border-radius: 13;"
-        );
+        actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_STYLE);
 
         Label iconLabel = new Label(icon);
         iconLabel.setStyle("-fx-font-size: 22px;");
@@ -1188,22 +1148,12 @@ private VBox createNotification(
         actionCard.setOnMouseClicked(e -> callback.run());
 
         actionCard.setOnMouseEntered(e -> {
-            actionCard.setStyle(
-                "-fx-background-color: rgba(220,233,216,0.70);" +
-                "-fx-background-radius: 13;" +
-                "-fx-border-color: " + green + ";" +
-                "-fx-border-radius: 13;"
-            );
+            actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_HOVER_STYLE);
             actionCard.setTranslateY(-3);
         });
 
         actionCard.setOnMouseExited(e -> {
-            actionCard.setStyle(
-                "-fx-background-color: rgba(220,233,216,0.38);" +
-                "-fx-background-radius: 13;" +
-                "-fx-border-color: rgba(54,123,80,0.20);" +
-                "-fx-border-radius: 13;"
-            );
+            actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_STYLE);
             actionCard.setTranslateY(0);
         });
 
@@ -1230,9 +1180,9 @@ private VBox createNotification(
     //     box.setMaxWidth(250);
 
     //     box.setStyle(
-    //         "-fx-background-color: white;" +
+    //         "-fx-background-color: " + KrushiNextTheme.WHITE + ";" +
     //         "-fx-background-radius: 10;" +
-    //         "-fx-border-color: #DCE5D9;" +
+    //         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
     //         "-fx-border-radius: 10;" +
     //         "-fx-cursor: hand;"
     //     );
@@ -1635,7 +1585,7 @@ private void showLand() {
 
     VBox page = new VBox(18);
     page.setPadding(new Insets(20));
-    page.setStyle("-fx-background-color: #F1F8E9;");
+    page.setStyle("-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";");
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
@@ -1775,8 +1725,8 @@ private void showLand() {
     Button searchButton = new Button("🔍 Search Land");
 
     searchButton.setStyle(
-        "-fx-background-color: #287A42;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 12 25;" +
@@ -1874,7 +1824,7 @@ private void showLand() {
 
             noResults.setStyle(
                 "-fx-font-size: 15px;" +
-                "-fx-text-fill: #777777;"
+                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
             );
 
             resultsGrid.add(noResults, 0, 0);
@@ -1925,7 +1875,7 @@ private VBox createLandCard(
     nameLabel.setStyle(
         "-fx-font-size: 17px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #14532D;"
+        "-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";"
     );
     nameLabel.setWrapText(true);
 
@@ -1935,6 +1885,13 @@ private VBox createLandCard(
     Label soilLabel = new Label("Soil Type: " + soil);
     Label waterLabel = new Label("Water: " + water);
 
+    for (Label detailLabel : List.of(
+            locationLabel, dealLabel, areaLabel, soilLabel, waterLabel)) {
+        detailLabel.setStyle(
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
+        );
+    }
+
     Label priceLabel = new Label(
         "Price: ₹" + price + " Lakhs" +
         (deal.equals("Rent") ? " / year" : "")
@@ -1943,7 +1900,7 @@ private VBox createLandCard(
     priceLabel.setStyle(
         "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #287A42;"
+        "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
     );
 
     Button detailsButton = new Button("View Details");
@@ -1951,8 +1908,8 @@ private VBox createLandCard(
     detailsButton.setMaxWidth(Double.MAX_VALUE);
 
     detailsButton.setStyle(
-        "-fx-background-color: #287A42;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-padding: 9;" +
         "-fx-background-radius: 7;"
     );
@@ -2743,33 +2700,15 @@ private void showMessage(String title, String message) {
     // Shared permanent glass-card styling with a theme-matched hover effect
     private void applyGlassCard(VBox card) {
 
-        // The card remains transparent both normally and while hovering.
-        // Only the tint, border and shadow become slightly stronger on hover.
-        String normalStyle =
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.42);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
-
-        String hoverStyle =
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + green + ";" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.8;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.24), 20, 0.20, 0, 6);";
-
-        card.setStyle(normalStyle);
+        card.setStyle(KrushiNextTheme.FARMER_PANEL_STYLE);
 
         card.setOnMouseEntered(e -> {
-            card.setStyle(hoverStyle);
+            card.setStyle(KrushiNextTheme.FARMER_PANEL_HOVER_STYLE);
             card.setTranslateY(-4);
         });
 
         card.setOnMouseExited(e -> {
-            card.setStyle(normalStyle);
+            card.setStyle(KrushiNextTheme.FARMER_PANEL_STYLE);
             card.setTranslateY(0);
         });
     }
@@ -2780,9 +2719,9 @@ private void showMessage(String title, String message) {
         box.setPadding(new Insets(20));
 
        /*   box.setStyle(
-            "-fx-background-color: white;" +
+            "-fx-background-color: " + KrushiNextTheme.WHITE + ";" +
             "-fx-background-radius: 12;" +
-            "-fx-border-color: #DCE5D9;" +
+            "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
             "-fx-border-radius: 12;"
         );*/
        // box.setStyle(KrushiNextTheme.glassCardStyle());
@@ -2808,7 +2747,7 @@ private void showMessage(String title, String message) {
 
         button.setStyle(
             "-fx-background-color: " + green + ";" +
-            "-fx-text-fill: white;" +
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
             "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 16 10 16;" +
