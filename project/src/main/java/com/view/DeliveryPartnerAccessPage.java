@@ -5,6 +5,9 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import com.controller.AuthController;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 //import javafx.scene.image.Image;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
@@ -33,6 +36,7 @@ public class DeliveryPartnerAccessPage {
     private TextField mobileNumber;
     private TextField registerEmail;
     private PasswordField registerPassword;
+    private final AuthController authController = new AuthController();
 
     public void show(Stage stage) {
 
@@ -188,10 +192,14 @@ root.setBackground(new Background(backgroundImage));
         );
 
         rightPanel.getChildren().add(loginCard);
+        root.setLeft(leftPanel);
+        root.setRight(rightPanel);
 
-        root.setLeft(loginCard);
+        BorderPane.setAlignment(leftPanel, Pos.CENTER);
+        BorderPane.setAlignment(rightPanel, Pos.CENTER);
 
-        BorderPane.setAlignment(loginCard, Pos.CENTER);
+        BorderPane.setMargin(rightPanel, new Insets(0, 50, 0, 0));
+
 
         BorderPane.setMargin(
             loginCard,
@@ -209,130 +217,240 @@ root.setBackground(new Background(backgroundImage));
 
     // LOGIN FORM
 
-    private void showLoginForm() {
+private void showLoginForm() {
 
-        formContent.getChildren().clear();
+    formContent.getChildren().clear();
 
-        loginTab.setStyle(activeTabStyle());
-        registerTab.setStyle(inactiveTabStyle());
+    loginTab.setStyle(activeTabStyle());
+    registerTab.setStyle(inactiveTabStyle());
 
-        Label emailLabel = fieldLabel("Email Address");
+    Label emailLabel = fieldLabel("Email Address");
 
-        loginEmail = new TextField();
-        loginEmail.setPromptText("Enter your email");
-        styleField(loginEmail);
+    loginEmail = new TextField();
+    loginEmail.setPromptText("Enter your email");
+    styleField(loginEmail);
 
-        Label passwordLabel = fieldLabel("Password");
+    Label passwordLabel = fieldLabel("Password");
 
-        loginPassword = new PasswordField();
-        loginPassword.setPromptText("Enter your password");
-        styleField(loginPassword);
+    loginPassword = new PasswordField();
+    loginPassword.setPromptText("Enter your password");
+    styleField(loginPassword);
 
-        Button loginButton = greenButton("Login to Dashboard");
+    Button loginButton = greenButton("Login to Dashboard");
+    loginButton.setMaxWidth(Double.MAX_VALUE);
 
-        loginButton.setMaxWidth(Double.MAX_VALUE);
+    loginButton.setOnAction(e -> {
 
-        loginButton.setOnAction(e -> {
+        String email = loginEmail.getText().trim();
+        String password = loginPassword.getText();
 
-            if (loginEmail.getText().trim().isEmpty()
-                    || loginPassword.getText().isEmpty()) {
+        if (email.isEmpty() || password.isEmpty()) {
+            showAlert(
+                "Missing Details",
+                "Please enter your email and password."
+            );
+            return;
+        }
+
+        loginButton.setDisable(true);
+        loginButton.setText("Logging in...");
+
+        Task<Boolean> loginTask = new Task<>() {
+
+            @Override
+            protected Boolean call() {
+
+                if (!authController.signIn(email, password)) {
+                    return false;
+                }
+
+                return authController.verifyUserRole("delivery");
+            }
+        };
+
+        loginTask.setOnSucceeded(event -> {
+
+            loginButton.setDisable(false);
+            loginButton.setText("Login to Dashboard");
+
+            if (loginTask.getValue()) {
+
+                new DeliveryPartnerDashboard().show(primaryStage);
+
+            } else {
 
                 showAlert(
-                    "Missing Details",
-                    "Please enter your email and password."
+                    "Login Failed",
+                    authController.getErrorMessage()
                 );
-
-                return;
             }
-
-            // DEMO LOGIN ONLY - NO REAL AUTHENTICATION YET
-
-            DeliveryPartnerDashboard dashboard =
-                new DeliveryPartnerDashboard();
-
-            dashboard.show(primaryStage);
         });
 
-        formContent.getChildren().addAll(
-            emailLabel,
-            loginEmail,
-            passwordLabel,
-            loginPassword,
-            loginButton
-        );
-    }
+        loginTask.setOnFailed(event -> {
 
-    // REGISTER FORM
-
-    private void showRegisterForm() {
-
-        formContent.getChildren().clear();
-
-        loginTab.setStyle(inactiveTabStyle());
-        registerTab.setStyle(activeTabStyle());
-
-        Label nameLabel = fieldLabel("Full Name");
-
-        fullName = new TextField();
-        fullName.setPromptText("Enter your full name");
-        styleField(fullName);
-
-        Label mobileLabel = fieldLabel("Mobile Number");
-
-        mobileNumber = new TextField();
-        mobileNumber.setPromptText("Enter your mobile number");
-        styleField(mobileNumber);
-
-        Label emailLabel = fieldLabel("Email Address");
-
-        registerEmail = new TextField();
-        registerEmail.setPromptText("Enter your email");
-        styleField(registerEmail);
-
-        Label passwordLabel = fieldLabel("Create Password");
-
-        registerPassword = new PasswordField();
-        registerPassword.setPromptText("Create a password");
-        styleField(registerPassword);
-
-        Button registerButton = greenButton("Create Account");
-
-        registerButton.setMaxWidth(Double.MAX_VALUE);
-
-        registerButton.setOnAction(e -> {
-
-            if (fullName.getText().trim().isEmpty()
-                    || mobileNumber.getText().trim().isEmpty()
-                    || registerEmail.getText().trim().isEmpty()
-                    || registerPassword.getText().isEmpty()) {
-
-                showAlert(
-                    "Missing Details",
-                    "Please fill in all the registration fields."
-                );
-
-                return;
-            }
+            loginButton.setDisable(false);
+            loginButton.setText("Login to Dashboard");
 
             showAlert(
-                "Registration",
-                "Your registration form is ready. "
-                + "Database registration will be connected later."
+                "Login Error",
+                "Something went wrong. Please try again."
             );
         });
 
-        formContent.getChildren().addAll(
-            nameLabel,
-            fullName,
-            mobileLabel,
-            mobileNumber,
-            emailLabel,
-            registerEmail,
-            passwordLabel,
-            registerPassword,
-            registerButton
-        );
-    }
+        Thread thread = new Thread(loginTask);
+        thread.setDaemon(true);
+        thread.start();
+    });
+
+    formContent.getChildren().addAll(
+        emailLabel,
+        loginEmail,
+        passwordLabel,
+        loginPassword,
+        loginButton
+    );
+}
+
+    // REGISTER FORM
+private void showRegisterForm() {
+
+    formContent.getChildren().clear();
+
+    loginTab.setStyle(inactiveTabStyle());
+    registerTab.setStyle(activeTabStyle());
+
+    Label nameLabel = fieldLabel("Full Name");
+
+    fullName = new TextField();
+    fullName.setPromptText("Enter your full name");
+    styleField(fullName);
+
+    Label mobileLabel = fieldLabel("Mobile Number");
+
+    mobileNumber = new TextField();
+    mobileNumber.setPromptText("Enter your mobile number");
+    styleField(mobileNumber);
+
+    Label emailLabel = fieldLabel("Email Address");
+
+    registerEmail = new TextField();
+    registerEmail.setPromptText("Enter your email");
+    styleField(registerEmail);
+
+    Label passwordLabel = fieldLabel("Create Password");
+
+    registerPassword = new PasswordField();
+    registerPassword.setPromptText("Create a password");
+    styleField(registerPassword);
+
+    Button registerButton = greenButton("Create Account");
+    registerButton.setMaxWidth(Double.MAX_VALUE);
+
+    registerButton.setOnAction(e -> {
+
+        String name = fullName.getText().trim();
+        String mobile = mobileNumber.getText().trim();
+        String email = registerEmail.getText().trim();
+        String password = registerPassword.getText();
+
+        if (name.isEmpty() || mobile.isEmpty()
+                || email.isEmpty() || password.isEmpty()) {
+
+            showAlert(
+                "Missing Details",
+                "Please fill in all the registration fields."
+            );
+            return;
+        }
+
+        if (!mobile.matches("[0-9]{10}")) {
+            showAlert(
+                "Invalid Mobile Number",
+                "Please enter a valid 10-digit mobile number."
+            );
+            return;
+        }
+
+        if (password.length() < 6) {
+            showAlert(
+                "Weak Password",
+                "Password must contain at least 6 characters."
+            );
+            return;
+        }
+
+        registerButton.setDisable(true);
+        registerButton.setText("Creating Account...");
+
+        Task<Boolean> registerTask = new Task<>() {
+
+            @Override
+            protected Boolean call() {
+
+                if (!authController.signUp(email, password)) {
+                    return false;
+                }
+
+                return authController.saveUserProfile(
+                    name,
+                    mobile,
+                    email,
+                    "delivery"
+                );
+            }
+        };
+
+        registerTask.setOnSucceeded(event -> {
+
+            registerButton.setDisable(false);
+            registerButton.setText("Create Account");
+
+            if (registerTask.getValue()) {
+
+                showAlert(
+                    "Registration Successful",
+                    "Your Delivery Partner account has been created successfully!"
+                );
+
+                showLoginForm();
+
+            } else {
+
+                showAlert(
+                    "Registration Failed",
+                    authController.getErrorMessage()
+                );
+            }
+        });
+
+        registerTask.setOnFailed(event -> {
+
+            registerButton.setDisable(false);
+            registerButton.setText("Create Account");
+
+            showAlert(
+                "Registration Error",
+                "Unable to create account. Please try again."
+            );
+        });
+
+        Thread thread = new Thread(registerTask);
+        thread.setDaemon(true);
+        thread.start();
+    });
+
+    formContent.getChildren().addAll(
+        nameLabel,
+        fullName,
+        mobileLabel,
+        mobileNumber,
+        emailLabel,
+        registerEmail,
+        passwordLabel,
+        registerPassword,
+        registerButton
+    );
+}
 
     // REUSABLE DESIGN METHODS
 
