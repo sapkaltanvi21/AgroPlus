@@ -18,6 +18,7 @@ import javafx.scene.control.Button;
 //import javafx.scene.control.ButtonBar;
 //import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 //import javafx.scene.control.Dialog;
@@ -547,6 +548,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
     // Search Bar
     TextField search = new TextField();
+    applyInputStyle(search);
     search.setPromptText("Search crops, soil reports, schemes, or experts...");
     search.setPrefWidth(330);
     search.setMaxWidth(380);
@@ -1375,8 +1377,10 @@ private VBox createNotification(
             grid.setVgap(18);
 
             // Keep crop cards compact and aligned to the left
-            grid.setAlignment(Pos.TOP_LEFT);
-            grid.setMaxWidth(760);
+           // grid.setAlignment(Pos.TOP_LEFT);
+           // grid.setMaxWidth(760);
+           grid.setAlignment(Pos.CENTER);
+          grid.setMaxWidth(Double.MAX_VALUE);
             grid.setMinWidth(0);
 
         for (int i = 0; i < crops.size(); i++) {
@@ -1585,7 +1589,8 @@ private void showLand() {
 
     VBox page = new VBox(18);
     page.setPadding(new Insets(20));
-    page.setStyle("-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";");
+    //page.setStyle("-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";");
+    page.setStyle("-fx-background-color: transparent;");
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
@@ -1599,20 +1604,25 @@ private void showLand() {
 
     // SEARCH FILTERS
     VBox searchPanel = panel("🔎 Search Your Suitable Land");
+    applyLandSearchPanelStyle(searchPanel);
 
     ComboBox<String> dealBox = new ComboBox<>();
+    applyInputStyle(dealBox);
     dealBox.getItems().addAll("Any", "Buy", "Rent");
     dealBox.setValue("Any");
     dealBox.setPromptText("Buy or Rent");
     dealBox.setMaxWidth(Double.MAX_VALUE);
 
     TextField locationField = new TextField();
+    applyInputStyle(locationField);
     locationField.setPromptText("Enter village, city or district");
 
     TextField areaField = new TextField();
+    applyInputStyle(areaField);
     areaField.setPromptText("Required area in acres");
 
     ComboBox<String> soilBox = new ComboBox<>();
+    applyInputStyle(soilBox);
     soilBox.getItems().addAll(
         "Any", "Black Soil", "Red Soil",
         "Sandy Soil", "Clayey Soil", "Loamy Soil"
@@ -1621,6 +1631,7 @@ private void showLand() {
     soilBox.setMaxWidth(Double.MAX_VALUE);
 
     ComboBox<String> waterBox = new ComboBox<>();
+    applyInputStyle(waterBox);
     waterBox.getItems().addAll(
         "Any", "Low", "Moderate", "High"
     );
@@ -1628,20 +1639,21 @@ private void showLand() {
     waterBox.setMaxWidth(Double.MAX_VALUE);
 
     TextField budgetField = new TextField();
+    applyInputStyle(budgetField);
     budgetField.setPromptText("Maximum budget in lakhs");
 
     searchPanel.getChildren().addAll(
-        new Label("Buy or Rent"),
+        landFieldLabel("Buy or Rent"),
         dealBox,
-        new Label("Location"),
+        landFieldLabel("Location"),
         locationField,
-        new Label("Required Land Area (Acres)"),
+        landFieldLabel("Required Land Area (Acres)"),
         areaField,
-        new Label("Soil Type"),
+        landFieldLabel("Soil Type"),
         soilBox,
-        new Label("Water Availability"),
+        landFieldLabel("Water Availability"),
         waterBox,
-        new Label("Maximum Budget (₹ Lakhs)"),
+        landFieldLabel("Maximum Budget (₹ Lakhs)"),
         budgetField
     );
 
@@ -2044,6 +2056,7 @@ private void showMonitoring() {
 private void showPlanning() {
 
     contentArea.getChildren().clear();
+   // contentArea.setStyle("-fx-text-fill: #06452F;");
 
     contentArea.getChildren().addAll(
         heading("Farm Setup Planner"),
@@ -2056,12 +2069,15 @@ private void showPlanning() {
     VBox farmDetails = panel("🌱 Farm Details");
 
     TextField farmLocation = new TextField();
+    applyInputStyle(farmLocation);
     farmLocation.setPromptText("Enter farm location");
 
     TextField landArea = new TextField();
+    applyInputStyle(landArea);
     landArea.setPromptText("Enter land area in acres");
 
     ComboBox<String> soilType = new ComboBox<>();
+    applyInputStyle(soilType);
     soilType.getItems().addAll(
         "Black Soil", "Red Soil", "Alluvial Soil",
         "Laterite Soil", "Sandy Soil"
@@ -2078,6 +2094,7 @@ private void showPlanning() {
     VBox cropDetails = panel("🌾 Crop Selection");
 
     ComboBox<String> crop = new ComboBox<>();
+    applyInputStyle(crop);
     crop.getItems().addAll(
         "Oyster Mushroom",
         "Saffron",
@@ -2091,6 +2108,7 @@ private void showPlanning() {
     crop.setPromptText("Select crop");
 
     TextField cultivationArea = new TextField();
+    applyInputStyle(cultivationArea);
     cultivationArea.setPromptText("Enter cultivation area in acres");
 
     cropDetails.getChildren().addAll(
@@ -2129,15 +2147,19 @@ private void showPlanning() {
     VBox investment = panel("💰 Estimated Investment");
 
     TextField seedCost = new TextField();
+    applyInputStyle(seedCost);
     seedCost.setPromptText("Enter seed cost (₹)");
 
     TextField preparationCost = new TextField();
+    applyInputStyle(preparationCost);
     preparationCost.setPromptText("Enter land preparation cost (₹)");
 
     TextField equipmentCost = new TextField();
+    applyInputStyle(equipmentCost);
     equipmentCost.setPromptText("Enter equipment cost (₹)");
 
     TextField otherCost = new TextField();
+    applyInputStyle(otherCost);
     otherCost.setPromptText("Enter other expenses (₹)");
 
     Label totalCost = new Label("Estimated Total: ₹0");
@@ -2171,9 +2193,11 @@ private void showPlanning() {
     VBox timeline = panel("📅 Farm Setup Timeline");
 
     TextField startDate = new TextField();
+    applyInputStyle(startDate);
     startDate.setPromptText("Enter planned start date");
 
     TextArea activities = new TextArea();
+    applyInputStyle(activities);
     activities.setPromptText(
         "Enter planned activities and their dates..."
     );
@@ -2183,6 +2207,7 @@ private void showPlanning() {
         new Label("Planned Start Date"), startDate,
         new Label("Activity Schedule"), activities
     );
+
 
     // SAVE PLAN
     Button savePlan = actionButton("Save Farm Plan", () -> {
@@ -2218,6 +2243,32 @@ private void showPlanning() {
         timeline,
         savePlan
     );
+
+    javafx.scene.paint.Color darkGreen =
+        javafx.scene.paint.Color.web(KrushiNextTheme.DARK_GREEN);
+
+java.util.function.Consumer<javafx.scene.Node> applyTextColor = node -> {
+    if (node instanceof Label) {
+        ((Label) node).setTextFill(darkGreen);
+    } else if (node instanceof CheckBox) {
+        ((CheckBox) node).setTextFill(darkGreen);
+    }
+};
+
+java.util.function.Consumer<javafx.scene.Parent> applyToChildren = new java.util.function.Consumer<javafx.scene.Parent>() {
+    @Override
+    public void accept(javafx.scene.Parent parent) {
+        for (javafx.scene.Node node : parent.getChildrenUnmodifiable()) {
+            applyTextColor.accept(node);
+
+            if (node instanceof javafx.scene.Parent) {
+                accept((javafx.scene.Parent) node);
+            }
+        }
+    }
+};
+
+applyToChildren.accept(contentArea);
 }
     private void showWarning(String message) {
     Alert alert = new Alert(Alert.AlertType.WARNING);
@@ -2287,6 +2338,7 @@ private void showPlanning() {
         );
 
         TextField question = new TextField();
+        applyInputStyle(question);
         question.setPromptText("Type your farming question here...");
 
         Button send = actionButton("Send", () -> {
@@ -2506,12 +2558,15 @@ private void showSettings() {
     VBox profile = panel("👤 Farmer Profile");
 
     TextField farmerName = new TextField("Rajesh Patil");
+    applyInputStyle(farmerName);
     farmerName.setPromptText("Enter farmer name");
 
     TextField mobile = new TextField();
+    applyInputStyle(mobile);
     mobile.setPromptText("Enter mobile number");
 
     TextField email = new TextField();
+    applyInputStyle(email);
     email.setPromptText("Enter email address");
 
     Button saveProfile = actionButton("Save Profile", () ->
@@ -2535,6 +2590,7 @@ private void showSettings() {
     VBox language = panel("🌐 Language Preferences");
 
     ComboBox<String> languageChoice = new ComboBox<>();
+    applyInputStyle(languageChoice);
 
     languageChoice.getItems().addAll(
         "English",
@@ -2564,7 +2620,12 @@ private void showSettings() {
     CheckBox irrigation = new CheckBox("Irrigation Reminders");
     CheckBox marketplace = new CheckBox("Marketplace Updates");
     CheckBox schemes = new CheckBox("Government Scheme Updates");
-
+    weather.setStyle("-fx-text-fill: #06452F;");
+    crop.setStyle("-fx-text-fill: #06452F;");
+    irrigation.setStyle("-fx-text-fill: #06452F;");
+    marketplace.setStyle("-fx-text-fill: #06452F;");
+    schemes.setStyle("-fx-text-fill: #06452F;");
+    
     weather.setSelected(true);
     crop.setSelected(true);
     irrigation.setSelected(true);
@@ -2610,6 +2671,7 @@ private void showSettings() {
     VBox appearance = panel("🎨 Appearance Settings");
 
     ComboBox<String> themeChoice = new ComboBox<>();
+    applyInputStyle(themeChoice);
 
     themeChoice.getItems().addAll(
         "Light Green Theme",
@@ -2697,20 +2759,92 @@ private void showMessage(String title, String message) {
         return label;
     }
 
-    // Shared permanent glass-card styling with a theme-matched hover effect
+    // Shared glass-card styling matching the My Farm information cards.
+    // Hover changes only the border and shadow; the card background stays the same.
     private void applyGlassCard(VBox card) {
 
-        card.setStyle(KrushiNextTheme.FARMER_PANEL_STYLE);
+        String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+        String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        card.setStyle(normalStyle);
 
         card.setOnMouseEntered(e -> {
-            card.setStyle(KrushiNextTheme.FARMER_PANEL_HOVER_STYLE);
-            card.setTranslateY(-4);
+            card.setStyle(hoverStyle);
+            card.setTranslateY(-3);
         });
 
         card.setOnMouseExited(e -> {
-            card.setStyle(KrushiNextTheme.FARMER_PANEL_STYLE);
+            card.setStyle(normalStyle);
             card.setTranslateY(0);
         });
+    }
+
+    // Smart Land Finder search card: green-tinted background with unchanged hover color.
+    private void applyLandSearchPanelStyle(VBox card) {
+
+        String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" + 
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.30);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+        String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        card.setStyle(normalStyle);
+        card.setOnMouseEntered(e -> {
+            card.setStyle(hoverStyle);
+            card.setTranslateY(-3);
+        });
+        card.setOnMouseExited(e -> {
+            card.setStyle(normalStyle);
+            card.setTranslateY(0);
+        });
+    }
+
+    // Green text for Smart Land Finder field labels only.
+    private Label landFieldLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle(
+            "-fx-text-fill: #073F2B;" +
+            "-fx-font-size: 13px;"
+        );
+        return label;
+    }
+
+    // Common input color for TextFields, TextAreas, ComboBoxes and DatePickers.
+    private void applyInputStyle(Control input) {
+
+        input.setStyle(
+            "-fx-background-color: #D6F4D6;" +
+            "-fx-control-inner-background: #D6F4D6;" +
+            "-fx-text-fill: #073F2B;" +
+            "-fx-prompt-text-fill: #52745E;" +
+            "-fx-background-radius: 8;" +
+            "-fx-border-color: rgba(54,123,80,0.35);" +
+            "-fx-border-radius: 8;" +
+            "-fx-border-width: 1;"
+        );
     }
 
     private VBox panel(String title) {
@@ -2859,12 +2993,14 @@ private void showGrowthManagement() {
     VBox observations = panel("Growth Observations");
 
     TextArea observationInput = new TextArea();
+    applyInputStyle(observationInput);
     observationInput.setPromptText(
         "Enter your crop growth observations here..."
     );
     observationInput.setPrefRowCount(3);
 
     Button saveObservation = new Button("Save Observation");
+    saveObservation.setStyle("-fx-background-color: #D6F4D6;");
 
     saveObservation.setOnAction(e -> {
         String note = observationInput.getText().trim();
@@ -2960,9 +3096,11 @@ private void showCropCalendar() {
     VBox addActivity = panel("Add Farming Activity");
 
     TextField activityName = new TextField();
+    applyInputStyle(activityName);
     activityName.setPromptText("Enter activity name");
 
     ComboBox<String> cropSelection = new ComboBox<>();
+    applyInputStyle(cropSelection);
     cropSelection.getItems().addAll(
         "Oyster Mushroom",
         "Dragon Fruit",
@@ -2972,9 +3110,21 @@ private void showCropCalendar() {
     cropSelection.setPromptText("Select crop");
 
     DatePicker activityDate = new DatePicker();
+    applyInputStyle(activityDate);
     activityDate.setPromptText("Select activity date");
+    activityDate.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+    javafx.scene.Node calendarButton =
+            activityDate.lookup(".arrow-button");
+
+    if (calendarButton != null) {
+        calendarButton.setStyle(
+            "-fx-background-color: #D6F4D6;"
+        );
+    }
+});
 
     ComboBox<String> activityType = new ComboBox<>();
+    applyInputStyle(activityType);
     activityType.getItems().addAll(
         "Planting",
         "Irrigation",
@@ -2986,6 +3136,7 @@ private void showCropCalendar() {
     activityType.setPromptText("Select activity type");
 
     Button addButton = new Button("Add Activity");
+    addButton.setStyle("-fx-background-color: #D6F4D6;");
 
     addButton.setOnAction(e -> {
 
