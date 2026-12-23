@@ -1,12 +1,14 @@
 
 package com.view;
 
+import com.controller.AuthController;
+
+import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -17,7 +19,6 @@ public class NurseryLoginPage {
 
     private final String darkGreen = "#004D20";
     private final String green = "#08752E";
-    private final String lightGreen = "#D8F36A";
     private final String muted = "#66736A";
 
     private Stage primaryStage;
@@ -36,6 +37,13 @@ public class NurseryLoginPage {
     private TextField registerEmail;
     private PasswordField registerPassword;
 
+    private Button loginButton;
+    private Button registerButton;
+
+    // ==================================
+    // SHOW PAGE
+    // ==================================
+
     public void show(Stage stage) {
 
         primaryStage = stage;
@@ -46,18 +54,17 @@ public class NurseryLoginPage {
 
         try {
 
-            Image bgImage = new Image(
-                "assets/NurseryLoginPageBackgorund.jpeg"
+            var imageUrl = getClass().getResource(
+                "/assets/NurseryLoginPageBackgorund.jpeg"
             );
 
-            ImageView bgView = new ImageView(bgImage);
+            if (imageUrl != null) {
 
-            bgView.setPreserveRatio(false);
-            bgView.fitWidthProperty().bind(root.widthProperty());
-            bgView.fitHeightProperty().bind(root.heightProperty());
+                Image bgImage = new Image(
+                    imageUrl.toExternalForm()
+                );
 
-            root.setBackground(new Background(
-                new BackgroundImage(
+                BackgroundImage background = new BackgroundImage(
                     bgImage,
                     BackgroundRepeat.NO_REPEAT,
                     BackgroundRepeat.NO_REPEAT,
@@ -65,13 +72,28 @@ public class NurseryLoginPage {
                     new BackgroundSize(
                         1, 1, true, true, false, true
                     )
-                )
-            ));
+                );
+
+                root.setBackground(
+                    new Background(background)
+                );
+
+            } else {
+
+                root.setStyle(
+                    "-fx-background-color: #DCEFCF;"
+                );
+            }
 
         } catch (Exception ex) {
 
-            root.setStyle("-fx-background-color: #DCEFCF;");
-            System.out.println("Background image not found.");
+            root.setStyle(
+                "-fx-background-color: #DCEFCF;"
+            );
+
+            System.out.println(
+                "Background image could not load."
+            );
         }
 
         // MAIN CONTAINER
@@ -80,7 +102,7 @@ public class NurseryLoginPage {
 
         mainContainer.setAlignment(Pos.CENTER);
 
-        // LEFT INFORMATION PANEL
+        // LEFT PANEL
 
         VBox leftPanel = new VBox(22);
 
@@ -92,31 +114,38 @@ public class NurseryLoginPage {
 
         leftPanel.setPrefWidth(520);
 
-        // RIGHT LOGIN PANEL
+        // RIGHT PANEL
 
         VBox rightPanel = new VBox();
 
         rightPanel.setAlignment(Pos.CENTER);
 
-        rightPanel.setPadding(new Insets(30));
+        rightPanel.setPadding(
+            new Insets(30)
+        );
 
-        HBox.setHgrow(rightPanel, Priority.ALWAYS);
+        HBox.setHgrow(
+            rightPanel,
+            Priority.ALWAYS
+        );
 
         // LOGIN CARD
 
-        VBox loginCard = new VBox(17);
+        VBox loginCard = new VBox(15);
 
         loginCard.setAlignment(Pos.CENTER);
 
         loginCard.setPadding(
-            new Insets(30, 40, 30, 40)
+            new Insets(25, 40, 25, 40)
         );
 
+        loginCard.setMinWidth(490);
+        loginCard.setPrefWidth(490);
         loginCard.setMaxWidth(490);
 
-        loginCard.setPrefWidth(490);
-
+        loginCard.setMinHeight(550);
         loginCard.setPrefHeight(550);
+        loginCard.setMaxHeight(550);
 
         loginCard.setStyle(
             "-fx-background-color: rgba(255,255,255,0.97);"
@@ -125,25 +154,37 @@ public class NurseryLoginPage {
             + "rgba(0,0,0,0.20),20,0,0,5);"
         );
 
+        // HEADING
+
         Label heading = new Label(
             "Nursery Dashboard Access"
         );
 
         heading.setFont(
-            Font.font("System", FontWeight.BOLD, 25)
+            Font.font(
+                "System",
+                FontWeight.BOLD,
+                25
+            )
         );
 
-        heading.setTextFill(Color.web(darkGreen));
+        heading.setTextFill(
+            Color.web(darkGreen)
+        );
 
         Label subtitle = new Label(
             "Login or create your nursery account"
         );
 
-        subtitle.setFont(Font.font(13));
+        subtitle.setFont(
+            Font.font(13)
+        );
 
-        subtitle.setTextFill(Color.web(muted));
+        subtitle.setTextFill(
+            Color.web(muted)
+        );
 
-        // LOGIN AND REGISTER TABS
+        // TABS
 
         HBox tabs = new HBox(8);
 
@@ -153,30 +194,78 @@ public class NurseryLoginPage {
 
         registerTab = new Button("Register");
 
-        loginTab.setMaxWidth(Double.MAX_VALUE);
+        loginTab.setMaxWidth(
+            Double.MAX_VALUE
+        );
 
-        registerTab.setMaxWidth(Double.MAX_VALUE);
+        registerTab.setMaxWidth(
+            Double.MAX_VALUE
+        );
 
-        HBox.setHgrow(loginTab, Priority.ALWAYS);
+        HBox.setHgrow(
+            loginTab,
+            Priority.ALWAYS
+        );
 
-        HBox.setHgrow(registerTab, Priority.ALWAYS);
+        HBox.setHgrow(
+            registerTab,
+            Priority.ALWAYS
+        );
 
         tabs.getChildren().addAll(
             loginTab,
             registerTab
         );
 
-        formContent = new VBox(14);
+        // FORM CONTENT
 
-        formContent.setAlignment(Pos.CENTER_LEFT);
+        formContent = new VBox(10);
 
-        loginTab.setOnAction(e -> showLoginForm());
+        formContent.setAlignment(
+            Pos.TOP_LEFT
+        );
 
-        registerTab.setOnAction(e -> showRegisterForm());
+        formContent.setFillWidth(true);
 
-        showLoginForm();
+        // SCROLL PANE
 
-        // BACK TO HOME BUTTON
+        ScrollPane formScroll = new ScrollPane();
+
+        formScroll.setContent(formContent);
+
+        formScroll.setFitToWidth(true);
+
+        formScroll.setFitToHeight(false);
+
+        formScroll.setHbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        formScroll.setVbarPolicy(
+            ScrollPane.ScrollBarPolicy.NEVER
+        );
+
+        formScroll.setPrefHeight(300);
+        formScroll.setMinHeight(300);
+        formScroll.setMaxHeight(300);
+
+        formScroll.setStyle(
+            "-fx-background-color: transparent;"
+            + "-fx-background: transparent;"
+            + "-fx-border-color: transparent;"
+        );
+
+        // TAB ACTIONS
+
+        loginTab.setOnAction(
+            e -> showLoginForm()
+        );
+
+        registerTab.setOnAction(
+            e -> showRegisterForm()
+        );
+
+        // BACK BUTTON
 
         Button backButton = new Button(
             "←  Back to Home"
@@ -191,32 +280,48 @@ public class NurseryLoginPage {
         );
 
         backButton.setOnAction(e -> {
+
             new HomePage().show(primaryStage);
+
         });
+
+        // ADD COMPONENTS
 
         loginCard.getChildren().addAll(
             heading,
             subtitle,
             tabs,
-            formContent,
+            formScroll,
             backButton
         );
 
-        rightPanel.getChildren().add(loginCard);
+        rightPanel.getChildren().add(
+            loginCard
+        );
 
         mainContainer.getChildren().addAll(
             leftPanel,
             rightPanel
         );
 
-        root.setCenter(mainContainer);
+        root.setCenter(
+            mainContainer
+        );
 
-        Scene scene = new Scene(root, 1200, 750);
+        // DEFAULT FORM
+
+        showLoginForm();
+
+        Scene scene = new Scene(
+            root,
+            1200,
+            750
+        );
 
         primaryStage.setScene(scene);
 
         primaryStage.setTitle(
-            "AgroPlus - Nursery Dashboard Login"
+            "KrushiNext - Nursery Login"
         );
 
         primaryStage.setMinWidth(950);
@@ -226,55 +331,53 @@ public class NurseryLoginPage {
         primaryStage.show();
     }
 
+    // ==================================
     // LOGIN FORM
+    // ==================================
 
     private void showLoginForm() {
 
         formContent.getChildren().clear();
 
-        loginTab.setStyle(activeTabStyle());
+        loginTab.setStyle(
+            activeTabStyle()
+        );
 
-        registerTab.setStyle(inactiveTabStyle());
+        registerTab.setStyle(
+            inactiveTabStyle()
+        );
 
-        Label emailLabel = fieldLabel("Email Address");
+        Label emailLabel = fieldLabel(
+            "Email Address"
+        );
 
         loginEmail = new TextField();
 
-        loginEmail.setPromptText("Enter your email");
+        loginEmail.setPromptText(
+            "Enter your email"
+        );
 
         styleField(loginEmail);
 
-        Label passwordLabel = fieldLabel("Password");
+        Label passwordLabel = fieldLabel(
+            "Password"
+        );
 
         loginPassword = new PasswordField();
 
-        loginPassword.setPromptText("Enter your password");
+        loginPassword.setPromptText(
+            "Enter your password"
+        );
 
         styleField(loginPassword);
 
-        Button loginButton = greenButton(
+        loginButton = greenButton(
             "Login to Dashboard"
         );
 
-        loginButton.setMaxWidth(Double.MAX_VALUE);
-
-        loginButton.setOnAction(e -> {
-
-            if (loginEmail.getText().trim().isEmpty()
-                    || loginPassword.getText().isEmpty()) {
-
-                showAlert(
-                    "Missing Details",
-                    "Please enter your email and password."
-                );
-
-                return;
-            }
-
-            NurseryDashboard dashboard = new NurseryDashboard();
-
-            dashboard.show(primaryStage);
-        });
+        loginButton.setOnAction(
+            e -> loginNursery()
+        );
 
         formContent.getChildren().addAll(
             emailLabel,
@@ -285,84 +388,89 @@ public class NurseryLoginPage {
         );
     }
 
+    // ==================================
     // REGISTER FORM
+    // ==================================
 
     private void showRegisterForm() {
 
         formContent.getChildren().clear();
 
-        loginTab.setStyle(inactiveTabStyle());
+        loginTab.setStyle(
+            inactiveTabStyle()
+        );
 
-        registerTab.setStyle(activeTabStyle());
+        registerTab.setStyle(
+            activeTabStyle()
+        );
 
-        Label nameLabel = fieldLabel("Owner Full Name");
+        Label nameLabel = fieldLabel(
+            "Owner Full Name"
+        );
 
         fullName = new TextField();
 
-        fullName.setPromptText("Enter owner name");
+        fullName.setPromptText(
+            "Enter owner name"
+        );
 
         styleField(fullName);
 
-        Label nurseryLabel = fieldLabel("Nursery Name");
+        Label nurseryLabel = fieldLabel(
+            "Nursery Name"
+        );
 
         nurseryName = new TextField();
 
-        nurseryName.setPromptText("Enter nursery name");
+        nurseryName.setPromptText(
+            "Enter nursery name"
+        );
 
         styleField(nurseryName);
 
-        Label mobileLabel = fieldLabel("Mobile Number");
+        Label mobileLabel = fieldLabel(
+            "Mobile Number"
+        );
 
         mobileNumber = new TextField();
 
-        mobileNumber.setPromptText("Enter mobile number");
+        mobileNumber.setPromptText(
+            "Enter mobile number"
+        );
 
         styleField(mobileNumber);
 
-        Label emailLabel = fieldLabel("Email Address");
+        Label emailLabel = fieldLabel(
+            "Email Address"
+        );
 
         registerEmail = new TextField();
 
-        registerEmail.setPromptText("Enter your email");
+        registerEmail.setPromptText(
+            "Enter your email"
+        );
 
         styleField(registerEmail);
 
-        Label passwordLabel = fieldLabel("Create Password");
+        Label passwordLabel = fieldLabel(
+            "Create Password"
+        );
 
         registerPassword = new PasswordField();
 
-        registerPassword.setPromptText("Create a password");
+        registerPassword.setPromptText(
+            "Create a password"
+        );
 
         styleField(registerPassword);
 
-        Button registerButton = greenButton(
+        registerButton = greenButton(
             "Create Nursery Account"
         );
 
-        registerButton.setMaxWidth(Double.MAX_VALUE);
-
-        registerButton.setOnAction(e -> {
-
-            if (fullName.getText().trim().isEmpty()
-                    || nurseryName.getText().trim().isEmpty()
-                    || mobileNumber.getText().trim().isEmpty()
-                    || registerEmail.getText().trim().isEmpty()
-                    || registerPassword.getText().isEmpty()) {
-
-                showAlert(
-                    "Missing Details",
-                    "Please fill in all registration fields."
-                );
-
-                return;
-            }
-
-            showAlert(
-                "Registration",
-                "Your nursery registration form is ready. "
-                + "Database registration will be connected later."
-            );
-        });
+        registerButton.setOnAction(
+            e -> registerNursery()
+        );
 
         formContent.getChildren().addAll(
             nameLabel,
@@ -379,28 +487,315 @@ public class NurseryLoginPage {
         );
     }
 
+    // ==================================
+    // NURSERY REGISTRATION
+    // ==================================
+
+    private void registerNursery() {
+
+        String name = fullName.getText().trim();
+
+        String nursery = nurseryName.getText().trim();
+
+        String mobile = mobileNumber.getText().trim();
+
+        String email = registerEmail.getText().trim();
+
+        String password = registerPassword.getText();
+
+        // VALIDATION
+
+        if (name.isEmpty()
+                || nursery.isEmpty()
+                || mobile.isEmpty()
+                || email.isEmpty()
+                || password.isEmpty()) {
+
+            showAlert(
+                "Missing Details",
+                "Please fill in all registration fields."
+            );
+
+            return;
+        }
+
+        if (!email.matches(
+                "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$")) {
+
+            showAlert(
+                "Invalid Email",
+                "Please enter a valid email address."
+            );
+
+            return;
+        }
+
+        if (!mobile.matches("[0-9]{10}")) {
+
+            showAlert(
+                "Invalid Mobile",
+                "Please enter a valid 10-digit mobile number."
+            );
+
+            return;
+        }
+
+        if (password.length() < 6) {
+
+            showAlert(
+                "Weak Password",
+                "Password must contain at least 6 characters."
+            );
+
+            return;
+        }
+
+        registerButton.setDisable(true);
+
+        registerButton.setText(
+            "Creating Account..."
+        );
+
+        Task<Boolean> task = new Task<>() {
+
+            @Override
+            protected Boolean call() {
+
+                AuthController auth = new AuthController();
+
+                // STEP 1: CREATE FIREBASE ACCOUNT
+
+                boolean registered = auth.signUp(
+                    email,
+                    password
+                );
+
+                if (!registered) {
+
+                    throw new RuntimeException(
+                        auth.getErrorMessage()
+                    );
+                }
+
+                // STEP 2: SAVE NURSERY PROFILE
+
+                boolean saved = auth.saveNurseryProfile(
+                    name,
+                    nursery,
+                    mobile,
+                    email
+                );
+
+                if (!saved) {
+
+                    throw new RuntimeException(
+                        "Account created, but profile saving failed: "
+                        + auth.getErrorMessage()
+                    );
+                }
+
+                return true;
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+
+            registerButton.setDisable(false);
+
+            registerButton.setText(
+                "Create Nursery Account"
+            );
+
+            showAlert(
+                "Registration Successful",
+                "Your Nursery account has been created successfully!"
+            );
+
+            showLoginForm();
+
+            loginEmail.setText(email);
+
+        });
+
+        task.setOnFailed(e -> {
+
+            registerButton.setDisable(false);
+
+            registerButton.setText(
+                "Create Nursery Account"
+            );
+
+            Throwable exception = task.getException();
+
+            showAlert(
+                "Registration Failed",
+                exception != null
+                    ? exception.getMessage()
+                    : "Something went wrong. Please try again."
+            );
+
+        });
+
+        Thread thread = new Thread(task);
+
+        thread.setDaemon(true);
+
+        thread.start();
+    }
+
+    // ==================================
+    // NURSERY LOGIN
+    // ==================================
+
+    private void loginNursery() {
+
+        String email = loginEmail.getText().trim();
+
+        String password = loginPassword.getText();
+
+        if (email.isEmpty() || password.isEmpty()) {
+
+            showAlert(
+                "Missing Details",
+                "Please enter your email and password."
+            );
+
+            return;
+        }
+
+        loginButton.setDisable(true);
+
+        loginButton.setText(
+            "Please Wait..."
+        );
+
+        Task<Boolean> task = new Task<>() {
+
+            @Override
+            protected Boolean call() {
+
+                AuthController auth = new AuthController();
+
+                // STEP 1: FIREBASE LOGIN
+
+                boolean loggedIn = auth.signIn(
+                    email,
+                    password
+                );
+
+                if (!loggedIn) {
+
+                    throw new RuntimeException(
+                        auth.getErrorMessage()
+                    );
+                }
+
+                // STEP 2: GET USER ROLE
+
+                String role = auth.getUserRole();
+
+                if (role == null) {
+
+                    throw new RuntimeException(
+                        auth.getErrorMessage()
+                    );
+                }
+
+                // STEP 3: VERIFY NURSERY ROLE
+
+                if (!role.equalsIgnoreCase("nursery")) {
+
+                    throw new RuntimeException(
+                        "Access denied! This account is not registered as a Nursery."
+                    );
+                }
+
+                return true;
+            }
+        };
+
+        task.setOnSucceeded(e -> {
+
+            loginButton.setDisable(false);
+
+            loginButton.setText(
+                "Login to Dashboard"
+            );
+
+            showAlert(
+                "Login Successful",
+                "Welcome to KrushiNext Nursery Dashboard!"
+            );
+
+            NurseryDashboard dashboard =
+                new NurseryDashboard();
+
+            dashboard.show(primaryStage);
+
+        });
+
+        task.setOnFailed(e -> {
+
+            loginButton.setDisable(false);
+
+            loginButton.setText(
+                "Login to Dashboard"
+            );
+
+            Throwable exception = task.getException();
+
+            showAlert(
+                "Login Failed",
+                exception != null
+                    ? exception.getMessage()
+                    : "Something went wrong. Please try again."
+            );
+
+        });
+
+        Thread thread = new Thread(task);
+
+        thread.setDaemon(true);
+
+        thread.start();
+    }
+
+    // ==================================
     // FIELD LABEL
+    // ==================================
 
     private Label fieldLabel(String text) {
 
         Label label = new Label(text);
 
         label.setFont(
-            Font.font("System", FontWeight.BOLD, 13)
+            Font.font(
+                "System",
+                FontWeight.BOLD,
+                13
+            )
         );
 
-        label.setTextFill(Color.web(darkGreen));
+        label.setTextFill(
+            Color.web(darkGreen)
+        );
 
         return label;
     }
 
+    // ==================================
     // FIELD STYLE
+    // ==================================
 
     private void styleField(TextField field) {
 
         field.setPrefHeight(42);
 
-        field.setMaxWidth(Double.MAX_VALUE);
+        field.setMinHeight(42);
+
+        field.setMaxWidth(
+            Double.MAX_VALUE
+        );
 
         field.setStyle(
             "-fx-background-color: #F5FAF1;"
@@ -412,7 +807,9 @@ public class NurseryLoginPage {
         );
     }
 
+    // ==================================
     // GREEN BUTTON
+    // ==================================
 
     private Button greenButton(String text) {
 
@@ -420,7 +817,11 @@ public class NurseryLoginPage {
 
         button.setPrefHeight(45);
 
-        button.setMaxWidth(Double.MAX_VALUE);
+        button.setMinHeight(45);
+
+        button.setMaxWidth(
+            Double.MAX_VALUE
+        );
 
         button.setStyle(
             "-fx-background-color: " + green + ";"
@@ -434,7 +835,9 @@ public class NurseryLoginPage {
         return button;
     }
 
+    // ==================================
     // ACTIVE TAB
+    // ==================================
 
     private String activeTabStyle() {
 
@@ -446,25 +849,36 @@ public class NurseryLoginPage {
             + "-fx-padding: 10 25;";
     }
 
-    // INACTIVE TAB STYLE
+    // ==================================
+    // INACTIVE TAB
+    // ==================================
 
     private String inactiveTabStyle() {
 
-        return "-fx-background-color: #EAF3E7;"
+        return
+            "-fx-background-color: #EAF3E7;"
             + "-fx-text-fill: " + darkGreen + ";"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 7;"
             + "-fx-padding: 10 25;";
     }
 
+    // ==================================
     // ALERT
+    // ==================================
 
-    private void showAlert(String title, String message) {
+    private void showAlert(
+            String title,
+            String message) {
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        Alert alert = new Alert(
+            Alert.AlertType.INFORMATION
+        );
 
         alert.setTitle(title);
+
         alert.setHeaderText(null);
+
         alert.setContentText(message);
 
         alert.showAndWait();
