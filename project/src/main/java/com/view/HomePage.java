@@ -374,7 +374,7 @@ public class HomePage {
                 new NurseryLoginPage().show(primaryStage);
                 });
 
-        delivery.setOnAction(e -> {
+         delivery.setOnAction(e -> {
             popupStage.close();
             Platform.runLater(() ->
                     new DeliveryPartnerAccessPage().show(primaryStage)

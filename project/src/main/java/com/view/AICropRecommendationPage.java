@@ -1,4 +1,3 @@
-
 package com.view;
 
 import java.util.ArrayList;
@@ -26,10 +25,10 @@ import javafx.scene.text.FontWeight;
 
 public class AICropRecommendationPage {
 
-    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
-    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
-    private final String TEXT_COLOR = KrushiNextTheme.TEXT_DARK;
-    private final String MUTED_TEXT = KrushiNextTheme.MUTED_TEXT;
+    private final String GREEN = "#16834A";
+    private final String DARK_GREEN = "#075332";
+    private final String TEXT_COLOR = "#234B35";
+    private final String MUTED_TEXT = "#5F7B68";
 
     private TextField locationField;
     private TextField areaField;
@@ -53,7 +52,9 @@ public class AICropRecommendationPage {
 
         mainContent.setPadding(new Insets(30));
 
-        KrushiNextTheme.applyFeatureBackground(mainContent);
+        mainContent.setStyle(
+            "-fx-background-color: linear-gradient(to bottom right, #E9F7E8, #D7F0D9);"
+        );
 
         mainContent.getChildren().addAll(
             createPageHeading(),
@@ -64,7 +65,13 @@ public class AICropRecommendationPage {
 
         ScrollPane scrollPane = new ScrollPane(mainContent);
 
-        KrushiNextTheme.applyScrollPane(scrollPane);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-background: transparent;" +
+            "-fx-border-color: transparent;"
+        );
 
         return scrollPane;
     }
@@ -132,7 +139,13 @@ public class AICropRecommendationPage {
         card.setPrefWidth(250);
         card.setMinHeight(110);
 
-        KrushiNextTheme.applyGlassCard(card);
+        card.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);" +
+            "-fx-background-radius: 15;" +
+            "-fx-border-color: rgba(28,130,75,0.14);" +
+            "-fx-border-radius: 15;" +
+            "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         Label iconLabel = new Label(icon);
         iconLabel.setFont(Font.font(23));
@@ -167,7 +180,13 @@ public class AICropRecommendationPage {
 
         section.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(section);
+        section.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);" +
+            "-fx-background-radius: 17;" +
+            "-fx-border-color: rgba(28,130,75,0.14);" +
+            "-fx-border-radius: 17;" +
+            "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         Label heading = new Label(
             "📋 Enter Your Farm Details"
@@ -271,15 +290,26 @@ public class AICropRecommendationPage {
 
             if (node instanceof TextField) {
 
-                KrushiNextTheme.applyTextField(
-                    (TextField) node
+                ((TextField) node).setStyle(
+                    "-fx-background-color: #FFFFFF;" +
+                    "-fx-background-radius: 9;" +
+                    "-fx-border-color: #C8DFCC;" +
+                    "-fx-border-radius: 9;" +
+                    "-fx-padding: 10 12;" +
+                    "-fx-font-size: 13px;" +
+                    "-fx-text-fill: #234B35;"
                 );
             }
 
             if (node instanceof ComboBox) {
 
-                KrushiNextTheme.applyComboBox(
-                    (ComboBox<?>) node
+                ((ComboBox<?>) node).setStyle(
+                    "-fx-background-color: #FFFFFF;" +
+                    "-fx-background-radius: 9;" +
+                    "-fx-border-color: #C8DFCC;" +
+                    "-fx-border-radius: 9;" +
+                    "-fx-padding: 5 8;" +
+                    "-fx-font-size: 13px;"
                 );
             }
         }
@@ -293,8 +323,14 @@ public class AICropRecommendationPage {
         recommendButton.setPrefHeight(45);
         recommendButton.setMaxWidth(Double.MAX_VALUE);
 
-        KrushiNextTheme.applyPrimaryButton(
-            recommendButton
+        recommendButton.setStyle(
+            "-fx-background-color: linear-gradient(to right, #087345, #15965A);" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 13px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 22;" +
+            "-fx-padding: 10 18;" +
+            "-fx-cursor: hand;"
         );
 
         recommendButton.setOnAction(
@@ -482,7 +518,13 @@ public class AICropRecommendationPage {
         card.setPrefWidth(275);
         card.setMinHeight(250);
 
-        KrushiNextTheme.applyGlassCard(card);
+        card.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);" +
+            "-fx-background-radius: 15;" +
+            "-fx-border-color: rgba(28,130,75,0.14);" +
+            "-fx-border-radius: 15;" +
+            "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         Label cropIcon = new Label(crop.icon);
         cropIcon.setFont(Font.font(35));
@@ -532,8 +574,14 @@ public class AICropRecommendationPage {
         detailsButton.setMaxWidth(Double.MAX_VALUE);
         detailsButton.setPrefHeight(38);
 
-        KrushiNextTheme.applyPrimaryButton(
-            detailsButton
+        detailsButton.setStyle(
+            "-fx-background-color: linear-gradient(to right, #087345, #15965A);" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 12px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 20;" +
+            "-fx-padding: 9 14;" +
+            "-fx-cursor: hand;"
         );
 
         detailsButton.setOnAction(

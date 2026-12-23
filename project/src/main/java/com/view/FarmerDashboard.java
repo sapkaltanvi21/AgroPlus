@@ -33,6 +33,11 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundImage;
+import javafx.scene.layout.BackgroundPosition;
+import javafx.scene.layout.BackgroundRepeat;
+import javafx.scene.layout.BackgroundSize;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -42,28 +47,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.scene.shape.SVGPath;
-import javafx.scene.control.CheckBox;
-
 public class FarmerDashboard {
-
-    /*private final String darkGreen = "#123D2B";
-    private final String green = "#246B45";
-    private final String lightGreen = "#A8D76A";
-    private final String background = "#B7E4C7";
-    private final String muted = "#66736A";*/
-
-    /*private final String darkGreen = "#0C342C";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";*/
-
-    private final String darkGreen = "#06231D";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";
-
 
     private BorderPane root;
     private VBox contentArea;
@@ -189,49 +173,55 @@ public class FarmerDashboard {
     // ================= MAIN WINDOW =================
 
     public void show(Stage stage) {
-
         primaryStage = stage;
 
         root = new BorderPane();
-        root.setStyle("-fx-background-color: " + background + ";");
+        Image bgImage = new Image(
+        getClass().getResource("assets/newBackground.jpeg").toExternalForm()
+    );
+
+    ImageView bgView = new ImageView(bgImage);
+    bgView.setFitWidth(1440);
+    bgView.setFitHeight(900);
+    bgView.setPreserveRatio(false);
+
+    root.setCenter(new StackPane(bgView));
+            root.setStyle(
+            "-fx-background-color: linear-gradient(to bottom right, #F1F5F9, #E2E8F0);"
+        );
 
         root.setLeft(createSidebar());
 
-        VBox mainShell = new VBox();
-        mainShell.setStyle("-fx-background-color: " + background + ";");
+        VBox mainShell = new VBox(0);
+        mainShell.setStyle("-fx-background-color: transparent;");
 
         HBox header = createHeader();
         HBox welcomeBanner = createWelcomeBanner();
+        VBox.setMargin(welcomeBanner, new Insets(12, 28, 4, 28));
 
-        VBox.setMargin(welcomeBanner, new Insets(18, 24, 0, 24));
-
-        contentArea = new VBox(22);
-        contentArea.setPadding(new Insets(24));
-        KrushiNextTheme.applyFeatureBackground(contentArea);
+        contentArea = new VBox(18);
+        contentArea.setPadding(new Insets(16, 28, 28, 28));
+        contentArea.setFillWidth(true);
 
         ScrollPane scrollPane = new ScrollPane(contentArea);
         scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setStyle(
-            "-fx-background: " + background + ";" +
-            "-fx-background-color: " + background + ";" +
+            "-fx-background: transparent;" +
+            "-fx-background-color: transparent;" +
             "-fx-border-color: transparent;"
         );
-
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
-        mainShell.getChildren().addAll(
-            header, welcomeBanner, scrollPane
-        );
-
+        mainShell.getChildren().addAll(header, welcomeBanner, scrollPane);
         root.setCenter(mainShell);
 
         showHome();
 
-        Scene scene = new Scene(root, 1250, 800);
-
+        Scene scene = new Scene(root, 1440, 900);
         stage.setTitle("KrushiNext - Farmer Dashboard");
-        stage.setMinWidth(950);
-        stage.setMinHeight(650);
+        stage.setMinWidth(1050);
+        stage.setMinHeight(700);
         stage.setScene(scene);
         stage.show();
     }
@@ -239,243 +229,183 @@ public class FarmerDashboard {
     // ================= SIDEBAR =================
 
     private VBox createSidebar() {
-
         VBox sidebar = new VBox(12);
-        sidebar.setPrefWidth(255);
-        sidebar.setPadding(new Insets(22, 14, 20, 14));
-        sidebar.setStyle("-fx-background-color: " + darkGreen + ";");
+        sidebar.setPrefWidth(238);
+        sidebar.setMinWidth(220);
+        sidebar.setPadding(new Insets(26, 15, 20, 15));
+        Image sidebarImage = new Image(
+        getClass().getResource("assets/krushinext_sidebar_background.png").toExternalForm()
+    );
 
-        Label logo = new Label("🌱 KrushiNext");
+    BackgroundImage backgroundImage = new BackgroundImage(
+        sidebarImage,
+        BackgroundRepeat.NO_REPEAT,
+        BackgroundRepeat.NO_REPEAT,
+        BackgroundPosition.CENTER,
+        new BackgroundSize(1, 1, true, true, false, false)
+    );
+
+    sidebar.setBackground(new Background(backgroundImage));
+
+    sidebar.setStyle(
+        "-fx-effect: dropshadow(gaussian, rgba(15,23,42,0.22), 18, 0.12, 3, 0);"
+    );
+
+        Label logoMark = new Label("🌿");
+        logoMark.setStyle("-fx-font-size: 35px;");
+        Label logo = new Label("KrushiNext");
         logo.setStyle(
-            "-fx-font-size: 25px;" +
+            "-fx-font-size: 23px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: white;"
         );
-
-        Label portal = new Label("FARMER PORTAL");
+        Label portal = new Label("Grow Smarter. Farm Greener.");
         portal.setStyle(
-            "-fx-font-size: 11px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + lightGreen + ";"
+            "-fx-font-size: 10px;" +
+            "-fx-text-fill: #DBEAFE;"
         );
 
-        VBox logoBox = new VBox(4, logo, portal);
-        logoBox.setPadding(new Insets(5, 8, 20, 8));
+        VBox logoBox = new VBox(2, logoMark, logo, portal);
+        logoBox.setAlignment(Pos.CENTER_LEFT);
+        logoBox.setPadding(new Insets(0, 8, 22, 8));
 
         Separator separator = new Separator();
+        separator.setStyle("-fx-background-color: rgba(255,255,255,0.22);");
 
-        VBox menu = new VBox(7);
-        menu.setPadding(new Insets(8, 0, 8, 0));
+        VBox menu = new VBox(5);
+        menu.setPadding(new Insets(7, 0, 8, 0));
 
         addMenuHeading(menu, "OVERVIEW");
-        addMenuButton(menu, "▦  Dashboard", "home");
-        addMenuButton(menu, "🌼  Explore Crops", "crops");
-        addMenuButton(menu, "✦  AI Crop Recommendation", "ai");
+        addMenuButton(menu, "⌂   Dashboard", "home");
+        addMenuButton(menu, "🌱   Explore Crops", "crops");
+        addMenuButton(menu, "✦   AI Crop Recommendation", "ai");
 
         addMenuHeading(menu, "LAND & PLANNING");
-        addMenuButton(menu, "⌖  Smart Land Finder", "land");
-        addMenuButton(menu, "🚜  My Farm", "farm");
-        //addMenuButton(menu, "⇄  Land-to-Crop Matching", "land");
-        //addMenuButton(menu, "➜  Farming Journey Planner", "planning");
-        addMenuButton(menu, "⌂  Farm Setup Planner", "planning");
+        addMenuButton(menu, "⌖   Smart Land Finder", "land");
+        addMenuButton(menu, "🚜   My Farm", "farm");
+        addMenuButton(menu, "⌂   Farm Setup Planner", "planning");
 
         addMenuHeading(menu, "MONITORING & CARE");
-        addMenuButton(menu, "☀  Climate & Weather", "weather");
-        addMenuButton(menu, "◉  Environment Monitoring", "monitoring");
-        //addMenuButton(menu, "⌕  Crop Health Analysis", "monitoring");
-        addMenuButton(menu, "↗  Growth Management", "growth");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
-        addMenuButton(menu, "▦  Crop Calendar", "calendar");
-        //addMenuButton(menu, "💧  Irrigation Management", "monitoring");
-        addMenuButton(menu, "💧  Irrigation Management", "irrigation");
-       // addMenuButton(menu, "▥  Yield Prediction", "finance");
-
-        // addMenuHeading(menu, "FINANCE & MARKET");
-        // addMenuButton(menu, "₹  Expense & Profit", "finance");
-        // addMenuButton(menu, "▤  Investment Planner", "finance");
-        // addMenuButton(menu, "🛍  Marketplace", "marketplace");*
+        addMenuButton(menu, "☀   Climate & Weather", "weather");
+        addMenuButton(menu, "◉   Environment Monitoring", "monitoring");
+        addMenuButton(menu, "↗   Growth Management", "growth");
+        addMenuButton(menu, "▦   Crop Calendar", "calendar");
+        addMenuButton(menu, "💧   Irrigation Management", "irrigation");
 
         addMenuHeading(menu, "GUIDANCE & LEARNING");
-        // addMenuButton(menu, "♧  Expert Consultation", "experts");
-        addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
-        addMenuButton(menu, "🏛  Government Schemes", "schemes");
-        // addMenuButton(menu, "🎓  Training Centre", "schemes");
-        // addMenuButton(menu, "▤  Reports", "reports");
+        addMenuButton(menu, "🎙   AI Farming Assistant", "voice");
+        addMenuButton(menu, "🏛   Government Schemes", "schemes");
 
         addMenuHeading(menu, "ACCOUNT");
-        addMenuButton(menu, "🔔  Notifications", "notifications");
-        //addMenuButton(menu, "❔  Help & Support", "settings");
-        addMenuButton(menu, "⚙  Settings", "settings");
+        addMenuButton(menu, "🔔   Notifications", "notifications");
+        addMenuButton(menu, "⚙   Settings", "settings");
 
         ScrollPane menuScroll = new ScrollPane(menu);
         menuScroll.setFitToWidth(true);
+        menuScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         menuScroll.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-background: transparent;"
+            "-fx-background: transparent;" +
+            "-fx-border-color: transparent;"
         );
-
         VBox.setVgrow(menuScroll, Priority.ALWAYS);
-      
-Button logout = actionButton("↪  Logout", () -> {
 
-    Stage popupStage = new Stage();
+        Button logout = actionButton("↪   Logout", () -> {
+            Stage popupStage = new Stage();
+            popupStage.initStyle(StageStyle.TRANSPARENT);
+            popupStage.initOwner(primaryStage);
+            popupStage.initModality(Modality.APPLICATION_MODAL);
+            popupStage.setResizable(false);
 
-popupStage.initStyle(StageStyle.TRANSPARENT);
-popupStage.initOwner(primaryStage);
-popupStage.initModality(Modality.APPLICATION_MODAL);
-popupStage.setResizable(false);
-    // Main popup
-    VBox content = new VBox(18);
-    content.setAlignment(Pos.CENTER);
-    content.setPadding(new Insets(30));
-    content.setPrefSize(550, 400);
+            VBox content = new VBox(18);
+            content.setAlignment(Pos.CENTER);
+            content.setPadding(new Insets(30));
+            content.setPrefSize(500, 340);
+            content.setStyle(
+                "-fx-background-color: #1E293B;" +
+                "-fx-background-radius: 22;"
+            );
 
-    content.setStyle(
-        "-fx-background-color: #123D2B;" +
-        "-fx-background-radius: 20;" +
-        "-fx-background-insets: 0;" +
-        "-fx-border-color: transparent;" +
-        "-fx-border-width: 0;"
-    );
-    Label icon = new Label("⇥");
-    icon.setStyle(
-        "-fx-font-size: 42px;" +
-        "-fx-text-fill: #A8D76A;"
-    );
+            Label icon = new Label("⇥");
+            icon.setStyle("-fx-font-size: 42px; -fx-text-fill: #DBEAFE;");
+            Label title = new Label("Are you sure?");
+            title.setStyle("-fx-font-size: 27px; -fx-font-weight: bold; -fx-text-fill: white;");
+            Label question = new Label("Do you want to log out?");
+            question.setStyle("-fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: #DBEAFE;");
+            Label description = new Label(
+                "Your farming journey is important to us.\nAre you sure you want to leave your dashboard?"
+            );
+            description.setAlignment(Pos.CENTER);
+            description.setStyle("-fx-font-size: 14px; -fx-text-fill: white; -fx-text-alignment: center;");
 
-    Label title = new Label("Are you sure?");
-    title.setStyle(
-        "-fx-font-size: 28px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
-    );
+            Button confirmButton = new Button("Yes, Logout");
+            confirmButton.setStyle(
+                "-fx-background-color: #D94A4A; -fx-text-fill: white;" +
+                "-fx-font-weight: bold; -fx-padding: 11 22; -fx-background-radius: 22;"
+            );
+            Button cancelButton = new Button("Cancel");
+            cancelButton.setStyle(
+                "-fx-background-color: transparent; -fx-text-fill: white;" +
+                "-fx-border-color: #94A3B8; -fx-border-radius: 22;" +
+                "-fx-padding: 10 25; -fx-background-radius: 22;"
+            );
 
-    Label question = new Label("Do you want to log out?");
-    question.setStyle(
-        "-fx-font-size: 24px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-text-fill: #A8D76A;"
-    );
+            HBox buttonBox = new HBox(14, confirmButton, cancelButton);
+            buttonBox.setAlignment(Pos.CENTER);
+            content.getChildren().addAll(icon, title, question, description, buttonBox);
 
-    Label description = new Label(
-        "Your farming journey is important to us.\n" +
-        "Are you sure you want to leave your dashboard?"
-    );
+            Scene popupScene = new Scene(content);
+            popupScene.setFill(Color.TRANSPARENT);
+            popupStage.setScene(popupScene);
 
-    description.setAlignment(Pos.CENTER);
-    description.setStyle(
-        "-fx-font-size: 16px;" +
-        "-fx-text-fill: white;" +
-        "-fx-text-alignment: center;"
-    );
-
-    // Yes Logout button
-    Button confirmButton = new Button("Yes, Logout");
-
-    confirmButton.setPrefSize(145, 48);
-    confirmButton.setStyle(
-        "-fx-background-color: #E52B2B;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-background-radius: 25;"
-    );
-
-    // Cancel button
-    Button cancelButton = new Button("Cancel");
-
-    cancelButton.setPrefSize(145, 48);
-    cancelButton.setStyle(
-        "-fx-background-color: transparent;" +
-        "-fx-text-fill: white;" +
-        "-fx-font-size: 15px;" +
-        "-fx-border-color: #668777;" +
-        "-fx-border-radius: 20;" +
-        "-fx-background-radius: 25;"
-    );
-
-    // Both buttons in the center
-    HBox buttonBox = new HBox(15);
-    buttonBox.setAlignment(Pos.CENTER);
-    buttonBox.getChildren().addAll(
-        confirmButton, cancelButton
-    );
-
-    content.getChildren().addAll(
-        icon,
-        title,
-        question,
-        description,
-        buttonBox
-    );
-
-Scene popupScene = new Scene(content);
-popupScene.setFill(Color.TRANSPARENT);
-popupStage.setScene(popupScene);
-    // Cancel action
-    cancelButton.setOnAction(e -> {
-        popupStage.close();
-    });
-
-    // Logout action
-    confirmButton.setOnAction(e -> {
-        popupStage.close();
-        new FarmerAccessPage().show(primaryStage);
-    });
-
-    popupStage.showAndWait();
-});
-
-logout.setMaxWidth(Double.MAX_VALUE);
-
-        sidebar.getChildren().addAll(
-            logoBox, separator, menuScroll, logout
+            cancelButton.setOnAction(e -> popupStage.close());
+            confirmButton.setOnAction(e -> {
+                popupStage.close();
+                new FarmerAccessPage().show(primaryStage);
+            });
+            popupStage.showAndWait();
+        });
+        logout.setMaxWidth(Double.MAX_VALUE);
+        logout.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.16);" +
+            "-fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold;" +
+            "-fx-padding: 11 14; -fx-background-radius: 10;"
         );
 
+        sidebar.getChildren().addAll(logoBox, separator, menuScroll, logout);
         return sidebar;
     }
     private void addMenuHeading(VBox menu, String name) {
-
         Label label = new Label(name);
         label.setStyle(
-            "-fx-text-fill: " + lightGreen + ";" +
+            "-fx-text-fill: #DBEAFE;" +
             "-fx-font-size: 10px;" +
             "-fx-font-weight: bold;"
         );
-
-        label.setPadding(new Insets(13, 10, 4, 10));
+        label.setPadding(new Insets(12, 10, 3, 10));
         menu.getChildren().add(label);
     }
 
     private void addMenuButton(VBox menu, String name, String page) {
-
         Button button = new Button(name);
         button.setMaxWidth(Double.MAX_VALUE);
         button.setAlignment(Pos.CENTER_LEFT);
         button.setPadding(new Insets(10, 11, 10, 11));
-
-        button.setStyle(
+        String normalStyle =
             "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
+            "-fx-text-fill: #F8FAFC;" +
             "-fx-font-size: 12px;" +
-            "-fx-background-radius: 7;"
-        );
-
-        button.setOnMouseEntered(e -> button.setStyle(
-            "-fx-background-color: " + green + ";" +
+            "-fx-background-radius: 18;" +
+            "-fx-cursor: hand;";
+        String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.22);" +
             "-fx-text-fill: white;" +
             "-fx-font-size: 12px;" +
-            "-fx-background-radius: 7;"
-        ));
-
-        button.setOnMouseExited(e -> button.setStyle(
-            "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
-            "-fx-font-size: 12px;" +
-            "-fx-background-radius: 7;"
-        ));
-
+            "-fx-background-radius: 18;" +
+            "-fx-cursor: hand;";
+        button.setStyle(normalStyle);
+        button.setOnMouseEntered(e -> button.setStyle(hoverStyle));
+        button.setOnMouseExited(e -> button.setStyle(normalStyle));
         button.setOnAction(e -> switchView(page));
         menu.getChildren().add(button);
     }
@@ -483,141 +413,87 @@ logout.setMaxWidth(Double.MAX_VALUE);
     // ================= HEADER =================
 
     private HBox createHeader() {
-
-        HBox header = new HBox(18);
+        HBox header = new HBox(16);
         header.setAlignment(Pos.CENTER_LEFT);
-        header.setPadding(new Insets(13, 25, 13, 25));
-        header.setStyle("-fx-background-color: " + darkGreen + ";");
+        header.setPadding(new Insets(18, 30, 10, 30));
+        header.setStyle("-fx-background-color: transparent;");
 
         TextField search = new TextField();
-        search.setPromptText("Search crops, soil reports, schemes, or experts...");
-        search.setPrefWidth(480);
+        search.setPromptText("⌕   Search anything...");
+        search.setPrefWidth(300);
+        search.setMaxWidth(420);
         search.setStyle(
-            "-fx-background-color: #F1F8E9;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 11;"
+            "-fx-background-color: rgba(255,255,255,0.58);" +
+            "-fx-background-radius: 24;" +
+            "-fx-border-color: rgba(148,163,184,0.35);" +
+            "-fx-border-radius: 24;" +
+            "-fx-padding: 11 16;" +
+            "-fx-font-size: 12px;"
         );
 
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
 
-        Button voice = actionButton(
-            "🎙  Voice Assistant",
-            () -> switchView("voice")
-        );
-
-       // Label notification = new Label("🔔");
-       // notification.setStyle("-fx-font-size: 20px;");
-    //    Button notification = new Button("🔔");
-    //         notification.setStyle(
-    //             "-fx-font-size: 22px;" +
-    //             "-fx-text-fill: white;" +
-    //             "-fx-background-color: transparent;" +
-    //             "-fx-cursor: hand;"
-    //         );
         StackPane notificationBox = new StackPane();
-
-        /*Button notification = new Button("♟");
+        Button notification = new Button("♟");
         notification.setStyle(
-            "-fx-font-size: 22px;" +
-            "-fx-text-fill: white;" +
-            "-fx-background-color: transparent;" +
+            "-fx-background-color: rgba(255,255,255,0.62);" +
+            "-fx-text-fill: #1E293B;" +
+            "-fx-font-size: 18px;" +
+            "-fx-background-radius: 22;" +
+            "-fx-min-width: 42px; -fx-min-height: 42px;" +
             "-fx-cursor: hand;"
-        );*/
-        SVGPath bellIcon = new SVGPath();
-            bellIcon.setContent(
-                "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z"
-            );
-            bellIcon.setFill(Color.WHITE);
-
-            Button notification = new Button();
-            notification.setGraphic(bellIcon);
-            notification.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-cursor: hand;"
-            );
-
-notification.setOnAction(e -> switchView("notifications"));
-
+        );
         notification.setOnAction(e -> switchView("notifications"));
 
-        notificationBadge = new Label("6");
+        notificationBadge = new Label("2");
         notificationBadge.setStyle(
-            "-fx-background-color: #F44336;" +
+            "-fx-background-color: #E34B4B;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 10px;" +
+            "-fx-font-size: 9px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 20;" +
-            "-fx-padding: 3 6 3 6;"
+            "-fx-padding: 2 5;"
         );
-
         notificationBox.getChildren().addAll(notification, notificationBadge);
+        StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
+        notificationBadge.setTranslateX(2);
+        notificationBadge.setTranslateY(-3);
 
-       // StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
-       StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
-    notificationBadge.setTranslateX(5);
-    notificationBadge.setTranslateY(-5);
-    notificationBox.setMinSize(40, 40);
-    notificationBox.setPrefSize(40, 40);
-
-            notification.setOnAction(e -> switchView("notifications"));
-
-        Label profile = new Label("👨‍🌾  Farmer");
+        Label profile = new Label("R");
+        profile.setAlignment(Pos.CENTER);
         profile.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-background-color: #1E293B;" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
+            "-fx-background-radius: 24;" +
+            "-fx-min-width: 40px; -fx-min-height: 40px;"
         );
 
-        header.getChildren().addAll(
-            search, space, voice, notificationBox, profile
-        );
+        header.getChildren().addAll(search, space, notificationBox, profile);
         return header;
     }
 
     private HBox createWelcomeBanner() {
-
         HBox banner = new HBox(15);
         banner.setAlignment(Pos.CENTER_LEFT);
-        banner.setPadding(new Insets(24, 28, 24, 28));
-        banner.setStyle(
-            "-fx-background-color: " + darkGreen + ";" +
-            "-fx-background-radius: 12;"
-        );
+        banner.setPadding(new Insets(10, 4, 12, 4));
+        banner.setStyle("-fx-background-color: transparent;");
 
-        Label location = new Label(
-            "☀  Nashik Cluster · Plot A & Polyhouse B"
-        );
-        location.setStyle(
-            "-fx-font-size: 12px;" +
-            "-fx-text-fill: " + lightGreen + ";" +
-            "-fx-font-weight: bold;"
-        );
-
-        Label welcome = new Label("Good Morning, Farmer!");
+        Label welcome = new Label("Good morning, Rajesh! 👋");
         welcome.setStyle(
-            "-fx-font-size: 26px;" +
+            "-fx-font-size: 27px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
+            "-fx-text-fill: #172554;"
         );
+        Label message = new Label("Let's grow something amazing today.");
+        message.setStyle("-fx-font-size: 14px; -fx-text-fill: #475569;");
 
-        Label message = new Label(
-            "Welcome to your smart farming dashboard."
-        );
-        message.setStyle("-fx-text-fill: white;");
-
-        VBox text = new VBox(9, location, welcome, message);
-
+        VBox text = new VBox(6, welcome, message);
         Region space = new Region();
         HBox.setHgrow(space, Priority.ALWAYS);
-
-        Button explore = actionButton(
-            "Explore New Crops",
-            () -> switchView("crops")
-        );
-
-        banner.getChildren().addAll(text, space, explore);
-
+        banner.getChildren().addAll(text, space);
         return banner;
     }
 
@@ -740,42 +616,39 @@ private void applyFeatureControlStyles(Node node) {
         CheckBox checkBox = (CheckBox) node;
 
         checkBox.setStyle(
-            "-fx-text-fill: #073F2B;"
+            "-fx-text-fill: #1E293B;"
         );
 
         checkBox.setTextFill(
-            Color.web("#073F2B")
+            Color.web("#1E293B")
         );
 
     } else if (node instanceof Label) {
 
-        ((Label) node).setTextFill(
-            Color.web(KrushiNextTheme.TEXT_DARK)
-        );
 
     } else if (node instanceof Button) {
 
-        KrushiNextTheme.applyPrimaryButton((Button) node);
 
     } else if (node instanceof TextField) {
 
-        KrushiNextTheme.applyTextField((TextField) node);
 
     } else if (node instanceof ComboBox<?>) {
 
-        KrushiNextTheme.applyComboBox((ComboBox<?>) node);
 
     } else if (node instanceof TextArea) {
 
-        KrushiNextTheme.applyTextArea((TextArea) node);
 
     } else if (node instanceof DatePicker) {
 
-        node.setStyle(KrushiNextTheme.DATE_PICKER_STYLE);
 
     } else if (node instanceof ScrollPane) {
 
-        KrushiNextTheme.applyScrollPane((ScrollPane) node);
+        ScrollPane scrollPane = (ScrollPane) node;
+        scrollPane.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-background: transparent;" +
+            "-fx-border-color: transparent;"
+        );
     }
 
     if (node instanceof Parent) {
@@ -919,7 +792,7 @@ private VBox createNotification(
 
     status.setText("✓ Read");
     status.setStyle(
-        "-fx-text-fill: #08784F; -fx-font-weight: bold;"
+        "-fx-text-fill: #2563EB; -fx-font-weight: bold;"
     );
 
     long unread = statuses.stream()
@@ -948,55 +821,204 @@ private VBox createNotification(
  // ================= HOME PAGE =================
 
     private void showHome() {
-
         contentArea.getChildren().clear();
 
-        VBox weather = panel("☀  Live Farm Weather · Nashik");
-
+        // Top row: weather, farm summary and crop gallery.
+        HBox summaryRow = new HBox(16);
+        summaryRow.setAlignment(Pos.CENTER);
+        VBox weather = dashboardCard("☀  Weather", 1);
         weather.getChildren().addAll(
-            subheading("Partly Cloudy · 26°C"),
-            subheading("Humidity: 68% · Rain Chance: 15%"),
-            subheading("Wind Speed: 11 km/h")
+            dashboardValue("28°C"),
+            dashboardText("Partly Cloudy"),
+            dashboardText("Pune, Maharashtra")
         );
-
         weather.setOnMouseClicked(e -> switchView("weather"));
 
-        VBox assistant = panel("🎙  AI Farming & Voice Assistant");
-
-        assistant.getChildren().addAll(
-            subheading("Ask in Marathi, Hindi, or English."),
-            actionButton("Start Voice Assistant",
-                () -> switchView("voice"))
-        );
-
-        VBox cropSection = createHomeCropSection();
-
-        VBox farm = panel("🚜  My Farm Overview");
-
+        VBox farm = dashboardCard("🌾  My Farm", 1);
         farm.getChildren().addAll(
-            subheading("Patil Agro Estate · Plot #KN-204"),
-            subheading("Location: Dindori, Nashik"),
-            subheading("Land Area: 6.4 Acres"),
-            subheading("Soil: Black Loam · pH 6.5"),
-            actionButton("View Farm Details",
-                () -> switchView("land"))
+            dashboardValue("2.5 Acres"),
+            dashboardText("4 Crops • Active"),
+            actionButton("View Farm →", () -> switchView("farm"))
         );
 
-         
-        VBox notifications = panel("🔔  Recent Notifications");
-
-        notifications.getChildren().addAll(
-            subheading("Weather Alert: Check night temperatures."),
-            subheading("Marketplace order picked up by delivery partner."),
-            subheading("Government scheme information available."),
-            actionButton("View All Notifications",
-                () -> switchView("notifications"))
+        VBox myCrops = dashboardCard("🌱  My Crops", 1);
+        HBox cropNames = new HBox(8);
+        cropNames.setAlignment(Pos.CENTER_LEFT);
+        cropNames.getChildren().addAll(
+            cropChip("🍄", "Mushroom"),
+            cropChip("🐉", "Dragon Fruit"),
+            cropChip("🌼", "Saffron")
+        );
+        myCrops.getChildren().addAll(
+            dashboardText("Your active crop collection"),
+            cropNames,
+            actionButton("Explore Crops →", () -> switchView("crops"))
         );
 
+        summaryRow.getChildren().addAll(weather, farm, myCrops);
+        HBox.setHgrow(weather, Priority.ALWAYS);
+        HBox.setHgrow(farm, Priority.ALWAYS);
+        HBox.setHgrow(myCrops, Priority.ALWAYS);
 
-        contentArea.getChildren().addAll(
-            weather, assistant, cropSection, farm, notifications
+        // Middle row: crop health, growth tracker and AI assistant.
+        HBox middleRow = new HBox(16);
+        middleRow.setAlignment(Pos.CENTER);
+
+        VBox health = dashboardCard("🌿  Crop Health", 1);
+        Label healthPercent = dashboardValue("92%");
+        ProgressBar healthBar = new ProgressBar(0.92);
+        healthBar.setMaxWidth(Double.MAX_VALUE);
+        healthBar.setStyle("-fx-accent: #3B82F6;");
+        health.getChildren().addAll(
+            healthPercent,
+            healthBar,
+            dashboardText("Healthy • Your crops are in good condition.")
         );
+
+        VBox growth = dashboardCard("📈  Growth Tracker", 1);
+        growth.getChildren().addAll(
+            dashboardText("Weekly crop growth progress"),
+            growthLine("Mon", 0.50),
+            growthLine("Tue", 0.62),
+            growthLine("Wed", 0.76),
+            growthLine("Thu", 0.68),
+            growthLine("Fri", 0.88),
+            growthLine("Sat", 0.95)
+        );
+
+        VBox assistant = dashboardCard("🤖  AI Assistant", 1);
+        Label robot = new Label("🤖");
+        robot.setStyle("-fx-font-size: 42px;");
+        assistant.getChildren().addAll(
+            robot,
+            dashboardText("Get expert advice for your crops."),
+            actionButton("Ask Now →", () -> switchView("ai"))
+        );
+
+        middleRow.getChildren().addAll(health, growth, assistant);
+        HBox.setHgrow(health, Priority.ALWAYS);
+        HBox.setHgrow(growth, Priority.ALWAYS);
+        HBox.setHgrow(assistant, Priority.ALWAYS);
+
+        // Bottom row: quick actions and recent tasks.
+        HBox bottomRow = new HBox(16);
+        bottomRow.setAlignment(Pos.CENTER);
+
+        VBox quickActions = dashboardCard("⚡  Quick Actions", 1);
+        GridPane quickGrid = new GridPane();
+        quickGrid.setHgap(10);
+        quickGrid.setVgap(10);
+        quickGrid.add(quickAction("🌱", "Plan Cultivation", () -> switchView("planning")), 0, 0);
+        quickGrid.add(quickAction("🛒", "Marketplace", () -> switchView("marketplace")), 1, 0);
+        quickGrid.add(quickAction("👥", "Find Experts", () -> switchView("experts")), 2, 0);
+        quickGrid.add(quickAction("📊", "Track Growth", () -> switchView("growth")), 3, 0);
+        quickActions.getChildren().add(quickGrid);
+
+        VBox tasks = dashboardCard("▤  Recent Tasks", 1);
+        tasks.getChildren().addAll(
+            taskLine("Check crop health for Dragon Fruit", "Today, 10:00 AM"),
+            taskLine("Review market prices", "Today, 02:00 PM"),
+            taskLine("Watering reminder - Mushroom Farm", "Tomorrow, 09:00 AM"),
+            actionButton("View All →", () -> switchView("calendar"))
+        );
+
+        bottomRow.getChildren().addAll(quickActions, tasks);
+        HBox.setHgrow(quickActions, Priority.SOMETIMES);
+        HBox.setHgrow(tasks, Priority.ALWAYS);
+
+        contentArea.getChildren().addAll(summaryRow, middleRow, bottomRow);
+    }
+
+    private VBox dashboardCard(String title, int grow) {
+        VBox card = new VBox(12);
+        card.setPadding(new Insets(17));
+        card.setMinHeight(145);
+        applyGlassCard(card);
+        Label heading = new Label(title);
+        heading.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #1E293B;");
+        card.getChildren().add(heading);
+        return card;
+    }
+
+    private Label dashboardValue(String value) {
+        Label label = new Label(value);
+        label.setStyle("-fx-font-size: 25px; -fx-font-weight: bold; -fx-text-fill: #1E293B;");
+        return label;
+    }
+
+    private Label dashboardText(String value) {
+        Label label = new Label(value);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-size: 12px; -fx-text-fill: #475569;");
+        return label;
+    }
+
+    private VBox cropChip(String emoji, String name) {
+        VBox chip = new VBox(4);
+        chip.setAlignment(Pos.CENTER);
+        chip.setPadding(new Insets(8));
+        chip.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.58);" +
+            "-fx-background-radius: 12;"
+        );
+        Label icon = new Label(emoji);
+        icon.setStyle("-fx-font-size: 22px;");
+        Label text = new Label(name);
+        text.setWrapText(true);
+        text.setStyle("-fx-font-size: 9px; -fx-text-fill: #1E293B;");
+        chip.getChildren().addAll(icon, text);
+        return chip;
+    }
+
+    private HBox growthLine(String day, double progress) {
+        HBox line = new HBox(8);
+        line.setAlignment(Pos.CENTER_LEFT);
+        Label dayLabel = new Label(day);
+        dayLabel.setPrefWidth(34);
+        dayLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #475569;");
+        ProgressBar bar = new ProgressBar(progress);
+        bar.setMaxWidth(Double.MAX_VALUE);
+        bar.setPrefHeight(9);
+        bar.setStyle("-fx-accent: #3B82F6;");
+        HBox.setHgrow(bar, Priority.ALWAYS);
+        Label percent = new Label((int)(progress * 100) + "%");
+        percent.setStyle("-fx-font-size: 10px; -fx-text-fill: #1E293B;");
+        line.getChildren().addAll(dayLabel, bar, percent);
+        return line;
+    }
+
+    private VBox quickAction(String icon, String title, Runnable action) {
+        VBox item = new VBox(6);
+        item.setAlignment(Pos.CENTER);
+        item.setPadding(new Insets(12, 8, 12, 8));
+        item.setPrefWidth(105);
+        item.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.62);" +
+            "-fx-background-radius: 13;" +
+            "-fx-cursor: hand;"
+        );
+        Label symbol = new Label(icon);
+        symbol.setStyle("-fx-font-size: 23px;");
+        Label label = new Label(title);
+        label.setWrapText(true);
+        label.setAlignment(Pos.CENTER);
+        label.setStyle("-fx-font-size: 10px; -fx-font-weight: bold; -fx-text-fill: #1E293B;");
+        item.getChildren().addAll(symbol, label);
+        item.setOnMouseClicked(e -> action.run());
+        return item;
+    }
+
+    private HBox taskLine(String task, String time) {
+        HBox row = new HBox(8);
+        row.setAlignment(Pos.CENTER_LEFT);
+        Label dot = new Label("●");
+        dot.setStyle("-fx-text-fill: #3B82F6; -fx-font-size: 12px;");
+        Label taskLabel = dashboardText(task);
+        HBox.setHgrow(taskLabel, Priority.ALWAYS);
+        Label timeLabel = new Label(time);
+        timeLabel.setStyle("-fx-text-fill: #64748B; -fx-font-size: 10px;");
+        row.getChildren().addAll(dot, taskLabel, timeLabel);
+        return row;
     }
 
     // ================= HOME CROP SECTION =================
@@ -1047,7 +1069,7 @@ private VBox createNotification(
         box.setStyle(
             "-fx-background-color: white;" +
             "-fx-background-radius: 10;" +
-            "-fx-border-color: #DCE5D9;" +
+            "-fx-border-color: #D5EBDD;" +
             "-fx-border-radius: 10;" +
             "-fx-cursor: hand;"
         );
@@ -1075,7 +1097,7 @@ private VBox createNotification(
         name.setStyle(
             "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + darkGreen + ";"
+            "-fx-text-fill: #1E293B;"
         );
 
         box.getChildren().addAll(
@@ -1465,7 +1487,7 @@ private void showLand() {
     Button searchButton = new Button("🔍 Search Land");
 
     searchButton.setStyle(
-        "-fx-background-color: #287A42;" +
+        "-fx-background-color: #2563EB;" +
         "-fx-text-fill: white;" +
         "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
@@ -1564,7 +1586,7 @@ private void showLand() {
 
             noResults.setStyle(
                 "-fx-font-size: 15px;" +
-                "-fx-text-fill: #777777;"
+                "-fx-text-fill: #64748B;"
             );
 
             resultsGrid.add(noResults, 0, 0);
@@ -1605,7 +1627,7 @@ private VBox createLandCard(
     card.setStyle(
         "-fx-background-color: white;" +
         "-fx-background-radius: 12;" +
-        "-fx-border-color: #D5E8D0;" +
+        "-fx-border-color: #D5EBDD;" +
         "-fx-border-radius: 12;" +
         "-fx-border-width: 1;"
     );
@@ -1620,7 +1642,7 @@ private VBox createLandCard(
     nameLabel.setStyle(
         "-fx-font-size: 17px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #14532D;"
+        "-fx-text-fill: #1E293B;"
     );
     nameLabel.setWrapText(true);
 
@@ -1638,7 +1660,7 @@ private VBox createLandCard(
     priceLabel.setStyle(
         "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #287A42;"
+        "-fx-text-fill: #2563EB;"
     );
 
     Button detailsButton = new Button("View Details");
@@ -1646,7 +1668,7 @@ private VBox createLandCard(
     detailsButton.setMaxWidth(Double.MAX_VALUE);
 
     detailsButton.setStyle(
-        "-fx-background-color: #287A42;" +
+        "-fx-background-color: #2563EB;" +
         "-fx-text-fill: white;" +
         "-fx-padding: 9;" +
         "-fx-background-radius: 7;"
@@ -2416,7 +2438,7 @@ private void showMessage(String title, String message) {
         label.setStyle(
             "-fx-font-size: 25px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + darkGreen + ";"
+            "-fx-text-fill: #1E293B;"
         );
 
         return label;
@@ -2429,57 +2451,61 @@ private void showMessage(String title, String message) {
 
         label.setStyle(
             "-fx-font-size: 13px;" +
-            "-fx-text-fill: " + muted + ";"
+            "-fx-text-fill: #475569;"
         );
 
         return label;
     }
 
-    // Use the shared KrushiNext glass-card theme for every dashboard feature card.
+    // Apply the dashboard card styling directly without an external theme class.
     private void applyGlassCard(VBox card) {
-        KrushiNextTheme.applyGlassCard(card);
+        String normal = "-fx-background-color: rgba(255,255,255,0.58);" +
+            "-fx-background-radius: 17;" +
+            "-fx-border-color: rgba(255,255,255,0.52);" +
+            "-fx-border-width: 1.2;" +
+            "-fx-border-radius: 17;" +
+            "-fx-effect: dropshadow(gaussian, rgba(15,23,42,0.12), 14, 0.10, 0, 4);";
+        String hover = "-fx-background-color: rgba(255,255,255,0.78);" +
+            "-fx-background-radius: 17;" +
+            "-fx-border-color: rgba(59,130,246,0.55);" +
+            "-fx-border-width: 1.4;" +
+            "-fx-border-radius: 17;" +
+            "-fx-effect: dropshadow(gaussian, rgba(37,99,235,0.20), 20, 0.16, 0, 7);";
+        card.setStyle(normal);
+        card.setOnMouseEntered(e -> { card.setStyle(hover); card.setTranslateY(-3); });
+        card.setOnMouseExited(e -> { card.setStyle(normal); card.setTranslateY(0); });
     }
 
     private VBox panel(String title) {
-
         VBox box = new VBox(14);
         box.setPadding(new Insets(20));
-
-        box.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #DCE5D9;" +
-            "-fx-border-radius: 12;"
-        );
+        applyGlassCard(box);
 
         Label label = new Label(title);
-
+        label.setWrapText(true);
         label.setStyle(
-            "-fx-font-size: 17px;" +
+            "-fx-font-size: 16px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + darkGreen + ";"
+            "-fx-text-fill: #1E293B;"
         );
-
         box.getChildren().add(label);
-
         return box;
     }
 
     private Button actionButton(String text, Runnable action) {
-
         Button button = new Button(text);
-
         button.setStyle(
-            "-fx-background-color: " + green + ";" +
+            "-fx-background-color: linear-gradient(to right, #2563EB, #3B82F6);" +
             "-fx-text-fill: white;" +
             "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 16 10 16;" +
-            "-fx-background-radius: 8;"
+            "-fx-background-radius: 22;" +
+            "-fx-cursor: hand;"
         );
-
+        button.setOnMouseEntered(e -> button.setOpacity(0.88));
+        button.setOnMouseExited(e -> button.setOpacity(1.0));
         button.setOnAction(e -> action.run());
-
         return button;
     }
 
@@ -2687,7 +2713,13 @@ private void showCropCalendar() {
 
     DatePicker activityDate = new DatePicker();
     activityDate.setPromptText("Select activity date");
-    activityDate.getEditor().setStyle(KrushiNextTheme.INPUT_FIELD_STYLE);
+    activityDate.getEditor().setStyle(
+        "-fx-background-color: rgba(255,255,255,0.72);" +
+        "-fx-background-radius: 10;" +
+        "-fx-border-color: rgba(148,163,184,0.42);" +
+        "-fx-border-radius: 10;" +
+        "-fx-text-fill: #1E293B;"
+    );
 
     ComboBox<String> activityType = new ComboBox<>();
     activityType.getItems().addAll(

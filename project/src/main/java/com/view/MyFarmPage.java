@@ -1,4 +1,3 @@
-
 package com.view;
 
 import javafx.application.Platform;
@@ -10,11 +9,11 @@ import javafx.scene.layout.*;
 
 public class MyFarmPage {
 
-    private final String DARK_GREEN = KrushiNextTheme.TEXT_DARK;
-    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
-    private final String MUTED_TEXT = KrushiNextTheme.MUTED_TEXT;
+    private final String DARK_GREEN = "#075332";
+    private final String GREEN = "#16834A";
+    private final String MUTED_TEXT = "#5F7B68";
 
-    // MY FARM BUTTON STYLE - LIGHT GREEN AND SMALL SIZE
+    // MY FARM BUTTON STYLE
     private static final String MY_FARM_BUTTON_STYLE =
             "-fx-background-color: linear-gradient(to right, #DDF4D9, #C8EBCB);"
             + "-fx-text-fill: #073F2B;"
@@ -32,7 +31,9 @@ public class MyFarmPage {
         VBox main = new VBox(18);
         main.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyFeatureBackground(main);
+        main.setStyle(
+            "-fx-background-color: linear-gradient(to bottom right, #E9F7E8, #D7F0D9);"
+        );
 
         Label title = new Label("🌱 My Farm");
         title.setStyle(
@@ -44,6 +45,7 @@ public class MyFarmPage {
         Label subtitle = new Label(
             "Manage your farm details, crops, soil and activities."
         );
+
         subtitle.setStyle(
             "-fx-font-size: 14px;"
             + "-fx-text-fill: " + DARK_GREEN + ";"
@@ -54,10 +56,12 @@ public class MyFarmPage {
         tabs.setTabClosingPolicy(
             TabPane.TabClosingPolicy.UNAVAILABLE
         );
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
-        //tabs.setStyle("-fx-background-color: " + LIGHT_GREEN + ";");
 
-        KrushiNextTheme.applyFarmTabs(tabs);
+        tabs.setTabClosingPolicy(
+            TabPane.TabClosingPolicy.UNAVAILABLE
+        );
+
+        tabs.setStyle("-fx-background-color: transparent;");
 
         Tab profileTab = new Tab("Farm Profile");
         profileTab.setContent(createProfileTab());
@@ -91,9 +95,11 @@ public class MyFarmPage {
 
         VBox.setVgrow(tabs, Priority.ALWAYS);
 
-        main.getChildren().addAll(title, subtitle, tabs);
-
-        KrushiNextTheme.applyDarkGreenText(main);
+        main.getChildren().addAll(
+            title,
+            subtitle,
+            tabs
+        );
 
         return main;
     }
@@ -144,9 +150,17 @@ public class MyFarmPage {
 
         tf.setPromptText(prompt);
 
-        KrushiNextTheme.applyTextField(tf);
+        tf.setStyle(
+            "-fx-background-color: #FFFFFF;"
+            + "-fx-background-radius: 9;"
+            + "-fx-border-color: #C8DFCC;"
+            + "-fx-border-radius: 9;"
+            + "-fx-padding: 8 12;"
+            + "-fx-text-fill: #234B35;"
+        );
 
         tf.setPrefHeight(38);
+
         return tf;
     }
 
@@ -159,9 +173,16 @@ public class MyFarmPage {
         cb.setPromptText("Select option");
         cb.setPrefWidth(280);
 
-        KrushiNextTheme.applyComboBox(cb);
+        cb.setStyle(
+            "-fx-background-color: #FFFFFF;"
+            + "-fx-background-radius: 9;"
+            + "-fx-border-color: #C8DFCC;"
+            + "-fx-border-radius: 9;"
+            + "-fx-padding: 5 8;"
+        );
 
         cb.setPrefHeight(38);
+
         return cb;
     }
 
@@ -196,40 +217,46 @@ public class MyFarmPage {
     // COMMON SAVE BUTTON
     private Button saveButton(String text) {
 
-    Button button = new Button(text);
+        Button button = new Button(text);
 
-    button.setStyle(
-        "-fx-background-color: linear-gradient(to right, #DDF4D9, #C8EBCB);"
-        + "-fx-text-fill: #073F2B;"
-        + "-fx-font-size: 12px;"
-        + "-fx-font-weight: bold;"
-        + "-fx-background-radius: 25;"
-        + "-fx-border-color: #A9D6AE;"
-        + "-fx-border-radius: 25;"
-        + "-fx-border-width: 1;"
-        + "-fx-padding: 6 15 6 15;"
-        + "-fx-cursor: hand;"
-    );
+        button.setStyle(
+            "-fx-background-color: linear-gradient(to right, #DDF4D9, #C8EBCB);"
+            + "-fx-text-fill: #073F2B;"
+            + "-fx-font-size: 12px;"
+            + "-fx-font-weight: bold;"
+            + "-fx-background-radius: 25;"
+            + "-fx-border-color: #A9D6AE;"
+            + "-fx-border-radius: 25;"
+            + "-fx-border-width: 1;"
+            + "-fx-padding: 6 15 6 15;"
+            + "-fx-cursor: hand;"
+        );
 
-    button.setOnAction(e -> {
+        button.setOnAction(e -> {
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("KrushiNext");
-        alert.setHeaderText(null);
-        alert.setContentText("Details saved in this demo!");
-        alert.showAndWait();
-    });
+            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+            alert.setTitle("KrushiNext");
+            alert.setHeaderText(null);
+            alert.setContentText("Details saved in this demo!");
+            alert.showAndWait();
+        });
 
-    return button;
-}
+        return button;
+    }
 
- // 1. FARM PROFILE
+    // 1. FARM PROFILE
     private ScrollPane createProfileTab() {
 
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("Farm Profile"));
 
@@ -275,7 +302,13 @@ public class MyFarmPage {
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("Soil Information"));
 
@@ -336,7 +369,13 @@ public class MyFarmPage {
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("Water & Irrigation"));
 
@@ -402,7 +441,13 @@ public class MyFarmPage {
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("My Crops"));
 
@@ -473,7 +518,13 @@ public class MyFarmPage {
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("Farm Equipment"));
 
@@ -539,7 +590,13 @@ public class MyFarmPage {
         VBox box = new VBox(18);
         box.setPadding(new Insets(25));
 
-        KrushiNextTheme.applyGlassCard(box);
+        box.setStyle(
+            "-fx-background-color: rgba(255,255,255,0.76);"
+            + "-fx-background-radius: 15;"
+            + "-fx-border-color: rgba(28,130,75,0.14);"
+            + "-fx-border-radius: 15;"
+            + "-fx-effect: dropshadow(gaussian, rgba(30,90,50,0.08), 14, 0.10, 0, 4);"
+        );
 
         box.getChildren().add(heading("Farm Activities"));
 
@@ -614,14 +671,12 @@ public class MyFarmPage {
 
         ScrollPane scroll = new ScrollPane(content);
 
-        KrushiNextTheme.applyScrollPane(scroll);
+        scroll.setFitToWidth(true);
 
         scroll.setStyle(
             "-fx-background: transparent;"
             + "-fx-background-color: transparent;"
             + "-fx-border-color: transparent;"
-            // + "-fx-background: " + LIGHT_GREEN + ";" +
-            // "-fx-background-color: " + LIGHT_GREEN + ";"
         );
 
         return scroll;
@@ -629,7 +684,15 @@ public class MyFarmPage {
 
     // COMMON TEXT AREA
     private void styleTextArea(TextArea area) {
-        KrushiNextTheme.applyTextArea(area);
+
+        area.setStyle(
+            "-fx-control-inner-background: #FFFFFF;"
+            + "-fx-background-color: #FFFFFF;"
+            + "-fx-border-color: #C8DFCC;"
+            + "-fx-border-radius: 9;"
+            + "-fx-background-radius: 9;"
+            + "-fx-text-fill: #234B35;"
+        );
     }
 
     // WARNING MESSAGE

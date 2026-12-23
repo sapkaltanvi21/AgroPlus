@@ -58,42 +58,39 @@ public class DeliveryPartnerDashboard {
 
     // MAIN DASHBOARD
 
-    public void show(Stage stage) {
-        primaryStage = stage;
+    // MAIN DASHBOARD
 
-        root = new BorderPane();
+public void show(Stage stage) {
+    primaryStage = stage;
 
-        VBox rightLayout = new VBox();
+    root = new BorderPane();
 
-        // FIXED BACKGROUND IMAGE
-        // Uses the common Farmer Dashboard background theme.
-        KrushiNextTheme.applyDashboardBackground(rightLayout);
+    VBox rightLayout = new VBox();
 
-        pageScroll = createScrollablePage(createDashboardContent());
+    pageScroll = createScrollablePage(createDashboardContent());
 
-        rightLayout.getChildren().addAll(
-            createHeader(),
-            pageScroll
-        );
+    rightLayout.getChildren().addAll(
+        createHeader(),
+        pageScroll
+    );
 
-        VBox.setVgrow(pageScroll, Priority.ALWAYS);
-        HBox.setHgrow(rightLayout, Priority.ALWAYS);
+    VBox.setVgrow(pageScroll, Priority.ALWAYS);
+    HBox.setHgrow(rightLayout, Priority.ALWAYS);
 
-        HBox mainLayout = new HBox(
-            createSidebar(),
-            rightLayout
-        );
+    HBox mainLayout = new HBox(
+        createSidebar(),
+        rightLayout
+    );
 
-        root.setCenter(mainLayout);
+    root.setCenter(mainLayout);
 
-        Scene scene = new Scene(root, 1450, 900);
+    Scene scene = new Scene(root, 1450, 900);
 
-        stage.setTitle("KrushiNext - Delivery Partner Dashboard");
-        stage.setScene(scene);
-        stage.setMaximized(true);
-        stage.show();
-    }
-
+    stage.setTitle("KrushiNext - Delivery Partner Dashboard");
+    stage.setScene(scene);
+    stage.setMaximized(true);
+    stage.show();
+}
     // SIDEBAR
 
     private VBox createSidebar() {
