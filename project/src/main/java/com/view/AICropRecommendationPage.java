@@ -7,11 +7,13 @@ import java.util.Comparator;
 import java.util.List;
 
 import javafx.geometry.Insets;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.ColumnConstraints;
@@ -57,7 +59,7 @@ public class AICropRecommendationPage {
         mainContent.setPadding(new Insets(30));
 
         // Uses the common dashboard background configured in KrushiNextTheme.
-        KrushiNextTheme.applyDashboardBackground(mainContent);
+        // KrushiNextTheme.applyDashboardBackground(mainContent);
 
         mainContent.getChildren().addAll(
             createPageHeading(),
@@ -199,6 +201,7 @@ public class AICropRecommendationPage {
             card.setStyle(hoverCardStyle);
             card.setTranslateY(-3);
         });
+
         card.setOnMouseExited(e -> {
             card.setStyle(normalCardStyle);
             card.setTranslateY(0);
@@ -324,7 +327,7 @@ public class AICropRecommendationPage {
 
         // Common field styling
 
-        for (javafx.scene.Node node : form.getChildren()) {
+        for (Node node : form.getChildren()) {
 
             if (node instanceof TextField) {
 
@@ -334,7 +337,10 @@ public class AICropRecommendationPage {
                 field.setMaxWidth(Double.MAX_VALUE);
 
                 field.setStyle(
-                    "-fx-background-color: " + CARD_COLOR + ";" +
+                    "-fx-control-inner-background: #D6F4D6;" +
+                    "-fx-background-color: #D6F4D6;" +
+                    "-fx-text-fill: #073F2B;" +
+                    "-fx-prompt-text-fill: #073F2B;" +
                     "-fx-border-color: " + BORDER_COLOR + ";" +
                     "-fx-border-radius: 7;" +
                     "-fx-background-radius: 7;" +
@@ -344,16 +350,70 @@ public class AICropRecommendationPage {
 
             if (node instanceof ComboBox) {
 
-                ComboBox<?> combo = (ComboBox<?>) node;
+                @SuppressWarnings("unchecked")
+                ComboBox<String> combo =
+                    (ComboBox<String>) node;
 
                 combo.setPrefHeight(42);
                 combo.setMaxWidth(Double.MAX_VALUE);
 
                 combo.setStyle(
-                    "-fx-background-color: " + CARD_COLOR + ";" +
+                    "-fx-background-color: #D6F4D6;" +
+                    "-fx-control-inner-background: #D6F4D6;" +
                     "-fx-border-color: " + BORDER_COLOR + ";" +
                     "-fx-border-radius: 7;" +
-                    "-fx-background-radius: 7;"
+                    "-fx-background-radius: 7;" +
+                    "-fx-text-fill: #073F2B;"
+                );
+
+                // Style selected value and prompt text
+
+                combo.setButtonCell(new ListCell<String>() {
+
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+
+                        super.updateItem(item, empty);
+
+                        if (empty || item == null) {
+                            setText(combo.getPromptText());
+                        } else {
+                            setText(item);
+                        }
+
+                        setTextFill(Color.web("#073F2B"));
+
+                        setStyle(
+                            "-fx-background-color: #D6F4D6;" +
+                            "-fx-text-fill: #073F2B;"
+                        );
+                    }
+                });
+
+                // Style dropdown options
+
+                combo.setCellFactory(listView ->
+                    new ListCell<String>() {
+
+                        @Override
+                        protected void updateItem(String item, boolean empty) {
+
+                            super.updateItem(item, empty);
+
+                            if (empty || item == null) {
+                                setText(null);
+                            } else {
+                                setText(item);
+                            }
+
+                            setTextFill(Color.web("#073F2B"));
+
+                            setStyle(
+                                "-fx-background-color: #D6F4D6;" +
+                                "-fx-text-fill: #073F2B;"
+                            );
+                        }
+                    }
                 );
             }
         }
@@ -632,6 +692,7 @@ public class AICropRecommendationPage {
             card.setStyle(hoverCardStyle);
             card.setTranslateY(-4);
         });
+
         card.setOnMouseExited(e -> {
             card.setStyle(normalCardStyle);
             card.setTranslateY(0);
@@ -651,6 +712,7 @@ public class AICropRecommendationPage {
         );
 
         alert.setTitle("Crop Information");
+
         alert.setHeaderText(
             crop.icon + " " + crop.name
         );
