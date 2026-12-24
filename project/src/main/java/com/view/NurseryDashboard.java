@@ -5,11 +5,13 @@ package com.view;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-//import java.util.ArrayList;
-// import java.util.List;
-// import com.view.NurseryDashboard.OrderData;
-// import com.view.NurseryDashboard.ReservationData;
-// import javafx.application.Platform;
+
+import com.view.NurseryManagementPage.Product;
+
+import javafx.stage.FileChooser;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.File;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.property.SimpleStringProperty;
@@ -56,8 +58,14 @@ public class NurseryDashboard {
     // ================= MAIN VARIABLES =================
 
     private VBox content;
+    private File selectedImageFile;
     private InventoryManagement inventoryManagement;
     private ScrollPane scrollPane;
+    private final ObservableList<Product> products =
+    FXCollections.observableArrayList();
+    // Newly Added Products
+    private final ObservableList<Product> customProducts =
+    FXCollections.observableArrayList();
     private VBox mainContent = new VBox();
     private ObservableList<Auction> auctionList =
         FXCollections.observableArrayList();
@@ -70,9 +78,6 @@ public class NurseryDashboard {
     private Timeline clock;
     private Stage primaryStage;
     private VBox mainArea;
-
-    private final ObservableList<Product> products =
-        FXCollections.observableArrayList();
 
     private final ObservableList<BuyerLot> buyerLots =
         FXCollections.observableArrayList();
@@ -479,7 +484,70 @@ buttonBar.getChildren().addAll(
 
         grid.add(card, i % 3, i / 3);
     }
+    
+    // ================= NEWLY ADDED PRODUCTS =================
 
+int row = 2;
+
+for (Product p : customProducts) {
+
+    VBox card = new VBox(10);
+
+    card.setPrefWidth(265);
+    card.setPadding(new Insets(15));
+
+    card.setStyle(
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-background-radius: 12;" +
+        "-fx-border-radius: 12;" +
+        "-fx-border-color: #E5EBDD;"
+    );
+
+    // Product Image
+
+    ImageView imageView = new ImageView();
+
+    imageView.setFitWidth(235);
+    imageView.setFitHeight(155);
+    imageView.setPreserveRatio(false);
+
+    if (p.imagePath != null) {
+
+        Image img = new Image(p.imagePath);
+        imageView.setImage(img);
+    }
+
+    // Product Details
+
+    Label productName = new Label(p.emoji + " " + p.name);
+
+    productName.setFont(
+        Font.font("Arial", FontWeight.BOLD, 18)
+    );
+
+    Label varietyLabel = new Label(p.variety);
+
+    Label quantityLabel = new Label(
+        "Available Quantity: " + p.quantity
+    );
+
+    Label priceLabel = new Label(
+        "Price: ₹" + p.price
+    );
+
+    productName.setWrapText(true);
+
+    card.getChildren().addAll(
+        imageView,
+        productName,
+        varietyLabel,
+        quantityLabel,
+        priceLabel
+    );
+
+    grid.add(card, (6 + customProducts.indexOf(p)) % 3,
+                  row + customProducts.indexOf(p) / 3);
+} 
 
     // The dashboard's outer ScrollPane handles vertical scrolling.
     // Add the catalogue grid directly to avoid nested-scroll conflicts.
@@ -4138,31 +4206,52 @@ card.setPadding(new Insets(12));
     }
 
     // ================= PRODUCT DATA =================
+// ================= PRODUCT DATA =================
 
-    private static class Product {
+private static class Product {
 
-        String emoji;
-        String name;
-        String variety;
-        int quantity;
-        double price;
+    String emoji;
+    String name;
+    String variety;
+    int quantity;
+    double price;
+    String imagePath;
 
-        Product(
-            String emoji,
-            String name,
-            String variety,
-            int quantity,
-            double price
-        ) {
+    Product(
+        String emoji,
+        String name,
+        String variety,
+        int quantity,
+        double price
+    ) {
 
-            this.emoji = emoji;
-            this.name = name;
-            this.variety = variety;
-            this.quantity = quantity;
-            this.price = price;
-        }
+        this.emoji = emoji;
+        this.name = name;
+        this.variety = variety;
+        this.quantity = quantity;
+        this.price = price;
+        this.imagePath = null;
     }
 
+    // Constructor for newly added products
+
+    Product(
+        String emoji,
+        String name,
+        String variety,
+        int quantity,
+        double price,
+        String imagePath
+    ) {
+
+        this.emoji = emoji;
+        this.name = name;
+        this.variety = variety;
+        this.quantity = quantity;
+        this.price = price;
+        this.imagePath = imagePath;
+    }
+}
     private void addSampleProducts() {
 
         products.addAll(
@@ -5175,6 +5264,48 @@ header.setStyle(
     TextField price = new TextField();
     price.setPromptText("Price (₹)");
 
+    ImageView productImage = new ImageView();
+
+        productImage.setFitWidth(120);
+        productImage.setFitHeight(100);
+        productImage.setPreserveRatio(true);
+
+        Label imageLabel = new Label("Click to Upload Image");
+
+        VBox imageBox = new VBox(10, productImage, imageLabel);
+
+        imageBox.setAlignment(Pos.CENTER);
+        imageBox.setPrefHeight(140);
+
+        imageBox.setStyle(
+            "-fx-border-color: #246B45;" +
+            "-fx-border-style: dashed;" +
+            "-fx-border-radius: 10;" +
+            "-fx-background-radius: 10;"
+        );
+
+        imageBox.setOnMouseClicked(e -> {
+
+        FileChooser chooser = new FileChooser();
+
+        chooser.setTitle("Select Product Image");
+
+        chooser.getExtensionFilters().add(
+            new FileChooser.ExtensionFilter(
+                "Image Files", "*.png", "*.jpg", "*.jpeg"
+            )
+        );
+
+        File file = chooser.showOpenDialog(SplashScreen.primaryStage);
+
+        if (file != null) {
+            selectedImageFile = file;
+
+            Image img = new Image(file.toURI().toString());
+
+            productImage.setImage(img);
+        }
+    });
     TextField emoji = new TextField("🌱");
 
     String inputStyle =
@@ -5190,9 +5321,9 @@ header.setStyle(
     quantity.setStyle(inputStyle);
     price.setStyle(inputStyle);
     name.setPrefHeight(45);
-variety.setPrefHeight(45);
-quantity.setPrefHeight(45);
-price.setPrefHeight(45);
+    variety.setPrefHeight(45);
+    quantity.setPrefHeight(45);
+    price.setPrefHeight(45);
 
     name.setMaxWidth(Double.MAX_VALUE);
     variety.setMaxWidth(Double.MAX_VALUE);
@@ -5215,15 +5346,15 @@ price.setPrefHeight(45);
     saveBtn.setPrefHeight(35);
     saveBtn.setMinHeight(35);
     saveBtn.setMaxHeight(35);
-saveBtn.setStyle(
-    "-fx-background-color: #21734d;" +
-    "-fx-text-fill: white;" +
-    "-fx-font-size: 14px;" +
-    "-fx-font-weight: bold;" +
-    "-fx-background-radius: 8;" +
-    "-fx-padding:6 10;" +
-    "-fx-cursor: hand;"
-);
+    saveBtn.setStyle(
+        "-fx-background-color: #21734d;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-size: 14px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding:6 10;" +
+        "-fx-cursor: hand;"
+    );
     saveBtn.setOnMouseEntered(e ->
         saveBtn.setStyle(
             "-fx-background-color: #155D3B;" +
@@ -5284,28 +5415,42 @@ saveBtn.setStyle(
             }
 
             // Add product to existing product list
+        // Save product name before closing popup
+        String productName = name.getText().trim();
 
-            products.add(
-                new Product(
-                    emoji.getText().isBlank()
-                        ? "🌱" : emoji.getText(),
-                    name.getText().trim(),
-                    "Variety: " + variety.getText().trim(),
-                    qty,
-                    rate
-                )
+       // Create New Product
+
+            Product newProduct = new Product(
+                emoji.getText().isBlank()
+                    ? "🌱" : emoji.getText(),
+
+                productName,
+
+                "Variety: " + variety.getText().trim(),
+
+                qty,
+
+                rate,
+
+                selectedImageFile != null
+                    ? selectedImageFile.toURI().toString()
+                    : null
             );
 
-            popup.close();
+        // Save in both lists
 
-            showDashboard();
+        products.add(newProduct);
 
-            showMessage(
-                "Product Added",
-                name.getText() +
-                " has been added successfully!"
-            );
+        customProducts.add(newProduct);
 
+        popup.close();
+
+        showDashboard();
+
+        showMessage(
+            "Product Added",
+            productName + " has been added successfully!"
+        );
         } catch (NumberFormatException ex) {
 
             showMessage(
@@ -5327,7 +5472,9 @@ body.setAlignment(Pos.CENTER);
 body.getChildren().addAll(
     name,
     variety,
-    inputRow,
+    quantity,
+    price,
+    imageBox,
     saveBtn
 );
 
@@ -5368,12 +5515,6 @@ popupLayout.setClip(clip);
     popup.centerOnScreen();
     popup.showAndWait();
 
-    scene.setFill(Color.TRANSPARENT);
-
-    popup.setScene(scene);
-    popup.sizeToScene();
-    popup.centerOnScreen();
-    popup.showAndWait();
 }
 
 
