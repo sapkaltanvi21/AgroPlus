@@ -124,8 +124,10 @@ public class MyFarmPage {
             tabNode.setStyle(
                 "-fx-background-color: " + FIELD_COLOR + ";" +
                 "-fx-background-radius: 8 8 0 0;" +
+                "-fx-background-insets: 0 4 0 4;" +
                 "-fx-border-color: " + BORDER_COLOR + ";" +
                 "-fx-border-radius: 8 8 0 0;" +
+                "-fx-border-insets: 0 4 0 4;" +
                 "-fx-border-width: 1 1 0 1;"
             );
 
@@ -745,18 +747,20 @@ public class MyFarmPage {
 
     private ScrollPane createScroll(VBox content) {
 
-        ScrollPane scroll = new ScrollPane(content);
+    ScrollPane scroll = new ScrollPane(content);
 
-        scroll.setFitToWidth(true);
+    scroll.setFitToWidth(true);
 
-        scroll.setStyle(
-            "-fx-background: transparent;" +
-            "-fx-background-color: transparent;" +
-            "-fx-border-color: transparent;"
-        );
+    scroll.setPadding(new Insets(7, 0, 0, 0));
 
-        return scroll;
-    }
+    scroll.setStyle(
+        "-fx-background: transparent;" +
+        "-fx-background-color: transparent;" +
+        "-fx-border-color: transparent;"
+    );
+
+    return scroll;
+}
 
 
     // COMMON GLASS CARD
