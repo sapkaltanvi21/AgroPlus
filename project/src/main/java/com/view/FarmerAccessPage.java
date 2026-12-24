@@ -412,6 +412,8 @@ public class FarmerAccessPage {
                 return;
             }
 
+            System.out.println("Password Length: " + password.length());
+            System.out.println("Confirm Password Length: " + confirmPassword.length());System.out.println("Passwords Match: " + password.equals(confirmPassword));
             if (!password.equals(confirmPassword)) {
 
                 showAlert(
@@ -433,36 +435,80 @@ public class FarmerAccessPage {
             AuthController authController =
                     new AuthController();
 
-            Task<Boolean> registerTask = new Task<>() {
+     Task<Boolean> registerTask = new Task<>() {
 
-                @Override
-                protected Boolean call() {
+    @Override
+    protected Boolean call() {
 
-                    // STEP 1: FIREBASE AUTHENTICATION
+        // STEP 1: TRY NEW REGISTRATION
 
-                    boolean registered =
-                            authController.signUp(
-                                    email,
-                                    password
-                            );
+        boolean registered =
+                authController.signUp(
+                        email,
+                        password
+                );
 
-                    if (!registered) {
-                        return false;
-                    }
+        // STEP 2: IF ACCOUNT ALREADY EXISTS
 
-                    // STEP 2: SAVE FARMER PROFILE IN FIRESTORE
+        if (!registered) {
 
-                    boolean profileSaved =
-                            authController.saveUserProfile(
-                                    name,
-                                    mobile,
-                                    email,
-                                    "farmer"
-                            );
+            String error =
+                    authController.getErrorMessage();
 
-                    return profileSaved;
+            if (error != null &&
+                    (error.contains("EMAIL_EXISTS") ||
+                     error.equals("This email is already registered."))) {
+
+                System.out.println("Account already exists. Trying login...");
+
+                boolean loggedIn =
+                        authController.signIn(
+                                email,
+                                password
+                        );
+
+                if (!loggedIn) {
+
+                    System.out.println("Existing account login failed.");
+
+                    return false;
                 }
-            };
+
+                System.out.println("Existing account login successful.");
+
+            } else {
+
+                System.out.println("Registration Error: " + error);
+
+                return false;
+            }
+        }
+
+        // STEP 3: SAVE FARMER PROFILE
+
+        boolean profileSaved =
+                authController.saveUserProfile(
+                        name,
+                        mobile,
+                        email,
+                        "farmer"
+                );
+
+        if (profileSaved) {
+
+            System.out.println("Farmer profile saved successfully!");
+
+        } else {
+
+            System.out.println(
+                    "Profile Save Failed: "
+                    + authController.getErrorMessage()
+            );
+        }
+
+        return profileSaved;
+    }
+};
 
             registerTask.setOnSucceeded(event -> {
 
