@@ -6,6 +6,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import com.controller.AuthController;
+import javafx.concurrent.Task;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -22,6 +24,7 @@ public class AdminAccessPage {
     private Stage primaryStage;
     private TextField adminEmail;
     private PasswordField adminPassword;
+    private final AuthController authController = new AuthController();
 
     public void show(Stage stage) {
 
@@ -196,26 +199,75 @@ public class AdminAccessPage {
 
         loginButton.setMaxWidth(Double.MAX_VALUE);
 
-        loginButton.setOnAction(e -> {
+       loginButton.setOnAction(e -> {
 
-            if (adminEmail.getText().trim().isEmpty()
-                    || adminPassword.getText().isEmpty()) {
+    String email = adminEmail.getText().trim();
+    String password = adminPassword.getText();
 
-                showAlert(
-                    "Missing Details",
-                    "Please enter your email and password."
-                );
+    if (email.isEmpty() || password.isEmpty()) {
 
-                return;
+        showAlert(
+            "Missing Details",
+            "Please enter your email and password."
+        );
+
+        return;
+    }
+
+    loginButton.setDisable(true);
+    loginButton.setText("Verifying Admin...");
+
+    Task<Boolean> loginTask = new Task<>() {
+
+        @Override
+        protected Boolean call() {
+
+            // Firebase Authentication
+            if (!authController.signIn(email, password)) {
+                return false;
             }
 
-            // DEMO LOGIN ONLY
+            // Verify Admin Role from Firestore
+            return authController.verifyUserRole("admin");
+        }
+    };
 
+    loginTask.setOnSucceeded(event -> {
+
+        loginButton.setDisable(false);
+        loginButton.setText("Login to Admin Dashboard");
+
+        if (loginTask.getValue()) {
+
+            // Admin Login Successful
             AdminPage adminPage = new AdminPage();
 
             adminPage.start(primaryStage);
-        });
 
+        } else {
+
+            showAlert(
+                "Admin Login Failed",
+                authController.getErrorMessage()
+                    );
+                }
+            });
+
+            loginTask.setOnFailed(event -> {
+
+                loginButton.setDisable(false);
+                loginButton.setText("Login to Admin Dashboard");
+
+                showAlert(
+                    "Login Error",
+                    "Something went wrong. Please try again."
+                );
+            });
+
+            Thread thread = new Thread(loginTask);
+            thread.setDaemon(true);
+            thread.start();
+        });
         // BACK BUTTON
 
         Button backButton = new Button("← Back to Home");

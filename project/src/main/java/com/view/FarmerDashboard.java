@@ -18,6 +18,7 @@ import javafx.scene.control.Button;
 //import javafx.scene.control.ButtonBar;
 //import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.Control;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 //import javafx.scene.control.Dialog;
@@ -42,36 +43,12 @@ import javafx.scene.shape.SVGPath;
 
 public class FarmerDashboard {
 
-    /*private final String darkGreen = "#123D2B";
-    private final String green = "#246B45";
-    private final String lightGreen = "#A8D76A";
-    private final String background = "#B7E4C7";
-    private final String muted = "#66736A";*/
-
-   /* private final String darkGreen = "#0C342C";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";*/
-
-   /*private final String darkGreen = "#06231D";
-    private final String green = "#076653";
-    private final String lightGreen = "#E3EF26";
-    private final String background = "#E2FBCE";
-    private final String muted = "#66736A";*/
-
-   /*private final String darkGreen = KrushiNextTheme.DARK_GREEN;
-    private final String green = KrushiNextTheme.EMERALD;
-    private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
-    private final String background = KrushiNextTheme.BACKGROUND;
-    private final String muted = KrushiNextTheme.TEXT_LIGHT;*/
-
-    // Common KrushiNext Theme
+// Common KrushiNext Theme
     private final String darkGreen = KrushiNextTheme.DARK_GREEN;
     private final String green = KrushiNextTheme.PRIMARY_GREEN;
     private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
     private final String background = KrushiNextTheme.BACKGROUND;
-    private final String muted = "#35634A";
+    private final String muted = KrushiNextTheme.MUTED_TEXT;
 
 
     private BorderPane root;
@@ -311,7 +288,7 @@ public class FarmerDashboard {
         logo.setStyle(
             "-fx-font-size: 25px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: white;"
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
         );
 
         Label portal = new Label("FARMER PORTAL");
@@ -404,7 +381,7 @@ popupStage.setResizable(false);
     content.setPrefSize(550, 400);
 
     content.setStyle(
-        "-fx-background-color: #123D2B;" +
+        "-fx-background-color: " + KrushiNextTheme.DARK_GREEN + ";" +
         "-fx-background-radius: 20;" +
         "-fx-background-insets: 0;" +
         "-fx-border-color: transparent;" +
@@ -413,21 +390,21 @@ popupStage.setResizable(false);
     Label icon = new Label("⇥");
     icon.setStyle(
         "-fx-font-size: 42px;" +
-        "-fx-text-fill: #A8D76A;"
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
         "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
         "-fx-font-size: 24px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #A8D76A;"
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label description = new Label(
@@ -438,7 +415,7 @@ popupStage.setResizable(false);
     description.setAlignment(Pos.CENTER);
     description.setStyle(
         "-fx-font-size: 16px;" +
-        "-fx-text-fill: white;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
 
@@ -447,8 +424,8 @@ popupStage.setResizable(false);
 
     confirmButton.setPrefSize(145, 48);
     confirmButton.setStyle(
-        "-fx-background-color: #E52B2B;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 15px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
@@ -460,9 +437,9 @@ popupStage.setResizable(false);
     cancelButton.setPrefSize(145, 48);
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
-        "-fx-text-fill: white;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 15px;" +
-        "-fx-border-color: #668777;" +
+        "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
     );
@@ -529,21 +506,21 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
         button.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         );
 
         button.setOnMouseEntered(e -> button.setStyle(
             "-fx-background-color: " + green + ";" +
-            "-fx-text-fill: white;" +
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         ));
 
         button.setOnMouseExited(e -> button.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-text-fill: #E8EDE5;" +
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
             "-fx-font-size: 12px;" +
             "-fx-background-radius: 7;"
         ));
@@ -566,16 +543,17 @@ logout.setMaxWidth(Double.MAX_VALUE);
     welcome.setStyle(
         "-fx-font-size: 23px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     // Search Bar
     TextField search = new TextField();
+    applyInputStyle(search);
     search.setPromptText("Search crops, soil reports, schemes, or experts...");
     search.setPrefWidth(330);
     search.setMaxWidth(380);
     search.setStyle(
-        "-fx-background-color: #F1F8E9;" +
+        "-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";" +
         "-fx-background-radius: 8;" +
         "-fx-padding: 11;"
     );
@@ -608,8 +586,8 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
     notificationBadge = new Label("6");
     notificationBadge.setStyle(
-        "-fx-background-color: #F44336;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 10px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 20;" +
@@ -633,7 +611,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     profile.setStyle(
         "-fx-font-size: 13px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: white;"
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     // All components in one horizontal row
@@ -892,14 +870,14 @@ private VBox createNotification(
 
     Label status = new Label("● Unread");
     status.setStyle(
-        "-fx-text-fill: #D97706; -fx-font-weight: bold;"
+        "-fx-text-fill: " + KrushiNextTheme.WARNING_AMBER + "; -fx-font-weight: bold;"
     );
 
     Button readButton = actionButton("✓ Mark as Read", () -> {
 
     status.setText("✓ Read");
     status.setStyle(
-        "-fx-text-fill: #08784F; -fx-font-weight: bold;"
+        "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + "; -fx-font-weight: bold;"
     );
 
     long unread = statuses.stream()
@@ -956,7 +934,7 @@ private VBox createNotification(
             heading("6.4 Acres"),
             subheading("Patil Agro Estate"),
             subheading("4 Crops · Active"),
-            actionButton("View Farm Details  →", () -> switchView("land"))
+            actionButton("View Farm Details  →", () -> switchView("farm"))
         );
 
         VBox myCrops = panel("🌱  My Crops");
@@ -1081,12 +1059,7 @@ private VBox createNotification(
         tile.setPadding(new Insets(7));
         tile.setPrefWidth(88);
         tile.setCursor(javafx.scene.Cursor.HAND);
-        tile.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: rgba(54,123,80,0.25);" +
-            "-fx-border-radius: 12;"
-        );
+        tile.setStyle(KrushiNextTheme.CROP_TILE_STYLE);
 
         Image image = loadCropImage(crop.image);
         if (image != null) {
@@ -1114,18 +1087,12 @@ private VBox createNotification(
         tile.getChildren().add(name);
         tile.setOnMouseClicked(e -> showCropDetails(crop));
 
-        tile.setOnMouseEntered(e -> tile.setStyle(
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: " + green + ";" +
-            "-fx-border-radius: 12;"
-        ));
-        tile.setOnMouseExited(e -> tile.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: rgba(54,123,80,0.25);" +
-            "-fx-border-radius: 12;"
-        ));
+        tile.setOnMouseEntered(e ->
+            tile.setStyle(KrushiNextTheme.CROP_TILE_HOVER_STYLE)
+        );
+        tile.setOnMouseExited(e ->
+            tile.setStyle(KrushiNextTheme.CROP_TILE_STYLE)
+        );
 
         return tile;
     }
@@ -1165,12 +1132,7 @@ private VBox createNotification(
         actionCard.setPrefWidth(105);
         actionCard.setMinHeight(78);
         actionCard.setCursor(javafx.scene.Cursor.HAND);
-        actionCard.setStyle(
-            "-fx-background-color: rgba(220,233,216,0.38);" +
-            "-fx-background-radius: 13;" +
-            "-fx-border-color: rgba(54,123,80,0.20);" +
-            "-fx-border-radius: 13;"
-        );
+        actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_STYLE);
 
         Label iconLabel = new Label(icon);
         iconLabel.setStyle("-fx-font-size: 22px;");
@@ -1188,22 +1150,12 @@ private VBox createNotification(
         actionCard.setOnMouseClicked(e -> callback.run());
 
         actionCard.setOnMouseEntered(e -> {
-            actionCard.setStyle(
-                "-fx-background-color: rgba(220,233,216,0.70);" +
-                "-fx-background-radius: 13;" +
-                "-fx-border-color: " + green + ";" +
-                "-fx-border-radius: 13;"
-            );
+            actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_HOVER_STYLE);
             actionCard.setTranslateY(-3);
         });
 
         actionCard.setOnMouseExited(e -> {
-            actionCard.setStyle(
-                "-fx-background-color: rgba(220,233,216,0.38);" +
-                "-fx-background-radius: 13;" +
-                "-fx-border-color: rgba(54,123,80,0.20);" +
-                "-fx-border-radius: 13;"
-            );
+            actionCard.setStyle(KrushiNextTheme.QUICK_ACTION_STYLE);
             actionCard.setTranslateY(0);
         });
 
@@ -1230,9 +1182,9 @@ private VBox createNotification(
     //     box.setMaxWidth(250);
 
     //     box.setStyle(
-    //         "-fx-background-color: white;" +
+    //         "-fx-background-color: " + KrushiNextTheme.WHITE + ";" +
     //         "-fx-background-radius: 10;" +
-    //         "-fx-border-color: #DCE5D9;" +
+    //         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
     //         "-fx-border-radius: 10;" +
     //         "-fx-cursor: hand;"
     //     );
@@ -1425,8 +1377,10 @@ private VBox createNotification(
             grid.setVgap(18);
 
             // Keep crop cards compact and aligned to the left
-            grid.setAlignment(Pos.TOP_LEFT);
-            grid.setMaxWidth(760);
+           // grid.setAlignment(Pos.TOP_LEFT);
+           // grid.setMaxWidth(760);
+           grid.setAlignment(Pos.CENTER);
+          grid.setMaxWidth(Double.MAX_VALUE);
             grid.setMinWidth(0);
 
         for (int i = 0; i < crops.size(); i++) {
@@ -1512,6 +1466,13 @@ private VBox createNotification(
         contentArea.getChildren().addAll(
             overview, requirements, growing, harvest, note
         );
+
+                Button buyNowButton = actionButton(
+            "Buy Now",
+            () -> showCheckout(crop)
+        );
+
+        contentArea.getChildren().add(buyNowButton);
     }
 
     // ================= IMAGE LOADING =================
@@ -1534,6 +1495,367 @@ private VBox createNotification(
             return null;
         }
     }
+
+    // ================= CHECKOUT FLOW =================
+
+// STEP 1 - ORDER SUMMARY
+
+private void showCheckout(CropInfo crop) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(1),
+        heading("Order Summary"),
+        subheading("Review your selected crop before continuing.")
+    );
+
+    Image image = loadCropImage(crop.image);
+
+    if (image != null) {
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(300);
+        imageView.setFitHeight(200);
+        imageView.setPreserveRatio(true);
+
+        contentArea.getChildren().add(imageView);
+    }
+
+    VBox summary = panel("🛒 Selected Crop");
+
+    summary.getChildren().addAll(
+        subheading("Crop Name: " + crop.name),
+        subheading("Price: " + crop.price),
+        subheading("Growing Duration: " + crop.duration)
+    );
+
+    contentArea.getChildren().add(summary);
+
+    Button cancelButton = actionButton(
+        "Cancel",
+        () -> showCropDetails(crop)
+    );
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutAddress(crop)
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(cancelButton, continueButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 2 - BUYER DETAILS
+
+private void showCheckoutAddress(CropInfo crop) {
+
+    showCheckoutAddress(crop, "", "", "", "");
+}
+
+private void showCheckoutAddress(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(2),
+        heading("Delivery Details"),
+        subheading("Confirm your buyer and delivery information.")
+    );
+
+    VBox details = panel("👤 Buyer Information");
+
+    TextField buyerName = new TextField(name);
+    buyerName.setPromptText("Buyer Name");
+    buyerName.setEditable(false);
+
+    TextField buyerMobile = new TextField(mobile);
+    buyerMobile.setPromptText("Mobile Number");
+    buyerMobile.setEditable(false);
+
+    TextField buyerAddress = new TextField(address);
+    buyerAddress.setPromptText("Delivery Address");
+    buyerAddress.setEditable(false);
+
+    TextField buyerCity = new TextField(city);
+    buyerCity.setPromptText("City");
+    buyerCity.setEditable(false);
+    // Use the same input styling as the other dashboard fields.
+    applyInputStyle(buyerName);
+    applyInputStyle(buyerMobile);
+    applyInputStyle(buyerAddress);
+    applyInputStyle(buyerCity);
+
+    Button editButton = new Button("✎ Change Details");
+
+        KrushiNextTheme.applyPrimaryButton(editButton);
+
+        editButton.setOnAction(e -> {
+
+            boolean editable = buyerName.isEditable();
+
+            buyerName.setEditable(!editable);
+            buyerMobile.setEditable(!editable);
+            buyerAddress.setEditable(!editable);
+            buyerCity.setEditable(!editable);
+
+            editButton.setText(
+                editable ? "✎ Change Details" : "✓ Save Details"
+            );
+        });
+
+    details.getChildren().addAll(
+        subheading("Full Name"),
+        buyerName,
+        subheading("Mobile Number"),
+        buyerMobile,
+        subheading("Delivery Address"),
+        buyerAddress,
+        subheading("City"),
+        buyerCity,
+        editButton
+    );
+
+    contentArea.getChildren().add(details);
+
+    Button cancelButton = actionButton(
+    "Cancel",
+    () -> showCropDetails(crop)
+);
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutPayment(
+            crop,
+            buyerName.getText(),
+            buyerMobile.getText(),
+            buyerAddress.getText(),
+            buyerCity.getText()
+        )
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+
+    buttonBox.getChildren().addAll(
+        cancelButton,
+        continueButton
+    );
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 3 - PAYMENT METHOD
+
+private void showCheckoutPayment(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(3),
+        heading("Payment Method"),
+        subheading("Select your preferred payment method.")
+    );
+
+    VBox paymentBox = panel("💳 Choose Payment Method");
+
+    ComboBox<String> paymentChoice = new ComboBox<>();
+
+    paymentChoice.getItems().addAll(
+        "UPI",
+        "Debit / Credit Card",
+        "Cash on Delivery"
+    );
+
+    paymentChoice.setValue("UPI");
+    paymentChoice.setMaxWidth(Double.MAX_VALUE);
+    applyInputStyle(paymentChoice);
+
+    paymentBox.getChildren().addAll(
+        subheading("Available Payment Options"),
+        paymentChoice
+    );
+
+    contentArea.getChildren().add(paymentBox);
+
+    Button backButton = actionButton(
+        "← Back",
+        () -> showCheckoutAddress(crop, name, mobile, address, city)
+    );
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutConfirm(
+            crop,
+            name,
+            mobile,
+            address,
+            city,
+            paymentChoice.getValue()
+        )
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(backButton, continueButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 4 - CONFIRM ORDER
+
+private void showCheckoutConfirm(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city,
+    String payment
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(4),
+        heading("Confirm Your Order"),
+        subheading("Review all details before placing your order.")
+    );
+
+    VBox order = panel("📦 Order Details");
+
+    order.getChildren().addAll(
+        subheading("Crop: " + crop.name),
+        subheading("Price: " + crop.price),
+        subheading("Buyer Name: " + name),
+        subheading("Mobile: " + mobile),
+        subheading("Address: " + address),
+        subheading("City: " + city),
+        subheading("Payment Method: " + payment)
+    );
+
+    contentArea.getChildren().add(order);
+
+    Button backButton = actionButton(
+        "← Back",
+        () -> showCheckoutPayment(
+            crop, name, mobile, address, city
+        )
+    );
+
+    Button confirmButton = actionButton(
+        "Confirm Order",
+        () -> {
+            showMessage(
+                "Order Confirmation",
+                "Your demo order has been placed successfully!"
+            );
+
+            showCropDetails(crop);
+        }
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(backButton, confirmButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// TOP CHECKOUT PROGRESS TRACKER
+
+private HBox createCheckoutTracker(int currentStep) {
+
+    HBox tracker = new HBox(12);
+    tracker.setAlignment(Pos.CENTER);
+    tracker.setPadding(new Insets(15));
+
+    String[] steps = {
+        "Summary",
+        "Address",
+        "Payment",
+        "Confirm"
+    };
+
+    for (int i = 0; i < steps.length; i++) {
+
+        VBox stepBox = new VBox(5);
+        stepBox.setAlignment(Pos.CENTER);
+
+        Label number = new Label(
+            i + 1 <= currentStep ? "✓" : String.valueOf(i + 1)
+        );
+
+        number.setMinSize(30, 30);
+        number.setAlignment(Pos.CENTER);
+
+        number.setStyle(
+            "-fx-background-color: " +
+            (i + 1 <= currentStep ? "#245C40" : "#DCE9D8") + ";" +
+            "-fx-text-fill: " +
+            (i + 1 <= currentStep ? "white" : "#555555") + ";" +
+            "-fx-background-radius: 50%;" +
+            "-fx-font-weight: bold;"
+        );
+
+        Label stepName = new Label(steps[i]);
+
+        stepName.setStyle(
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " +
+            (i + 1 <= currentStep ? "#245C40" : "#777777") + ";"
+        );
+
+        stepBox.getChildren().addAll(number, stepName);
+        tracker.getChildren().add(stepBox);
+
+        if (i < steps.length - 1) {
+
+            Region line = new Region();
+
+                line.setPrefSize(30, 2);
+                line.setMinSize(30, 2);
+                line.setMaxSize(30, 2);
+
+                line.setStyle(
+                    "-fx-background-color: " +
+                    (i + 1 < currentStep ? "#367B50" : "#DCE9D8") + ";"
+                );
+
+                tracker.getChildren().add(line);
+        }
+    }
+
+    return tracker;
+}
+
+
+// EDIT BUTTON LABEL
+
+private void editButtonText(Button button, boolean wasEditable) {
+
+    button.setText(
+        wasEditable ? "✎ Change Details" : "✓ Save Details"
+    );
+}
 
     // ================= WEATHER PAGE =================
 
@@ -1635,7 +1957,8 @@ private void showLand() {
 
     VBox page = new VBox(18);
     page.setPadding(new Insets(20));
-    page.setStyle("-fx-background-color: #F1F8E9;");
+    //page.setStyle("-fx-background-color: " + KrushiNextTheme.CARD_GREEN + ";");
+    page.setStyle("-fx-background-color: transparent;");
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
@@ -1649,20 +1972,25 @@ private void showLand() {
 
     // SEARCH FILTERS
     VBox searchPanel = panel("🔎 Search Your Suitable Land");
+    applyLandSearchPanelStyle(searchPanel);
 
     ComboBox<String> dealBox = new ComboBox<>();
+    applyInputStyle(dealBox);
     dealBox.getItems().addAll("Any", "Buy", "Rent");
     dealBox.setValue("Any");
     dealBox.setPromptText("Buy or Rent");
     dealBox.setMaxWidth(Double.MAX_VALUE);
 
     TextField locationField = new TextField();
+    applyInputStyle(locationField);
     locationField.setPromptText("Enter village, city or district");
 
     TextField areaField = new TextField();
+    applyInputStyle(areaField);
     areaField.setPromptText("Required area in acres");
 
     ComboBox<String> soilBox = new ComboBox<>();
+    applyInputStyle(soilBox);
     soilBox.getItems().addAll(
         "Any", "Black Soil", "Red Soil",
         "Sandy Soil", "Clayey Soil", "Loamy Soil"
@@ -1671,6 +1999,7 @@ private void showLand() {
     soilBox.setMaxWidth(Double.MAX_VALUE);
 
     ComboBox<String> waterBox = new ComboBox<>();
+    applyInputStyle(waterBox);
     waterBox.getItems().addAll(
         "Any", "Low", "Moderate", "High"
     );
@@ -1678,20 +2007,21 @@ private void showLand() {
     waterBox.setMaxWidth(Double.MAX_VALUE);
 
     TextField budgetField = new TextField();
+    applyInputStyle(budgetField);
     budgetField.setPromptText("Maximum budget in lakhs");
 
     searchPanel.getChildren().addAll(
-        new Label("Buy or Rent"),
+        landFieldLabel("Buy or Rent"),
         dealBox,
-        new Label("Location"),
+        landFieldLabel("Location"),
         locationField,
-        new Label("Required Land Area (Acres)"),
+        landFieldLabel("Required Land Area (Acres)"),
         areaField,
-        new Label("Soil Type"),
+        landFieldLabel("Soil Type"),
         soilBox,
-        new Label("Water Availability"),
+        landFieldLabel("Water Availability"),
         waterBox,
-        new Label("Maximum Budget (₹ Lakhs)"),
+        landFieldLabel("Maximum Budget (₹ Lakhs)"),
         budgetField
     );
 
@@ -1775,8 +2105,8 @@ private void showLand() {
     Button searchButton = new Button("🔍 Search Land");
 
     searchButton.setStyle(
-        "-fx-background-color: #287A42;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 12 25;" +
@@ -1874,7 +2204,7 @@ private void showLand() {
 
             noResults.setStyle(
                 "-fx-font-size: 15px;" +
-                "-fx-text-fill: #777777;"
+                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
             );
 
             resultsGrid.add(noResults, 0, 0);
@@ -1925,7 +2255,7 @@ private VBox createLandCard(
     nameLabel.setStyle(
         "-fx-font-size: 17px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #14532D;"
+        "-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";"
     );
     nameLabel.setWrapText(true);
 
@@ -1935,6 +2265,13 @@ private VBox createLandCard(
     Label soilLabel = new Label("Soil Type: " + soil);
     Label waterLabel = new Label("Water: " + water);
 
+    for (Label detailLabel : List.of(
+            locationLabel, dealLabel, areaLabel, soilLabel, waterLabel)) {
+        detailLabel.setStyle(
+            "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
+        );
+    }
+
     Label priceLabel = new Label(
         "Price: ₹" + price + " Lakhs" +
         (deal.equals("Rent") ? " / year" : "")
@@ -1943,7 +2280,7 @@ private VBox createLandCard(
     priceLabel.setStyle(
         "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
-        "-fx-text-fill: #287A42;"
+        "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
     );
 
     Button detailsButton = new Button("View Details");
@@ -1951,8 +2288,8 @@ private VBox createLandCard(
     detailsButton.setMaxWidth(Double.MAX_VALUE);
 
     detailsButton.setStyle(
-        "-fx-background-color: #287A42;" +
-        "-fx-text-fill: white;" +
+        "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-padding: 9;" +
         "-fx-background-radius: 7;"
     );
@@ -2087,6 +2424,7 @@ private void showMonitoring() {
 private void showPlanning() {
 
     contentArea.getChildren().clear();
+   // contentArea.setStyle("-fx-text-fill: #06452F;");
 
     contentArea.getChildren().addAll(
         heading("Farm Setup Planner"),
@@ -2099,12 +2437,15 @@ private void showPlanning() {
     VBox farmDetails = panel("🌱 Farm Details");
 
     TextField farmLocation = new TextField();
+    applyInputStyle(farmLocation);
     farmLocation.setPromptText("Enter farm location");
 
     TextField landArea = new TextField();
+    applyInputStyle(landArea);
     landArea.setPromptText("Enter land area in acres");
 
     ComboBox<String> soilType = new ComboBox<>();
+    applyInputStyle(soilType);
     soilType.getItems().addAll(
         "Black Soil", "Red Soil", "Alluvial Soil",
         "Laterite Soil", "Sandy Soil"
@@ -2121,6 +2462,7 @@ private void showPlanning() {
     VBox cropDetails = panel("🌾 Crop Selection");
 
     ComboBox<String> crop = new ComboBox<>();
+    applyInputStyle(crop);
     crop.getItems().addAll(
         "Oyster Mushroom",
         "Saffron",
@@ -2134,6 +2476,7 @@ private void showPlanning() {
     crop.setPromptText("Select crop");
 
     TextField cultivationArea = new TextField();
+    applyInputStyle(cultivationArea);
     cultivationArea.setPromptText("Enter cultivation area in acres");
 
     cropDetails.getChildren().addAll(
@@ -2172,15 +2515,19 @@ private void showPlanning() {
     VBox investment = panel("💰 Estimated Investment");
 
     TextField seedCost = new TextField();
+    applyInputStyle(seedCost);
     seedCost.setPromptText("Enter seed cost (₹)");
 
     TextField preparationCost = new TextField();
+    applyInputStyle(preparationCost);
     preparationCost.setPromptText("Enter land preparation cost (₹)");
 
     TextField equipmentCost = new TextField();
+    applyInputStyle(equipmentCost);
     equipmentCost.setPromptText("Enter equipment cost (₹)");
 
     TextField otherCost = new TextField();
+    applyInputStyle(otherCost);
     otherCost.setPromptText("Enter other expenses (₹)");
 
     Label totalCost = new Label("Estimated Total: ₹0");
@@ -2214,9 +2561,11 @@ private void showPlanning() {
     VBox timeline = panel("📅 Farm Setup Timeline");
 
     TextField startDate = new TextField();
+    applyInputStyle(startDate);
     startDate.setPromptText("Enter planned start date");
 
     TextArea activities = new TextArea();
+    applyInputStyle(activities);
     activities.setPromptText(
         "Enter planned activities and their dates..."
     );
@@ -2226,6 +2575,7 @@ private void showPlanning() {
         new Label("Planned Start Date"), startDate,
         new Label("Activity Schedule"), activities
     );
+
 
     // SAVE PLAN
     Button savePlan = actionButton("Save Farm Plan", () -> {
@@ -2261,6 +2611,32 @@ private void showPlanning() {
         timeline,
         savePlan
     );
+
+    javafx.scene.paint.Color darkGreen =
+        javafx.scene.paint.Color.web(KrushiNextTheme.DARK_GREEN);
+
+java.util.function.Consumer<javafx.scene.Node> applyTextColor = node -> {
+    if (node instanceof Label) {
+        ((Label) node).setTextFill(darkGreen);
+    } else if (node instanceof CheckBox) {
+        ((CheckBox) node).setTextFill(darkGreen);
+    }
+};
+
+java.util.function.Consumer<javafx.scene.Parent> applyToChildren = new java.util.function.Consumer<javafx.scene.Parent>() {
+    @Override
+    public void accept(javafx.scene.Parent parent) {
+        for (javafx.scene.Node node : parent.getChildrenUnmodifiable()) {
+            applyTextColor.accept(node);
+
+            if (node instanceof javafx.scene.Parent) {
+                accept((javafx.scene.Parent) node);
+            }
+        }
+    }
+};
+
+applyToChildren.accept(contentArea);
 }
     private void showWarning(String message) {
     Alert alert = new Alert(Alert.AlertType.WARNING);
@@ -2330,6 +2706,7 @@ private void showPlanning() {
         );
 
         TextField question = new TextField();
+        applyInputStyle(question);
         question.setPromptText("Type your farming question here...");
 
         Button send = actionButton("Send", () -> {
@@ -2549,12 +2926,15 @@ private void showSettings() {
     VBox profile = panel("👤 Farmer Profile");
 
     TextField farmerName = new TextField("Rajesh Patil");
+    applyInputStyle(farmerName);
     farmerName.setPromptText("Enter farmer name");
 
     TextField mobile = new TextField();
+    applyInputStyle(mobile);
     mobile.setPromptText("Enter mobile number");
 
     TextField email = new TextField();
+    applyInputStyle(email);
     email.setPromptText("Enter email address");
 
     Button saveProfile = actionButton("Save Profile", () ->
@@ -2578,6 +2958,7 @@ private void showSettings() {
     VBox language = panel("🌐 Language Preferences");
 
     ComboBox<String> languageChoice = new ComboBox<>();
+    applyInputStyle(languageChoice);
 
     languageChoice.getItems().addAll(
         "English",
@@ -2607,7 +2988,12 @@ private void showSettings() {
     CheckBox irrigation = new CheckBox("Irrigation Reminders");
     CheckBox marketplace = new CheckBox("Marketplace Updates");
     CheckBox schemes = new CheckBox("Government Scheme Updates");
-
+    weather.setStyle("-fx-text-fill: #06452F;");
+    crop.setStyle("-fx-text-fill: #06452F;");
+    irrigation.setStyle("-fx-text-fill: #06452F;");
+    marketplace.setStyle("-fx-text-fill: #06452F;");
+    schemes.setStyle("-fx-text-fill: #06452F;");
+    
     weather.setSelected(true);
     crop.setSelected(true);
     irrigation.setSelected(true);
@@ -2653,6 +3039,7 @@ private void showSettings() {
     VBox appearance = panel("🎨 Appearance Settings");
 
     ComboBox<String> themeChoice = new ComboBox<>();
+    applyInputStyle(themeChoice);
 
     themeChoice.getItems().addAll(
         "Light Green Theme",
@@ -2740,32 +3127,31 @@ private void showMessage(String title, String message) {
         return label;
     }
 
-    // Shared permanent glass-card styling with a theme-matched hover effect
+    // Shared glass-card styling matching the My Farm information cards.
+    // Hover changes only the border and shadow; the card background stays the same.
     private void applyGlassCard(VBox card) {
 
-        // The card remains transparent both normally and while hovering.
-        // Only the tint, border and shadow become slightly stronger on hover.
         String normalStyle =
-            "-fx-background-color: rgba(255,255,255,0.30);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: rgba(54,123,80,0.42);" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.3;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 14, 0.14, 0, 4);";
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
 
         String hoverStyle =
-            "-fx-background-color: rgba(220,233,216,0.48);" +
-            "-fx-background-radius: 16;" +
-            "-fx-border-color: " + green + ";" +
-            "-fx-border-radius: 16;" +
-            "-fx-border-width: 1.8;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.24), 20, 0.20, 0, 6);";
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
 
         card.setStyle(normalStyle);
 
         card.setOnMouseEntered(e -> {
             card.setStyle(hoverStyle);
-            card.setTranslateY(-4);
+            card.setTranslateY(-3);
         });
 
         card.setOnMouseExited(e -> {
@@ -2774,15 +3160,70 @@ private void showMessage(String title, String message) {
         });
     }
 
+    // Smart Land Finder search card: green-tinted background with unchanged hover color.
+    private void applyLandSearchPanelStyle(VBox card) {
+
+        String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" + 
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.30);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+        String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        card.setStyle(normalStyle);
+        card.setOnMouseEntered(e -> {
+            card.setStyle(hoverStyle);
+            card.setTranslateY(-3);
+        });
+        card.setOnMouseExited(e -> {
+            card.setStyle(normalStyle);
+            card.setTranslateY(0);
+        });
+    }
+
+    // Green text for Smart Land Finder field labels only.
+    private Label landFieldLabel(String text) {
+        Label label = new Label(text);
+        label.setStyle(
+            "-fx-text-fill: #073F2B;" +
+            "-fx-font-size: 13px;"
+        );
+        return label;
+    }
+
+    // Common input color for TextFields, TextAreas, ComboBoxes and DatePickers.
+    private void applyInputStyle(Control input) {
+
+        input.setStyle(
+            "-fx-background-color: #D6F4D6;" +
+            "-fx-control-inner-background: #D6F4D6;" +
+            "-fx-text-fill: #073F2B;" +
+            "-fx-prompt-text-fill: #52745E;" +
+            "-fx-background-radius: 8;" +
+            "-fx-border-color: rgba(54,123,80,0.35);" +
+            "-fx-border-radius: 8;" +
+            "-fx-border-width: 1;"
+        );
+    }
+
     private VBox panel(String title) {
 
         VBox box = new VBox(14);
         box.setPadding(new Insets(20));
 
        /*   box.setStyle(
-            "-fx-background-color: white;" +
+            "-fx-background-color: " + KrushiNextTheme.WHITE + ";" +
             "-fx-background-radius: 12;" +
-            "-fx-border-color: #DCE5D9;" +
+            "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
             "-fx-border-radius: 12;"
         );*/
        // box.setStyle(KrushiNextTheme.glassCardStyle());
@@ -2808,7 +3249,7 @@ private void showMessage(String title, String message) {
 
         button.setStyle(
             "-fx-background-color: " + green + ";" +
-            "-fx-text-fill: white;" +
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
             "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 16 10 16;" +
@@ -2920,12 +3361,14 @@ private void showGrowthManagement() {
     VBox observations = panel("Growth Observations");
 
     TextArea observationInput = new TextArea();
+    applyInputStyle(observationInput);
     observationInput.setPromptText(
         "Enter your crop growth observations here..."
     );
     observationInput.setPrefRowCount(3);
 
     Button saveObservation = new Button("Save Observation");
+    saveObservation.setStyle("-fx-background-color: #D6F4D6;");
 
     saveObservation.setOnAction(e -> {
         String note = observationInput.getText().trim();
@@ -3021,9 +3464,11 @@ private void showCropCalendar() {
     VBox addActivity = panel("Add Farming Activity");
 
     TextField activityName = new TextField();
+    applyInputStyle(activityName);
     activityName.setPromptText("Enter activity name");
 
     ComboBox<String> cropSelection = new ComboBox<>();
+    applyInputStyle(cropSelection);
     cropSelection.getItems().addAll(
         "Oyster Mushroom",
         "Dragon Fruit",
@@ -3033,9 +3478,21 @@ private void showCropCalendar() {
     cropSelection.setPromptText("Select crop");
 
     DatePicker activityDate = new DatePicker();
+    applyInputStyle(activityDate);
     activityDate.setPromptText("Select activity date");
+    activityDate.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+    javafx.scene.Node calendarButton =
+            activityDate.lookup(".arrow-button");
+
+    if (calendarButton != null) {
+        calendarButton.setStyle(
+            "-fx-background-color: #D6F4D6;"
+        );
+    }
+});
 
     ComboBox<String> activityType = new ComboBox<>();
+    applyInputStyle(activityType);
     activityType.getItems().addAll(
         "Planting",
         "Irrigation",
@@ -3047,6 +3504,7 @@ private void showCropCalendar() {
     activityType.setPromptText("Select activity type");
 
     Button addButton = new Button("Add Activity");
+    addButton.setStyle("-fx-background-color: #D6F4D6;");
 
     addButton.setOnAction(e -> {
 
