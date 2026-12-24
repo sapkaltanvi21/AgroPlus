@@ -72,6 +72,9 @@ public class AuthController {
 
             JSONObject result = new JSONObject(response.body());
 
+            System.out.println("SIGN UP STATUS: " + response.statusCode());
+            System.out.println("SIGN UP RESPONSE: " + response.body());
+
             if (response.statusCode() == 200) {
 
                 idToken = result.getString("idToken");
@@ -89,7 +92,9 @@ public class AuthController {
 
         } catch (Exception e) {
 
-            errorMessage = "Unable to register. Please try again.";
+            e.printStackTrace();
+
+            errorMessage = "Unable to register: " + e.getMessage();
 
             return false;
         }
@@ -303,7 +308,9 @@ public class AuthController {
 
         } catch (Exception e) {
 
-            errorMessage = "Unable to save user profile.";
+            e.printStackTrace();
+
+            errorMessage = "Unable to save profile: " + e.getMessage();
 
             return false;
         }
@@ -447,88 +454,56 @@ public class AuthController {
 
     private void setFirebaseError(JSONObject result) {
 
-        JSONObject error = result.optJSONObject("error");
+    System.out.println("\n========== FIREBASE ERROR ==========");
+    System.out.println(result.toString(2));
+    System.out.println("====================================");
 
-        String firebaseError = "";
+    JSONObject error = result.optJSONObject("error");
 
-        if (error != null) {
+    String firebaseError = "";
 
-            firebaseError = error.optString(
-                    "message",
-                    ""
-            );
-        }
+    if (error != null) {
 
-        if (firebaseError.startsWith("WEAK_PASSWORD")) {
+        firebaseError = error.optString(
+                "message",
+                ""
+        );
 
-            errorMessage =
-                    "Password must contain at least 6 characters.";
-
-            return;
-        }
-
-        switch (firebaseError) {
-
-            case "API_KEY_INVALID":
-
-                errorMessage =
-                        "Invalid Firebase API configuration.";
-
-                break;
-
-            case "EMAIL_EXISTS":
-
-                errorMessage =
-                        "This email is already registered.";
-
-                break;
-
-            case "INVALID_EMAIL":
-
-                errorMessage =
-                        "Please enter a valid email address.";
-
-                break;
-
-            case "INVALID_LOGIN_CREDENTIALS":
-            case "INVALID_PASSWORD":
-            case "EMAIL_NOT_FOUND":
-
-                errorMessage =
-                        "Invalid email or password.";
-
-                break;
-
-            case "TOO_MANY_ATTEMPTS_TRY_LATER":
-
-                errorMessage =
-                        "Too many attempts. Please try again later.";
-
-                break;
-
-            case "PERMISSION_DENIED":
-            case "PERMISSION_DENIED: Missing or insufficient permissions.":
-
-                errorMessage =
-                        "Firestore permission denied. Check your security rules.";
-
-                break;
-
-            case "NOT_FOUND":
-
-                errorMessage =
-                        "Requested Firestore document was not found.";
-
-                break;
-
-            default:
-
-                errorMessage =
-                        "Something went wrong. Please try again.";
-
-                break;
-        }
+        System.out.println("Firebase Message: " + firebaseError);
     }
+
+    if (firebaseError.startsWith("WEAK_PASSWORD")) {
+
+        errorMessage = "Password must contain at least 6 characters.";
+        return;
+    }
+
+    switch (firebaseError) {
+
+        case "API_KEY_INVALID":
+            errorMessage = "Invalid Firebase API configuration.";
+            break;
+
+        case "EMAIL_EXISTS":
+            errorMessage = "This email is already registered.";
+            break;
+
+        case "INVALID_EMAIL":
+            errorMessage = "Please enter a valid email address.";
+            break;
+
+        case "PERMISSION_DENIED":
+        case "PERMISSION_DENIED: Missing or insufficient permissions.":
+            errorMessage = "Firestore permission denied. Check security rules.";
+            break;
+
+        default:
+            errorMessage = firebaseError.isEmpty()
+                    ? "Unknown Firebase error."
+                    : firebaseError;
+            break;
+    }
+}
 
     // ==========================================
     // CLEAR SESSION
