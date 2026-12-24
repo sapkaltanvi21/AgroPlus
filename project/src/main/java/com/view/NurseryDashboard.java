@@ -1209,7 +1209,7 @@ private VBox createMarketplaceCard(
     card.setStyle(
             "-fx-background-color: rgba(193,235,190,0.72);" +
             "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(255,255,255,0.75);" +
+            "-fx-border-color: #D5DAD5" +
             "-fx-border-radius: 18;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
@@ -1350,7 +1350,7 @@ private VBox createAuctionCard(String title, String value) {
     card.setStyle(
             "-fx-background-color: rgba(193,235,190,0.72);" +
             "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(255,255,255,0.75);" +
+            "-fx-border-color: #D5DAD5;" +
             "-fx-border-radius: 18;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
@@ -1598,7 +1598,7 @@ private VBox createAvailableAuctions() {
     box.setStyle(
         "-fx-background-color: rgba(193,235,190,0.72);" +
         "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-color: #D5DAD5;" +
         "-fx-border-radius: 18;" +
         "-fx-border-width: 1.2;" +
         "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
@@ -1746,7 +1746,7 @@ private VBox createBiddingSection() {
     box.setStyle(
         "-fx-background-color: rgba(193,235,190,0.72);" +
         "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-color:#D5DAD5;" +
         "-fx-border-radius: 18;" +
         "-fx-border-width: 1.2;" +
         "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
@@ -1842,7 +1842,7 @@ private VBox createAuctionResults() {
     box.setStyle(
         "-fx-background-color: rgba(193,235,190,0.72);" +
         "-fx-background-radius: 18;" +
-        "-fx-border-color: rgba(255,255,255,0.75);" +
+        "-fx-border-color: #D5DAD5;" +
         "-fx-border-radius: 18;" +
         "-fx-border-width: 1.2;" +
         "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 14, 0, 0, 4);"
