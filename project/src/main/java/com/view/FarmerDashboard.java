@@ -934,7 +934,7 @@ private VBox createNotification(
             heading("6.4 Acres"),
             subheading("Patil Agro Estate"),
             subheading("4 Crops · Active"),
-            actionButton("View Farm Details  →", () -> switchView("land"))
+            actionButton("View Farm Details  →", () -> switchView("farm"))
         );
 
         VBox myCrops = panel("🌱  My Crops");
@@ -1466,6 +1466,13 @@ private VBox createNotification(
         contentArea.getChildren().addAll(
             overview, requirements, growing, harvest, note
         );
+
+                Button buyNowButton = actionButton(
+            "Buy Now",
+            () -> showCheckout(crop)
+        );
+
+        contentArea.getChildren().add(buyNowButton);
     }
 
     // ================= IMAGE LOADING =================
@@ -1488,6 +1495,367 @@ private VBox createNotification(
             return null;
         }
     }
+
+    // ================= CHECKOUT FLOW =================
+
+// STEP 1 - ORDER SUMMARY
+
+private void showCheckout(CropInfo crop) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(1),
+        heading("Order Summary"),
+        subheading("Review your selected crop before continuing.")
+    );
+
+    Image image = loadCropImage(crop.image);
+
+    if (image != null) {
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(300);
+        imageView.setFitHeight(200);
+        imageView.setPreserveRatio(true);
+
+        contentArea.getChildren().add(imageView);
+    }
+
+    VBox summary = panel("🛒 Selected Crop");
+
+    summary.getChildren().addAll(
+        subheading("Crop Name: " + crop.name),
+        subheading("Price: " + crop.price),
+        subheading("Growing Duration: " + crop.duration)
+    );
+
+    contentArea.getChildren().add(summary);
+
+    Button cancelButton = actionButton(
+        "Cancel",
+        () -> showCropDetails(crop)
+    );
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutAddress(crop)
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(cancelButton, continueButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 2 - BUYER DETAILS
+
+private void showCheckoutAddress(CropInfo crop) {
+
+    showCheckoutAddress(crop, "", "", "", "");
+}
+
+private void showCheckoutAddress(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(2),
+        heading("Delivery Details"),
+        subheading("Confirm your buyer and delivery information.")
+    );
+
+    VBox details = panel("👤 Buyer Information");
+
+    TextField buyerName = new TextField(name);
+    buyerName.setPromptText("Buyer Name");
+    buyerName.setEditable(false);
+
+    TextField buyerMobile = new TextField(mobile);
+    buyerMobile.setPromptText("Mobile Number");
+    buyerMobile.setEditable(false);
+
+    TextField buyerAddress = new TextField(address);
+    buyerAddress.setPromptText("Delivery Address");
+    buyerAddress.setEditable(false);
+
+    TextField buyerCity = new TextField(city);
+    buyerCity.setPromptText("City");
+    buyerCity.setEditable(false);
+    // Use the same input styling as the other dashboard fields.
+    applyInputStyle(buyerName);
+    applyInputStyle(buyerMobile);
+    applyInputStyle(buyerAddress);
+    applyInputStyle(buyerCity);
+
+    Button editButton = new Button("✎ Change Details");
+
+        KrushiNextTheme.applyPrimaryButton(editButton);
+
+        editButton.setOnAction(e -> {
+
+            boolean editable = buyerName.isEditable();
+
+            buyerName.setEditable(!editable);
+            buyerMobile.setEditable(!editable);
+            buyerAddress.setEditable(!editable);
+            buyerCity.setEditable(!editable);
+
+            editButton.setText(
+                editable ? "✎ Change Details" : "✓ Save Details"
+            );
+        });
+
+    details.getChildren().addAll(
+        subheading("Full Name"),
+        buyerName,
+        subheading("Mobile Number"),
+        buyerMobile,
+        subheading("Delivery Address"),
+        buyerAddress,
+        subheading("City"),
+        buyerCity,
+        editButton
+    );
+
+    contentArea.getChildren().add(details);
+
+    Button cancelButton = actionButton(
+    "Cancel",
+    () -> showCropDetails(crop)
+);
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutPayment(
+            crop,
+            buyerName.getText(),
+            buyerMobile.getText(),
+            buyerAddress.getText(),
+            buyerCity.getText()
+        )
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+
+    buttonBox.getChildren().addAll(
+        cancelButton,
+        continueButton
+    );
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 3 - PAYMENT METHOD
+
+private void showCheckoutPayment(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(3),
+        heading("Payment Method"),
+        subheading("Select your preferred payment method.")
+    );
+
+    VBox paymentBox = panel("💳 Choose Payment Method");
+
+    ComboBox<String> paymentChoice = new ComboBox<>();
+
+    paymentChoice.getItems().addAll(
+        "UPI",
+        "Debit / Credit Card",
+        "Cash on Delivery"
+    );
+
+    paymentChoice.setValue("UPI");
+    paymentChoice.setMaxWidth(Double.MAX_VALUE);
+    applyInputStyle(paymentChoice);
+
+    paymentBox.getChildren().addAll(
+        subheading("Available Payment Options"),
+        paymentChoice
+    );
+
+    contentArea.getChildren().add(paymentBox);
+
+    Button backButton = actionButton(
+        "← Back",
+        () -> showCheckoutAddress(crop, name, mobile, address, city)
+    );
+
+    Button continueButton = actionButton(
+        "Continue →",
+        () -> showCheckoutConfirm(
+            crop,
+            name,
+            mobile,
+            address,
+            city,
+            paymentChoice.getValue()
+        )
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(backButton, continueButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// STEP 4 - CONFIRM ORDER
+
+private void showCheckoutConfirm(
+    CropInfo crop,
+    String name,
+    String mobile,
+    String address,
+    String city,
+    String payment
+) {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        createCheckoutTracker(4),
+        heading("Confirm Your Order"),
+        subheading("Review all details before placing your order.")
+    );
+
+    VBox order = panel("📦 Order Details");
+
+    order.getChildren().addAll(
+        subheading("Crop: " + crop.name),
+        subheading("Price: " + crop.price),
+        subheading("Buyer Name: " + name),
+        subheading("Mobile: " + mobile),
+        subheading("Address: " + address),
+        subheading("City: " + city),
+        subheading("Payment Method: " + payment)
+    );
+
+    contentArea.getChildren().add(order);
+
+    Button backButton = actionButton(
+        "← Back",
+        () -> showCheckoutPayment(
+            crop, name, mobile, address, city
+        )
+    );
+
+    Button confirmButton = actionButton(
+        "Confirm Order",
+        () -> {
+            showMessage(
+                "Order Confirmation",
+                "Your demo order has been placed successfully!"
+            );
+
+            showCropDetails(crop);
+        }
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(backButton, confirmButton);
+
+    contentArea.getChildren().add(buttonBox);
+}
+
+
+// TOP CHECKOUT PROGRESS TRACKER
+
+private HBox createCheckoutTracker(int currentStep) {
+
+    HBox tracker = new HBox(12);
+    tracker.setAlignment(Pos.CENTER);
+    tracker.setPadding(new Insets(15));
+
+    String[] steps = {
+        "Summary",
+        "Address",
+        "Payment",
+        "Confirm"
+    };
+
+    for (int i = 0; i < steps.length; i++) {
+
+        VBox stepBox = new VBox(5);
+        stepBox.setAlignment(Pos.CENTER);
+
+        Label number = new Label(
+            i + 1 <= currentStep ? "✓" : String.valueOf(i + 1)
+        );
+
+        number.setMinSize(30, 30);
+        number.setAlignment(Pos.CENTER);
+
+        number.setStyle(
+            "-fx-background-color: " +
+            (i + 1 <= currentStep ? "#245C40" : "#DCE9D8") + ";" +
+            "-fx-text-fill: " +
+            (i + 1 <= currentStep ? "white" : "#555555") + ";" +
+            "-fx-background-radius: 50%;" +
+            "-fx-font-weight: bold;"
+        );
+
+        Label stepName = new Label(steps[i]);
+
+        stepName.setStyle(
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-text-fill: " +
+            (i + 1 <= currentStep ? "#245C40" : "#777777") + ";"
+        );
+
+        stepBox.getChildren().addAll(number, stepName);
+        tracker.getChildren().add(stepBox);
+
+        if (i < steps.length - 1) {
+
+            Region line = new Region();
+
+                line.setPrefSize(30, 2);
+                line.setMinSize(30, 2);
+                line.setMaxSize(30, 2);
+
+                line.setStyle(
+                    "-fx-background-color: " +
+                    (i + 1 < currentStep ? "#367B50" : "#DCE9D8") + ";"
+                );
+
+                tracker.getChildren().add(line);
+        }
+    }
+
+    return tracker;
+}
+
+
+// EDIT BUTTON LABEL
+
+private void editButtonText(Button button, boolean wasEditable) {
+
+    button.setText(
+        wasEditable ? "✎ Change Details" : "✓ Save Details"
+    );
+}
 
     // ================= WEATHER PAGE =================
 
