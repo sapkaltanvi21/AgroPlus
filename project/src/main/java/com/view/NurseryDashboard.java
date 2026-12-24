@@ -35,6 +35,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -90,20 +91,18 @@ public class NurseryDashboard {
 
         root = new BorderPane();
         KrushiNextTheme.applyDashboardBackground(root);
+        root.setMinSize(0, 0);
 
         // Fixed sidebar and a right-side area containing the header
         // and the scrollable page content.
 // Scrollable Sidebar
 // FIXED NON-SCROLLABLE SIDEBAR
-VBox sidebar = createSidebar();
-
-sidebar.setPrefWidth(255);
-sidebar.setMinWidth(255);
-sidebar.setMaxWidth(255);
-
-sidebar.setMaxHeight(Double.MAX_VALUE);
-
-root.setLeft(sidebar);
+        VBox sidebar = createSidebar();
+        sidebar.setPrefWidth(255);
+        sidebar.setMinWidth(255);
+        sidebar.setMaxWidth(255);
+        sidebar.setMaxHeight(Double.MAX_VALUE);
+        root.setLeft(sidebar);
         // Main content
         content = new VBox(12);
         content.setStyle("-fx-background-color: transparent;");
@@ -111,8 +110,10 @@ root.setLeft(sidebar);
         content.setPadding(new Insets(18));
         content.setFillWidth(true);
         content.setMaxWidth(Double.MAX_VALUE);
+        // Let the single outer ScrollPane calculate the full page height.
         content.setMinHeight(Region.USE_PREF_SIZE);
         content.setMinWidth(0);
+        content.setMaxHeight(Double.MAX_VALUE);
 
         // Apply the common KrushiNext theme to every feature page added
         // inside the dashboard content area, including pages opened by
@@ -140,37 +141,31 @@ root.setLeft(sidebar);
 
        inventoryManagement =new InventoryManagement(content, this::showDashboard);
         // IMPORTANT: Only ONE ScrollPane
-        scrollPane = new ScrollPane();
-
-        scrollPane.setContent(content);
-
+        // ONE outer ScrollPane is used for every internal dashboard page.
+        // Feature pages are placed directly inside content (never wrapped in
+        // another ScrollPane), so mouse-wheel scrolling remains predictable.
+        scrollPane = new ScrollPane(content);
         scrollPane.setMinHeight(0);
         scrollPane.setMinWidth(0);
         scrollPane.setFitToWidth(true);
         scrollPane.setFitToHeight(false);
         scrollPane.setPannable(true);
-        scrollPane.setFitToWidth(true);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-
-        scrollPane.setStyle(
-            "-fx-background: transparent;" +
-            "-fx-background-color: transparent;" +
-            "-fx-border-color: transparent;"
-        );
+        KrushiNextTheme.applyScrollPane(scrollPane);
         scrollPane.setBackground(Background.EMPTY);
 
         // Header and page content share the area to the right of the sidebar.
         mainArea = new VBox();
+        mainArea.setMinSize(0, 0);
         HBox header = createHeader();
         mainArea.getChildren().addAll(header, scrollPane);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
         root.setCenter(mainArea);
 
-        // IMPORTANT: Store the original dashboard ScrollPane.
+        // Keep a stable reference to the one shared scroll container.
         dashboardContent = scrollPane;
-
-content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        content.setMaxWidth(Double.MAX_VALUE);
 
         // Fixed footer
         //root.setBottom(createFooter());
@@ -184,11 +179,17 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         return new Scene(root, 1350, 800);
     }
 
+    private Label createGreenLabel(String text) {
+    Label label = new Label(text);
+    label.setTextFill(Color.web("#246B45"));
+    return label;
+    }
+
     public void show(Stage stage) {
     this.primaryStage = stage;
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
-    stage.setTitle("AgroPlus - Nursery Dashboard");
+    stage.setTitle("KrushiNext - Nursery Dashboard");
     stage.setMaximized(true);
     stage.show();
 }
@@ -232,10 +233,10 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
         sidebar.setPrefWidth(255);
         sidebar.setMinWidth(255);
-
-       sidebar.setPadding(
-            new Insets(12, 12, 10, 12)
-        );
+        sidebar.setMaxWidth(255);
+        sidebar.setFillWidth(true);
+        sidebar.setSpacing(2);
+        sidebar.setPadding(new Insets(18, 14, 16, 14));
 
         // Shared Farmer Dashboard sidebar theme (image with gradient fallback).
         KrushiNextTheme.applySidebar(sidebar);
@@ -245,16 +246,14 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         logo.setFont(Font.font("Arial", 23));
         logo.setTextFill(Color.WHITE);
 
-        Label subtitle = new Label("\nNursery & Buyer");
+        Label subtitle = new Label("Nursery & Buyer");
 
         subtitle.setFont(Font.font("Arial", 13));
         subtitle.setTextFill(Color.web(lightGreen));
 
-        VBox logoBox = new VBox(5, logo, subtitle);
-
-        logoBox.setPadding(
-            new Insets(5, 10, 25, 10)
-        );
+        VBox logoBox = new VBox(7, logo, subtitle);
+        logoBox.setPadding(new Insets(8, 10, 24, 10));
+        logoBox.setStyle("-fx-border-color: transparent transparent rgba(255,255,255,0.45) transparent; -fx-border-width: 0 0 1 0;");
 
         sidebar.getChildren().add(logoBox);
         addNavButton(sidebar, " ▦  Dashboard",
@@ -293,28 +292,32 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         addNavButton(sidebar, "⚙ Settings",
                     this::showSettings);
 
-        Button logout = new Button("↪️ Logout");
+        Region sidebarSpacer = new Region();
+        VBox.setVgrow(sidebarSpacer, Priority.ALWAYS);
+        sidebar.getChildren().add(sidebarSpacer);
 
-        logout.setMaxWidth(Double.MAX_VALUE);
+       // ================= LOGOUT BUTTON =================
+
+        Button logout = new Button("↪  Logout");
+
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.setAlignment(Pos.CENTER_LEFT);
-        logout.setPadding(new Insets(2, 10, 8, 14));
+        logout.setPadding(new Insets(8, 10, 8, 14));
 
         KrushiNextTheme.applyNavButton(logout);
+
         logout.setOnMouseEntered(e ->
             KrushiNextTheme.applyActiveNavButton(logout)
         );
+
         logout.setOnMouseExited(e ->
             KrushiNextTheme.applyNavButton(logout)
         );
 
         logout.setOnAction(e -> showLogoutConfirmation());
 
-        sidebar.getChildren().addAll(
-            logout
-        );
-
-        return sidebar;
+        sidebar.getChildren().add(logout);
+                return sidebar;
     }
     
 
@@ -478,28 +481,14 @@ buttonBar.getChildren().addAll(
     }
 
 
-    // SCROLL PANE
-
-    ScrollPane scrollPane = new ScrollPane(grid);
-
-    scrollPane.setFitToWidth(true);
-    scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    scrollPane.setPannable(true);
-
-    scrollPane.setStyle(
-        "-fx-background: #F4F8E9;" +
-        "-fx-background-color: transparent;"
-    );
-
-    VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
+    // The dashboard's outer ScrollPane handles vertical scrolling.
+    // Add the catalogue grid directly to avoid nested-scroll conflicts.
     content.getChildren().addAll(
-    heading,
-    subtitle,
-    buttonBar,
-    scrollPane
-);
+        heading,
+        subtitle,
+        buttonBar,
+        grid
+    );
     }
 
     // =============================================
@@ -1122,27 +1111,10 @@ private void showBuyerMarketplace() {
             activityBox
     );
 
-    // SCROLL PANE
-
-    ScrollPane scrollPane = new ScrollPane(main);
-
-    scrollPane.setFitToWidth(true);
-    scrollPane.setPannable(true);
-
-    scrollPane.setVbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-    );
-
-    scrollPane.setHbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-    );
-
-    scrollPane.setStyle(
-            "-fx-background: #F7FBF2;" +
-            "-fx-background-color: #F7FBF2;"
-    );
-
-    content.getChildren().setAll(scrollPane);
+    // Use the shared dashboard ScrollPane instead of nesting another one.
+    main.setFillWidth(true);
+    main.setMinHeight(Region.USE_PREF_SIZE);
+    content.getChildren().setAll(main);
 }
 
 
@@ -1293,29 +1265,11 @@ backButton.setOnAction(e -> {
             resultsSection
     );
 
-    ScrollPane scrollPane = new ScrollPane();
-
-scrollPane.setContent(page);
-
-scrollPane.setFitToWidth(true);
-scrollPane.setFitToHeight(false);
-
-scrollPane.setPannable(true);
-
-scrollPane.setVbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-);
-
-scrollPane.setHbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-);
-
-scrollPane.setPrefViewportHeight(600);
-
-VBox.setVgrow(scrollPane, Priority.ALWAYS);
-
-content.getChildren().clear();
-content.getChildren().add(scrollPane);}
+    // The outer dashboard ScrollPane provides scrolling for this page.
+    page.setFillWidth(true);
+    page.setMinHeight(Region.USE_PREF_SIZE);
+    content.getChildren().setAll(page);
+}
 
 private VBox createAuctionCard(String title, String value) {
 
@@ -2423,6 +2377,7 @@ private void showTransportManagement() {
 
     statistics.setHgap(15);
     statistics.setVgap(15);
+    statistics.setStyle("-fx-text-fill: #246B45;");
 
     for (int i = 0; i < 4; i++) {
 
@@ -2481,7 +2436,7 @@ private void showTransportManagement() {
     );
 
     vehicleInfo.setStyle(
-        "-fx-font-size: 14px;"
+        "-fx-font-size: 14px;" + "-fx-text-fill: #246B45;"
     );
 
     TableView<String[]> vehicleTable =
@@ -3009,18 +2964,17 @@ private void showTransportManagement() {
         }
     });
 
-    expenseCard.getChildren().addAll(
+   expenseCard.getChildren().addAll(
         expenseHeading,
-        new Label("Fuel Expenses"),
+        createGreenLabel("Fuel Expenses"),
         fuel,
-        new Label("Driver Charges"),
+        createGreenLabel("Driver Charges"),
         driverCharges,
-        new Label("Other Expenses"),
+        createGreenLabel("Other Expenses"),
         otherExpenses,
         calculate,
         totalCost
-    );
-
+);
     content.getChildren().add(expenseCard);
 
 }
@@ -3267,6 +3221,9 @@ private void showRatingAndReportPage() {
         positiveTitle,
         positiveValue
     );
+    averageTitle.setTextFill(Color.web("#246B45"));
+    reviewsTitle.setTextFill(Color.web("#246B45"));
+    positiveTitle.setTextFill(Color.web("#246B45"));
 
 
     ratingGrid.add(averageCard, 0, 0);
@@ -3540,11 +3497,11 @@ content.getChildren().add(backBox);
 
     profileCard.getChildren().addAll(
         profileHeading,
-        new Label("Admin Name"),
+        settingsLabel("Admin Name"),
         adminName,
-        new Label("Email Address"),
+        settingsLabel("Email Address"),
         email,
-        new Label("Mobile Number"),
+        settingsLabel("Mobile Number"),
         mobile
     );
 
@@ -3569,11 +3526,11 @@ content.getChildren().add(backBox);
 
     nurseryCard.getChildren().addAll(
         nurseryHeading,
-        new Label("Nursery Name"),
+        settingsLabel("Nursery Name"),
         nurseryName,
-        new Label("Nursery Address"),
+        settingsLabel("Nursery Address"),
         address,
-        new Label("Contact Number"),
+        settingsLabel("Contact Number"),
         contact
     );
 
@@ -3627,13 +3584,12 @@ content.getChildren().add(backBox);
 
     securityCard.getChildren().addAll(
         securityHeading,
-        new Label("Current Password"),
+        settingsLabel("Current Password"),
         currentPassword,
-        new Label("New Password"),
+        settingsLabel("New Password"),
         newPassword,
-        new Label("Confirm Password"),
-        confirmPassword,
-        changePassword
+        settingsLabel("Confirm Password"),
+        confirmPassword
     );
 
     // ================= NOTIFICATION SETTINGS =================
@@ -3665,6 +3621,13 @@ content.getChildren().add(backBox);
     orderNotification.setSelected(true);
     stockNotification.setSelected(true);
     paymentNotification.setSelected(true);
+    // Dark Green Notification Text
+
+        customerNotification.setTextFill(Color.web("#06452F"));
+        orderNotification.setTextFill(Color.web("#06452F"));
+        stockNotification.setTextFill(Color.web("#06452F"));
+        paymentNotification.setTextFill(Color.web("#06452F"));
+        plantNotification.setTextFill(Color.web("#06452F"));
 
     notificationCard.getChildren().addAll(
         notificationHeading,
@@ -3717,14 +3680,14 @@ content.getChildren().add(backBox);
     fontSize.setValue("Medium");
     fontSize.setMaxWidth(Double.MAX_VALUE);
 
-    appearanceCard.getChildren().addAll(
-        appearanceHeading,
-        new Label("Dashboard Theme"),
-        theme,
-        new Label("Language"),
-        language,
-        new Label("Font Size"),
-        fontSize
+        appearanceCard.getChildren().addAll(
+            appearanceHeading,
+            settingsLabel("Dashboard Theme"),
+            theme,
+            settingsLabel("Language"),
+            language,
+            settingsLabel("Font Size"),
+            fontSize
     );
 
     // ================= ABOUT AGROPLUS =================
@@ -3737,12 +3700,12 @@ content.getChildren().add(backBox);
     Label aboutHeading =
         sectionHeading("ℹ About AgroPlus");
 
-    aboutCard.getChildren().addAll(
-        aboutHeading,
-        new Label("Application Name: AgroPlus"),
-        new Label("Version: 1.0"),
-        new Label("Nursery Management System"),
-        new Label("Greenery Today... Prosperity Tomorrow!")
+        aboutCard.getChildren().addAll(
+            aboutHeading,
+            settingsLabel("Application Name: AgroPlus"),
+            settingsLabel("Version: 1.0"),
+            settingsLabel("Nursery Management System"),
+            settingsLabel("Greenery Today... Prosperity Tomorrow!")
     );
 
     // ================= SAVE BUTTON =================
@@ -3782,30 +3745,30 @@ private void addNavButton(
         Runnable action
 ) {
 
-    Button button = new Button("   " + name);
-
+    Button button = new Button(name);
     button.setMaxWidth(Double.MAX_VALUE);
+    button.setMinHeight(42);
     button.setAlignment(Pos.CENTER_LEFT);
-    button.setPadding(new Insets(5, 10, 5, 10));
-
+    button.setPadding(new Insets(10, 13, 10, 13));
+    button.setFocusTraversable(false);
     KrushiNextTheme.applyNavButton(button);
 
     button.setOnMouseEntered(e ->
         KrushiNextTheme.applyActiveNavButton(button)
     );
-
     button.setOnMouseExited(e ->
         KrushiNextTheme.applyNavButton(button)
     );
 
+    // Keep the center layout stable. Reattach it only if an external page
+    // temporarily replaced the dashboard center.
     button.setOnAction(e -> {
-
-        // Keep the header and restore the original dashboard content area.
-        if (mainArea != null && !mainArea.getChildren().contains(dashboardContent)) {
-            mainArea.getChildren().setAll(createHeader(), (Node) dashboardContent);
+        if (mainArea != null && root.getCenter() != mainArea) {
+            root.setCenter(mainArea);
         }
-
-        // Execute the selected page
+        if (mainArea != null && !mainArea.getChildren().contains(scrollPane)) {
+            mainArea.getChildren().setAll(createHeader(), scrollPane);
+        }
         action.run();
     });
 
@@ -3848,9 +3811,8 @@ private void addNavButton(
         // Shared Farmer Dashboard header gradient.
         KrushiNextTheme.applyHeader(header);
 
-        Label heading = new Label("Nursery Dashboard");
-
-        heading.setFont(Font.font("Arial", 20));
+        Label heading = new Label("🌿  Welcome to KrushiNext Nursery");
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
         heading.setTextFill(Color.WHITE);
 
         dateLabel = new Label();
@@ -3956,14 +3918,14 @@ private void addNavButton(
 
         Label heading = new Label(title);
 
-        heading.setFont(Font.font("Arial", 28));
-        heading.setTextFill(Color.web(darkGreen));
+        heading.setFont(Font.font("Arial", 25));
+        KrushiNextTheme.applyHeading(heading);
         heading.setWrapText(true);
 
         Label sub = new Label(description);
 
-        sub.setFont(Font.font("Arial", 15));
-        sub.setTextFill(Color.web(muted));
+        sub.setFont(Font.font("Arial", 13));
+        KrushiNextTheme.applyMutedText(sub);
         sub.setWrapText(true);
 
         content.getChildren().addAll(heading, sub);
@@ -4093,18 +4055,18 @@ card.setPadding(new Insets(12));
         card.setPrefHeight(90);
         card.setMaxWidth(Double.MAX_VALUE);
 
-        card.setStyle(cardStyle());
+        KrushiNextTheme.applyGlassCard(card);
         applyCardHover(card);
 
         Label name = new Label(title);
 
         name.setFont(Font.font("Arial", 13));
-        name.setTextFill(Color.web(muted));
+        KrushiNextTheme.applyMutedText(name);
 
         Label number = new Label(value);
 
         number.setFont(Font.font("Arial", 25));
-        number.setTextFill(Color.web(natureGreen));
+        number.setTextFill(Color.web(KrushiNextTheme.PRIMARY_GREEN));
 
         number.setStyle("-fx-font-weight: bold;");
 
@@ -5517,24 +5479,39 @@ private void showLogoutConfirmation() {
     cancel.setOnAction(e -> popup.close());
 
     // Logout action: return to the main HomePage using the same Stage.
-    logout.setOnAction(e -> {
-        popup.close();
-        try {
-            Stage currentStage = primaryStage;
-            if (currentStage == null && root != null && root.getScene() != null
-                    && root.getScene().getWindow() instanceof Stage) {
-                currentStage = (Stage) root.getScene().getWindow();
+
+
+        logout.setOnAction(e -> {
+            popup.close();
+
+            try {
+                Stage currentStage = primaryStage;
+
+                if (currentStage == null && root != null
+                        && root.getScene() != null
+                        && root.getScene().getWindow() instanceof Stage) {
+
+                    currentStage = (Stage) root.getScene().getWindow();
+                }
+
+                if (currentStage != null) {
+                    new NurseryLoginPage().show(currentStage);
+                } else {
+                    showMessage(
+                        "Navigation Error",
+                        "Dashboard window was not found."
+                    );
+                }
+
+            } catch (Exception ex) {
+                ex.printStackTrace();
+
+                showMessage(
+                    "Navigation Error",
+                    "Unable to open the Login Page."
+                );
             }
-            if (currentStage != null) {
-                new HomePage().show(currentStage);
-            } else {
-                showMessage("Navigation Error", "Dashboard window was not found.");
-            }
-        } catch (Exception ex) {
-            ex.printStackTrace();
-            showMessage("Navigation Error", "Unable to open the Home Page.");
-        }
-    });
+        });
 
     popup.showAndWait();
 }
@@ -5542,6 +5519,21 @@ private void showLogoutConfirmation() {
 
 
     // ================= COMMON COMPONENTS =================
+
+    // ================= SETTINGS FIELD LABEL =================
+
+        private Label settingsLabel(String text) {
+
+            Label label = new Label(text);
+
+            label.setStyle(
+                "-fx-text-fill: #06452F;" +
+                "-fx-font-size: 14px;" +
+                "-fx-font-weight: bold;"
+            );
+
+            return label;
+        }
 
     private Label sectionHeading(String text) {
 
@@ -5583,23 +5575,12 @@ private void showLogoutConfirmation() {
     }
 
     private void applyCardHover(Region card) {
-
-        card.setOnMouseEntered(e -> {
-            card.setStyle(
-                "-fx-background-color: " + KrushiNextTheme.MINT_GREEN + ";" +
-                "-fx-background-radius: 18;" +
-                "-fx-border-color: rgba(255,255,255,0.95);" +
-                "-fx-border-radius: 18;" +
-                "-fx-border-width: 1.2;" +
-                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.30), 20, 0, 0, 7);"
-            );
-            card.setTranslateY(-3);
-        });
-
-        card.setOnMouseExited(e -> {
-            card.setStyle(cardStyle());
-            card.setTranslateY(0);
-        });
+        card.setOnMouseEntered(e ->
+            KrushiNextTheme.applyCardHover(card, true)
+        );
+        card.setOnMouseExited(e ->
+            KrushiNextTheme.applyCardHover(card, false)
+        );
     }
 
     /**
