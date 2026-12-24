@@ -1,28 +1,31 @@
 
-
 package com.view;
 
+import javafx.application.Platform;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
-import javafx.scene.layout.VBox;
 
 public class MyFarmPage {
 
-    private final String DARK_GREEN = "#245C40";
-    private final String GREEN = "#367B50";
-    private final String LIGHT_GREEN = "#F3F5EF";
-    private final String SOFT_GREEN = "#DCE9D8";
+    private final String DARK_GREEN = KrushiNextTheme.TEXT_DARK;
+    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
+    private final String LIGHT_GREEN = KrushiNextTheme.LIGHT_GREEN;
+    private final String CARD_COLOR = KrushiNextTheme.CARD_GREEN;
+    private final String BORDER_COLOR = KrushiNextTheme.MINT_GREEN;
+
+    private final String FIELD_COLOR = "#D6F4D6";
 
     public Parent getView() {
 
         VBox main = new VBox(18);
         main.setPadding(new Insets(25));
+
         main.setStyle(
-            "-fx-background-color: linear-gradient(to bottom right, #F3F5EF, #DCE9D8);"
+            "-fx-background-color: transparent;"
         );
 
         Label title = new Label("🌱 My Farm");
@@ -32,16 +35,21 @@ public class MyFarmPage {
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
 
-        Label subtitle = new Label(
+        Label subtitle = descriptionLabel(
             "Manage your farm details, crops, soil and activities."
         );
-        subtitle.setStyle("-fx-font-size: 14px; -fx-text-fill: #607D68;");
 
         TabPane tabs = new TabPane();
-        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+
+        tabs.setTabClosingPolicy(
+            TabPane.TabClosingPolicy.UNAVAILABLE
+        );
+
         tabs.setStyle(
             "-fx-background-color: transparent;" +
-            "-fx-control-inner-background: rgba(255,255,255,0.30);"
+            "-fx-control-inner-background: transparent;" +
+            "-fx-tab-min-height: 34px;" +
+            "-fx-tab-max-height: 34px;"
         );
 
         Tab profileTab = new Tab("Farm Profile");
@@ -71,6 +79,15 @@ public class MyFarmPage {
             activitiesTab
         );
 
+        // Apply tab styling after JavaFX creates the TabPane skin.
+        tabs.sceneProperty().addListener((obs, oldScene, newScene) -> {
+
+            if (newScene != null) {
+
+                Platform.runLater(() -> styleTabPane(tabs));
+            }
+        });
+
         VBox.setVgrow(tabs, Priority.ALWAYS);
 
         main.getChildren().addAll(title, subtitle, tabs);
@@ -78,97 +95,260 @@ public class MyFarmPage {
         return main;
     }
 
-    // Common heading
+
+    // TAB PANE STYLING
+
+    private void styleTabPane(TabPane tabs) {
+
+        Node headerBackground =
+            tabs.lookup(".tab-header-background");
+
+        if (headerBackground != null) {
+
+            headerBackground.setStyle(
+                "-fx-background-color: transparent;"
+            );
+        }
+
+        Node headerArea = tabs.lookup(".tab-header-area");
+
+        if (headerArea != null) {
+
+            headerArea.setStyle(
+                "-fx-background-color: transparent;"
+            );
+        }
+
+        for (Node tabNode : tabs.lookupAll(".tab")) {
+
+            tabNode.setStyle(
+                "-fx-background-color: " + FIELD_COLOR + ";" +
+                "-fx-background-radius: 8 8 0 0;" +
+                "-fx-border-color: " + BORDER_COLOR + ";" +
+                "-fx-border-radius: 8 8 0 0;" +
+                "-fx-border-width: 1 1 0 1;"
+            );
+
+            Node tabLabel = tabNode.lookup(".tab-label");
+
+            if (tabLabel instanceof Label) {
+
+                ((Label) tabLabel).setTextFill(
+                    Color.web(DARK_GREEN)
+                );
+            }
+        }
+    }
+
+
+    // COMMON HEADING
+
     private Label heading(String text) {
+
         Label label = new Label(text);
+
         label.setStyle(
             "-fx-font-size: 20px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
+
         return label;
     }
 
-    // Common text field
+
+    // COMMON DESCRIPTION LABEL
+
+    private Label descriptionLabel(String text) {
+
+        Label label = new Label(text);
+
+        label.setWrapText(true);
+
+        label.setStyle(
+            "-fx-font-size: 13px;" +
+            "-fx-text-fill: " + DARK_GREEN + ";"
+        );
+
+        return label;
+    }
+
+
+    // COMMON TEXT FIELD
+
     private TextField field(String prompt) {
+
         TextField tf = new TextField();
+
         tf.setPromptText(prompt);
         tf.setPrefHeight(38);
+
         tf.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.78);" +
+            "-fx-control-inner-background: " + FIELD_COLOR + ";" +
+            "-fx-background-color: " + FIELD_COLOR + ";" +
+            "-fx-text-fill: " + DARK_GREEN + ";" +
+            "-fx-prompt-text-fill: " + DARK_GREEN + ";" +
             "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
             "-fx-border-radius: 9;" +
             "-fx-padding: 8 11 8 11;"
         );
+
         return tf;
     }
 
-    // Common dropdown
+
+    // COMMON DROPDOWN
+
     private ComboBox<String> combo(String... options) {
+
         ComboBox<String> cb = new ComboBox<>();
+
         cb.getItems().addAll(options);
+
         cb.setPromptText("Select option");
         cb.setPrefWidth(280);
         cb.setPrefHeight(38);
+
         cb.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.78);" +
+            "-fx-background-color: " + FIELD_COLOR + ";" +
+            "-fx-control-inner-background: " + FIELD_COLOR + ";" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 9;" +
             "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
-            "-fx-border-radius: 9;"
+            "-fx-text-fill: " + DARK_GREEN + ";"
         );
+
+        cb.setButtonCell(new ListCell<String>() {
+
+            @Override
+            protected void updateItem(String item, boolean empty) {
+
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setText(cb.getPromptText());
+                } else {
+                    setText(item);
+                }
+
+                setTextFill(Color.web(DARK_GREEN));
+
+                setStyle(
+                    "-fx-background-color: " + FIELD_COLOR + ";" +
+                    "-fx-text-fill: " + DARK_GREEN + ";"
+                );
+            }
+        });
+
+        cb.setCellFactory(listView ->
+            new ListCell<String>() {
+
+                @Override
+                protected void updateItem(String item, boolean empty) {
+
+                    super.updateItem(item, empty);
+
+                    if (empty || item == null) {
+                        setText(null);
+                    } else {
+                        setText(item);
+                    }
+
+                    setTextFill(Color.web(DARK_GREEN));
+
+                    setStyle(
+                        "-fx-background-color: " + FIELD_COLOR + ";" +
+                        "-fx-text-fill: " + DARK_GREEN + ";"
+                    );
+                }
+            }
+        );
+
         return cb;
     }
 
-    // Common form layout
+
+    // COMMON FORM LAYOUT
+
     private GridPane formGrid() {
+
         GridPane grid = new GridPane();
+
         grid.setHgap(20);
         grid.setVgap(15);
         grid.setPadding(new Insets(15));
-        grid.setStyle("-fx-background-color: transparent;");
+
+        grid.setStyle(
+            "-fx-background-color: transparent;"
+        );
+
         return grid;
     }
 
-    // Common field label
+
+    // COMMON FIELD LABEL
+
     private Label fieldLabel(String text) {
+
         Label label = new Label(text);
+
         label.setStyle(
             "-fx-font-size: 14px;" +
             "-fx-font-weight: bold;" +
-            "-fx-text-fill: #355E3B;"
+            "-fx-text-fill: " + DARK_GREEN + ";"
         );
+
         return label;
     }
 
-    // Common save button
+
+    // COMMON SAVE BUTTON
+
     private Button saveButton(String text) {
+
         Button button = new Button(text);
+
         button.setStyle(
             "-fx-background-color: " + GREEN + ";" +
             "-fx-text-fill: white;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 25 10 25;" +
-            "-fx-background-radius: 7;"
+            "-fx-background-radius: 7;" +
+            "-fx-cursor: hand;"
         );
+
         button.setOnAction(e -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+            Alert alert = new Alert(
+                Alert.AlertType.INFORMATION
+            );
+
             alert.setTitle("KrushiNext");
             alert.setHeaderText(null);
-            alert.setContentText("Details saved in this demo!");
+            alert.setContentText(
+                "Details saved in this demo!"
+            );
+
             alert.showAndWait();
         });
+
         return button;
     }
 
+
     // 1. FARM PROFILE
+
     private ScrollPane createProfileTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("Farm Profile"));
+        box.getChildren().add(
+            heading("Farm Profile")
+        );
 
         GridPane grid = formGrid();
 
@@ -190,7 +370,7 @@ public class MyFarmPage {
         grid.add(area, 1, 3);
 
         box.getChildren().addAll(
-            new Label("Enter your basic farm details."),
+            descriptionLabel("Enter your basic farm details."),
             grid,
             saveButton("Save Farm Details")
         );
@@ -198,14 +378,19 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
+
     // 2. SOIL INFORMATION
+
     private ScrollPane createSoilTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("Soil Information"));
+        box.getChildren().add(
+            heading("Soil Information")
+        );
 
         GridPane grid = formGrid();
 
@@ -218,7 +403,7 @@ public class MyFarmPage {
             "Clay Soil"
         );
 
-       // TextField ph = field("Enter soil pH from soil test");
+        // TextField ph = field("Enter soil pH from soil test");
         TextField nitrogen = field("Enter nitrogen value");
         TextField phosphorus = field("Enter phosphorus value");
         TextField potassium = field("Enter potassium value");
@@ -226,8 +411,8 @@ public class MyFarmPage {
         grid.add(fieldLabel("Soil Type"), 0, 0);
         grid.add(soilType, 1, 0);
 
-       // grid.add(fieldLabel("Soil pH"), 0, 1);
-       // grid.add( 1, 1);
+        // grid.add(fieldLabel("Soil pH"), 0, 1);
+        // grid.add( 1, 1);
 
         grid.add(fieldLabel("Nitrogen"), 0, 2);
         grid.add(nitrogen, 1, 2);
@@ -238,13 +423,14 @@ public class MyFarmPage {
         grid.add(fieldLabel("Potassium"), 0, 4);
         grid.add(potassium, 1, 4);
 
-        Label note = new Label(
+        Label note = descriptionLabel(
             "Note: Enter soil test values from a laboratory report."
         );
-        note.setStyle("-fx-text-fill: #607D68;");
 
         box.getChildren().addAll(
-            new Label("Add details from your soil testing report."),
+            descriptionLabel(
+                "Add details from your soil testing report."
+            ),
             grid,
             note,
             saveButton("Save Soil Details")
@@ -253,14 +439,19 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
+
     // 3. WATER AND IRRIGATION
+
     private ScrollPane createWaterTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("Water & Irrigation"));
+        box.getChildren().add(
+            heading("Water & Irrigation")
+        );
 
         GridPane grid = formGrid();
 
@@ -281,8 +472,13 @@ public class MyFarmPage {
             "Other"
         );
 
-        TextField availability = field("Example: Available throughout the year");
-        TextField storage = field("Enter water storage capacity");
+        TextField availability = field(
+            "Example: Available throughout the year"
+        );
+
+        TextField storage = field(
+            "Enter water storage capacity"
+        );
 
         grid.add(fieldLabel("Water Source"), 0, 0);
         grid.add(waterSource, 1, 0);
@@ -297,7 +493,9 @@ public class MyFarmPage {
         grid.add(storage, 1, 3);
 
         box.getChildren().addAll(
-            new Label("Manage your farm's water resources."),
+            descriptionLabel(
+                "Manage your farm's water resources."
+            ),
             grid,
             saveButton("Save Water Details")
         );
@@ -305,17 +503,23 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
+
     // 4. MY CROPS
+
     private ScrollPane createCropsTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("My Crops"));
+        box.getChildren().add(
+            heading("My Crops")
+        );
 
         TextField cropName = field("Enter crop name");
         TextField cropArea = field("Area in acres");
+
         ComboBox<String> stage = combo(
             "Planning",
             "Sowing",
@@ -326,19 +530,28 @@ public class MyFarmPage {
         );
 
         TextArea cropList = new TextArea();
-        cropList.setPromptText("Your added crops will appear here...");
+
+        cropList.setPromptText(
+            "Your added crops will appear here..."
+        );
+
         cropList.setEditable(false);
         cropList.setPrefRowCount(8);
+
         styleTextArea(cropList);
 
         Button add = saveButton("Add Crop");
 
         add.setOnAction(e -> {
+
             if (cropName.getText().trim().isEmpty()
                     || cropArea.getText().trim().isEmpty()
                     || stage.getValue() == null) {
 
-                showWarning("Please enter crop name, area and growth stage.");
+                showWarning(
+                    "Please enter crop name, area and growth stage."
+                );
+
                 return;
             }
 
@@ -365,17 +578,27 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
+
     // 5. FARM EQUIPMENT
+
     private ScrollPane createEquipmentTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("Farm Equipment"));
+        box.getChildren().add(
+            heading("Farm Equipment")
+        );
 
-        TextField equipmentName = field("Enter equipment name");
-        TextField quantity = field("Enter quantity");
+        TextField equipmentName = field(
+            "Enter equipment name"
+        );
+
+        TextField quantity = field(
+            "Enter quantity"
+        );
 
         ComboBox<String> condition = combo(
             "Good",
@@ -384,9 +607,14 @@ public class MyFarmPage {
         );
 
         TextArea equipmentList = new TextArea();
-        equipmentList.setPromptText("Your equipment will appear here...");
+
+        equipmentList.setPromptText(
+            "Your equipment will appear here..."
+        );
+
         equipmentList.setEditable(false);
         equipmentList.setPrefRowCount(8);
+
         styleTextArea(equipmentList);
 
         Button add = saveButton("Add Equipment");
@@ -397,7 +625,10 @@ public class MyFarmPage {
                     || quantity.getText().trim().isEmpty()
                     || condition.getValue() == null) {
 
-                showWarning("Please fill all equipment details.");
+                showWarning(
+                    "Please fill all equipment details."
+                );
+
                 return;
             }
 
@@ -424,17 +655,22 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
+
     // 6. FARM ACTIVITIES
+
     private ScrollPane createActivitiesTab() {
 
         VBox box = new VBox(18);
+
         box.setPadding(new Insets(25));
         applyGlassCard(box);
 
-        box.getChildren().add(heading("Farm Activities"));
+        box.getChildren().add(
+            heading("Farm Activities")
+        );
 
         TextField activityDate = field("Enter date");
-        
+
         ComboBox<String> activityType = combo(
             "Irrigation",
             "Fertilizer Application",
@@ -446,14 +682,24 @@ public class MyFarmPage {
         );
 
         TextArea description = new TextArea();
-        description.setPromptText("Enter activity details...");
+
+        description.setPromptText(
+            "Enter activity details..."
+        );
+
         description.setPrefRowCount(3);
+
         styleTextArea(description);
 
         TextArea activityList = new TextArea();
-        activityList.setPromptText("Your farm activity records will appear here...");
+
+        activityList.setPromptText(
+            "Your farm activity records will appear here..."
+        );
+
         activityList.setEditable(false);
         activityList.setPrefRowCount(8);
+
         styleTextArea(activityList);
 
         Button add = saveButton("Add Activity");
@@ -464,7 +710,10 @@ public class MyFarmPage {
                     || activityType.getValue() == null
                     || description.getText().trim().isEmpty()) {
 
-                showWarning("Please fill all activity details.");
+                showWarning(
+                    "Please fill all activity details."
+                );
+
                 return;
             }
 
@@ -491,57 +740,88 @@ public class MyFarmPage {
         return createScroll(box);
     }
 
-    // Common scroll pane
+
+    // COMMON SCROLL PANE
+
     private ScrollPane createScroll(VBox content) {
+
         ScrollPane scroll = new ScrollPane(content);
+
         scroll.setFitToWidth(true);
+
         scroll.setStyle(
             "-fx-background: transparent;" +
             "-fx-background-color: transparent;" +
             "-fx-border-color: transparent;"
         );
+
         return scroll;
     }
 
-    // Shared transparent glass-card styling for all My Farm tabs.
-    private void applyGlassCard(Region card) {
-        String normalStyle =
-            "-fx-background-color: rgba(255,255,255,0.48);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: rgba(54,123,80,0.32);" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1.2;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.12), 16, 0.14, 0, 4);";
 
-        String hoverStyle =
-            "-fx-background-color: rgba(220,233,216,0.58);" +
-            "-fx-background-radius: 18;" +
-            "-fx-border-color: " + GREEN + ";" +
-            "-fx-border-radius: 18;" +
-            "-fx-border-width: 1.6;" +
-            "-fx-effect: dropshadow(gaussian, rgba(36,92,64,0.20), 20, 0.18, 0, 5);";
+    // COMMON GLASS CARD
 
+    
+private void applyGlassCard(Region card) {
+
+    String normalStyle =
+        "-fx-background-color: rgba(255,255,255,0.34);" +
+        "-fx-background-radius: 18;" +
+        "-fx-border-color: rgba(54,123,80,0.22);" +
+        "-fx-border-radius: 18;" +
+        "-fx-border-width: 1.2;" +
+        "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+    String hoverStyle =
+        "-fx-background-color: rgba(255,255,255,0.34);" +
+        "-fx-background-radius: 18;" +
+        "-fx-border-color: " + GREEN + ";" +
+        "-fx-border-radius: 18;" +
+        "-fx-border-width: 1.6;" +
+        "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+    card.setStyle(normalStyle);
+
+    card.setOnMouseEntered(e -> {
+        card.setStyle(hoverStyle);
+        card.setTranslateY(-3);
+    });
+
+    card.setOnMouseExited(e -> {
         card.setStyle(normalStyle);
-        card.setOnMouseEntered(e -> card.setStyle(hoverStyle));
-        card.setOnMouseExited(e -> card.setStyle(normalStyle));
-    }
+        card.setTranslateY(0);
+    });
+}
+
+
+    // TEXT AREA STYLING
 
     private void styleTextArea(TextArea area) {
+
         area.setStyle(
-            "-fx-control-inner-background: rgba(255,255,255,0.78);" +
-            "-fx-background-color: rgba(255,255,255,0.78);" +
+            "-fx-control-inner-background: " + FIELD_COLOR + ";" +
+            "-fx-background-color: " + FIELD_COLOR + ";" +
+            "-fx-text-fill: " + DARK_GREEN + ";" +
+            "-fx-prompt-text-fill: " + DARK_GREEN + ";" +
             "-fx-background-radius: 9;" +
-            "-fx-border-color: rgba(54,123,80,0.28);" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
             "-fx-border-radius: 9;"
         );
     }
 
+
+    // WARNING ALERT
+
     private void showWarning(String message) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
+
+        Alert alert = new Alert(
+            Alert.AlertType.WARNING
+        );
+
         alert.setTitle("KrushiNext");
         alert.setHeaderText(null);
         alert.setContentText(message);
+
         alert.showAndWait();
     }
 }
-
