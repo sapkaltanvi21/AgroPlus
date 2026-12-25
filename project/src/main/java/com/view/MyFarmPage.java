@@ -356,7 +356,43 @@ public class MyFarmPage {
 
         TextField farmName = field("Enter farm name");
         TextField ownerName = field("Enter owner name");
-        TextField location = field("Enter village / district");
+        TextField location = field("Location will appear here");
+        location.setEditable(false);
+
+        Button selectLocation = saveButton("📍 Select Location");
+
+        selectLocation.setOnAction(e -> {
+
+            Dialog<ButtonType> dialog = new Dialog<>();
+
+            dialog.setTitle("Select Home Location");
+            dialog.setHeaderText("Choose your farm location on the map");
+
+            ButtonType confirmButton = new ButtonType(
+                "Confirm Location",
+                ButtonBar.ButtonData.OK_DONE
+            );
+
+            dialog.getDialogPane().getButtonTypes().addAll(
+                confirmButton,
+                ButtonType.CANCEL
+            );
+
+            // Open MapView
+
+            MapView mapView = new MapView();
+
+            mapView.setPrefSize(750, 450);
+            mapView.setMinSize(750, 450);
+            mapView.setMaxSize(750, 450);
+
+            dialog.getDialogPane().setContent(mapView);
+
+            dialog.getDialogPane().setPrefSize(820, 560);
+            dialog.getDialogPane().setMinSize(820, 560);
+            dialog.showAndWait();
+        });
+
         TextField area = field("Enter land area in acres");
 
         grid.add(fieldLabel("Farm Name"), 0, 0);
@@ -366,7 +402,9 @@ public class MyFarmPage {
         grid.add(ownerName, 1, 1);
 
         grid.add(fieldLabel("Location"), 0, 2);
-        grid.add(location, 1, 2);
+        HBox locationBox = new HBox(10, location, selectLocation);
+        locationBox.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        grid.add(locationBox, 1, 2);
 
         grid.add(fieldLabel("Total Land Area"), 0, 3);
         grid.add(area, 1, 3);
