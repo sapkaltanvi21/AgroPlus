@@ -16,10 +16,7 @@ public class AdminNotifications {
     // THEME COLORS
     // =========================================
 
-    private final String GREEN = "#176B45";
-    private final String DARK_GREEN = "#10452F";
-    private final String BG_COLOR = "#F5EBD7";
-    private final String BORDER_COLOR = "#E8DFC8";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
 
     // =========================================
     // VARIABLES
@@ -41,15 +38,11 @@ public class AdminNotifications {
 
     public VBox getPageContent() {
 
-        mainContent = new VBox(15);
-
-        mainContent.setPadding(new Insets(20));
-
-        mainContent.setStyle(
-                "-fx-background-color: " + BG_COLOR + ";"
-        );
-
+        mainContent = new VBox(18);
+        mainContent.setPadding(new Insets(18, 24, 24, 24));
         mainContent.setFillWidth(true);
+        mainContent.setMinWidth(0);
+        mainContent.setStyle("-fx-background-color: transparent;");
 
         // Sample Notifications
         loadNotifications();
@@ -75,7 +68,7 @@ public class AdminNotifications {
         footer.setPadding(new Insets(12));
 
         footer.setStyle(
-                "-fx-text-fill: #647568;" +
+                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";" +
                 "-fx-font-size: 11;"
         );
 
@@ -86,7 +79,14 @@ public class AdminNotifications {
                 footer
         );
 
-        return mainContent;
+        ScrollPane scrollPane = new ScrollPane(mainContent);
+        KrushiNextTheme.applyScrollPane(scrollPane);
+        scrollPane.setPannable(true);
+
+        VBox page = new VBox(scrollPane);
+        KrushiNextTheme.applyDashboardBackground(page);
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        return page;
     }
 
     // =========================================
@@ -101,19 +101,13 @@ public class AdminNotifications {
 
         Label title = new Label("🔔 Notifications");
 
-        title.setFont(
-                Font.font("Arial", FontWeight.BOLD, 23)
-        );
-
-        title.setTextFill(Color.web(DARK_GREEN));
+        title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
                 "Recent platform updates and alerts."
         );
 
-        subtitle.setFont(Font.font("Arial", 12));
-
-        subtitle.setTextFill(Color.web("#718078"));
+        KrushiNextTheme.applySubheading(subtitle);
 
         VBox titleBox = new VBox(5);
 
@@ -128,14 +122,7 @@ public class AdminNotifications {
 
         Button clearButton = new Button("Clear All Read");
 
-        clearButton.setStyle(
-                "-fx-background-color: " + GREEN + ";" +
-                "-fx-text-fill: white;" +
-                "-fx-font-weight: bold;" +
-                "-fx-padding: 10 18;" +
-                "-fx-background-radius: 8;" +
-                "-fx-cursor: hand;"
-        );
+        KrushiNextTheme.applySecondaryButton(clearButton);
 
         clearButton.setOnAction(e -> clearAllRead());
 
@@ -168,21 +155,21 @@ public class AdminNotifications {
                 "🔔",
                 totalCount,
                 "Total Notifications",
-                "#E5F6E5"
+                "rgba(255,255,255,0.62)"
         );
 
         VBox unreadCard = createSummaryCard(
                 "📩",
                 unreadCount,
                 "Unread Notifications",
-                "#FFF5D9"
+                "rgba(255,255,255,0.62)"
         );
 
         VBox readCard = createSummaryCard(
                 "✓",
                 readCount,
                 "Read Notifications",
-                "#E5F0FF"
+                "rgba(255,255,255,0.62)"
         );
 
         HBox.setHgrow(totalCard, Priority.ALWAYS);
@@ -222,18 +209,20 @@ public class AdminNotifications {
 
         card.setMaxWidth(Double.MAX_VALUE);
 
-        card.setStyle(
-                "-fx-background-color: " + cardColor + ";" +
-                "-fx-background-radius: 13;" +
-                "-fx-border-color: " + BORDER_COLOR + ";" +
-                "-fx-border-radius: 13;" +
-                "-fx-border-width: 1;" +
-                "-fx-effect: dropshadow(three-pass-box, rgba(30,80,45,0.07), 7, 0, 0, 2);"
-        );
+        applyNotificationPanelStyle(card);
 
         Label iconLabel = new Label(icon);
 
         iconLabel.setFont(Font.font(21));
+        iconLabel.setTextFill(Color.BLACK);
+        iconLabel.setAlignment(Pos.CENTER);
+        iconLabel.setMinSize(42, 42);
+        iconLabel.setPrefSize(42, 42);
+        iconLabel.setStyle(
+                "-fx-text-fill: black;" +
+                "-fx-background-color: " + cardColor + ";" +
+                "-fx-background-radius: 12;"
+        );
 
         count.setFont(
                 Font.font("Arial", FontWeight.BOLD, 23)
@@ -256,6 +245,32 @@ public class AdminNotifications {
         return card;
     }
 
+    private void applyNotificationPanelStyle(Region panel) {
+        String baseStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+        String hoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.6;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+        panel.setStyle(baseStyle);
+        panel.setOnMouseEntered(e -> {
+            panel.setTranslateY(-3);
+            panel.setStyle(hoverStyle);
+        });
+        panel.setOnMouseExited(e -> {
+            panel.setTranslateY(0);
+            panel.setStyle(baseStyle);
+        });
+    }
+
     // =========================================
     // NOTIFICATION SECTION
     // =========================================
@@ -268,24 +283,13 @@ public class AdminNotifications {
 
         section.setMaxWidth(Double.MAX_VALUE);
 
-        section.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 14;" +
-                "-fx-border-color: " + BORDER_COLOR + ";" +
-                "-fx-border-width: 1;" +
-                "-fx-border-radius: 14;" +
-                "-fx-effect: dropshadow(three-pass-box, rgba(30,80,45,0.07), 8, 0, 0, 3);"
-        );
+        applyNotificationPanelStyle(section);
 
         Label heading = new Label("RECENT NOTIFICATIONS");
 
-        heading.setFont(
-                Font.font("Arial", FontWeight.BOLD, 16)
-        );
+        KrushiNextTheme.applyHeading(heading);
 
-        heading.setTextFill(Color.web(DARK_GREEN));
-
-        notificationList = new VBox(0);
+        notificationList = new VBox(12);
 
         notificationList.setFillWidth(true);
 
@@ -406,12 +410,8 @@ public class AdminNotifications {
 
         card.setMaxWidth(Double.MAX_VALUE);
 
-        card.setStyle(
-                "-fx-background-color: " +
-                (data.isRead() ? "white" : "#F5FAFF") + ";" +
-                "-fx-background-radius: 9;" +
-                "-fx-cursor: hand;"
-        );
+        applyNotificationPanelStyle(card);
+        card.setCursor(javafx.scene.Cursor.HAND);
 
         // Top Row
         HBox topRow = new HBox(10);
@@ -439,7 +439,7 @@ public class AdminNotifications {
 
         date.setFont(Font.font("Arial", 11));
 
-        date.setTextFill(Color.web("#718078"));
+        date.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
 
         topRow.getChildren().addAll(
                 icon,
@@ -458,7 +458,7 @@ public class AdminNotifications {
 
         description.setFont(Font.font("Arial", 12));
 
-        description.setTextFill(Color.web("#647568"));
+        description.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
 
         HBox.setHgrow(description, Priority.ALWAYS);
 
@@ -478,16 +478,16 @@ public class AdminNotifications {
         if (data.isRead()) {
 
             status.setStyle(
-                    "-fx-background-color: #E5F6E5;" +
-                    "-fx-text-fill: #176B45;" +
+                    "-fx-background-color: " + KrushiNextTheme.LIGHT_GREEN + ";" +
+                    "-fx-text-fill: " + KrushiNextTheme.SUCCESS_GREEN + ";" +
                     "-fx-background-radius: 12;"
             );
 
         } else {
 
             status.setStyle(
-                    "-fx-background-color: #E5F0FF;" +
-                    "-fx-text-fill: #245B9A;" +
+                    "-fx-background-color: rgba(255,255,255,0.72);" +
+                    "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
                     "-fx-background-radius: 12;"
             );
         }
@@ -508,26 +508,6 @@ public class AdminNotifications {
             }
         });
 
-        // Hover Effect
-        card.setOnMouseEntered(e -> {
-
-            card.setStyle(
-                    "-fx-background-color: #EDF5ED;" +
-                    "-fx-background-radius: 9;" +
-                    "-fx-cursor: hand;"
-            );
-        });
-
-        card.setOnMouseExited(e -> {
-
-            card.setStyle(
-                    "-fx-background-color: " +
-                    (data.isRead() ? "white" : "#F5FAFF") + ";" +
-                    "-fx-background-radius: 9;" +
-                    "-fx-cursor: hand;"
-            );
-        });
-
         // Bottom Border
         Region separator = new Region();
 
@@ -536,7 +516,7 @@ public class AdminNotifications {
         separator.setMaxHeight(1);
 
         separator.setStyle(
-                "-fx-background-color: #E8DFC8;"
+                "-fx-background-color: rgba(6,69,47,0.14);"
         );
 
         card.getChildren().addAll(

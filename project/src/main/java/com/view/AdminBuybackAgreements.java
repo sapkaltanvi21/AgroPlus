@@ -40,11 +40,9 @@ public class AdminBuybackAgreements {
 
     // THEME COLORS
 
-    private final String DARK_GREEN = "#176B45";
-    private final String DEEP_GREEN = "#10452F";
-    private final String BACKGROUND = "#F5EBD7";
-    private final String TEXT_DARK = "#20352A";
-    private final String GREY = "#718078";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+    private final String TEXT_DARK = KrushiNextTheme.TEXT_DARK;
+    private final String GREY = KrushiNextTheme.MUTED_TEXT;
 
     private final DateTimeFormatter DATE_FORMAT =
             DateTimeFormatter.ofPattern("dd MMM yyyy");
@@ -53,13 +51,11 @@ public class AdminBuybackAgreements {
 
     public VBox getPageContent() {
 
-        contentArea = new VBox(22);
-
-        contentArea.setPadding(new Insets(25));
-
-        contentArea.setStyle(
-                "-fx-background-color: " + BACKGROUND + ";"
-        );
+        contentArea = new VBox(18);
+        contentArea.setPadding(new Insets(18, 24, 24, 24));
+        contentArea.setFillWidth(true);
+        contentArea.setMinWidth(0);
+        KrushiNextTheme.applyDashboardBackground(contentArea);
 
         contentArea.getChildren().addAll(
                 createPageHeader(),
@@ -70,20 +66,7 @@ public class AdminBuybackAgreements {
 
         ScrollPane scrollPane = new ScrollPane(contentArea);
 
-        scrollPane.setFitToWidth(true);
-
-        scrollPane.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-
-        scrollPane.setVbarPolicy(
-                ScrollPane.ScrollBarPolicy.AS_NEEDED
-        );
-
-        scrollPane.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-background: transparent;"
-        );
+        KrushiNextTheme.applyScrollPane(scrollPane);
 
         VBox page = new VBox(scrollPane);
 
@@ -106,19 +89,13 @@ public class AdminBuybackAgreements {
 
         Label title = new Label("Buyback Agreements");
 
-        title.setFont(
-                Font.font("Arial", FontWeight.BOLD, 27)
-        );
-
-        title.setTextFill(Color.web(DEEP_GREEN));
+        title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
                 "Manage Farmer and Buyer Crop Purchase Agreements"
         );
 
-        subtitle.setFont(Font.font("Arial", 13));
-
-        subtitle.setTextFill(Color.web(GREY));
+        KrushiNextTheme.applySubheading(subtitle);
 
         titleBox.getChildren().addAll(title, subtitle);
 
@@ -128,19 +105,11 @@ public class AdminBuybackAgreements {
 
         Button addButton = new Button("+ Add New Agreement");
 
-        addButton.setFont(
-                Font.font("Arial", FontWeight.BOLD, 13)
-        );
-
-        addButton.setTextFill(Color.WHITE);
-
-        addButton.setPadding(new Insets(12, 20, 12, 20));
-
-        addButton.setStyle(
-                "-fx-background-color: linear-gradient(to right, #176B45, #64764B);" +
-                "-fx-background-radius: 9;" +
-                "-fx-cursor: hand;"
-        );
+        KrushiNextTheme.applyPrimaryButton(addButton);
+        addButton.setOnMouseEntered(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(addButton, true));
+        addButton.setOnMouseExited(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(addButton, false));
 
         addButton.setOnAction(
                 e -> showAddAgreementDialog()
@@ -247,11 +216,11 @@ public class AdminBuybackAgreements {
 
         card.setAlignment(Pos.CENTER_LEFT);
 
-        card.setStyle(
-                "-fx-background-color: " + gradient + ";" +
-                "-fx-background-radius: 15;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.16), 8, 0, 0, 3);"
-        );
+        applyBuybackGlassEffect(card);
+        card.setMinWidth(150);
+        card.setMaxWidth(Double.MAX_VALUE);
+        card.setPrefHeight(135);
+        card.setMaxHeight(145);
 
         HBox topRow = new HBox();
 
@@ -261,7 +230,7 @@ public class AdminBuybackAgreements {
                 Font.font("Arial", FontWeight.BOLD, 12)
         );
 
-        headingLabel.setTextFill(Color.WHITE);
+        headingLabel.setTextFill(Color.web(DARK_GREEN));
 
         Region spacer = new Region();
 
@@ -273,7 +242,12 @@ public class AdminBuybackAgreements {
                 Font.font("Arial", FontWeight.BOLD, 22)
         );
 
-        iconLabel.setTextFill(Color.WHITE);
+        iconLabel.setTextFill(Color.BLACK);
+        iconLabel.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.72);" +
+                "-fx-background-radius: 12;" +
+                "-fx-padding: 7;"
+        );
 
         topRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -287,13 +261,13 @@ public class AdminBuybackAgreements {
                 Font.font("Arial", FontWeight.BOLD, 29)
         );
 
-        countLabel.setTextFill(Color.WHITE);
+        countLabel.setTextFill(Color.web(DARK_GREEN));
 
         Label descriptionLabel = new Label(description);
 
         descriptionLabel.setFont(Font.font("Arial", 10));
 
-        descriptionLabel.setTextFill(Color.WHITE);
+        descriptionLabel.setTextFill(Color.web(GREY));
 
         descriptionLabel.setWrapText(true);
 
@@ -306,6 +280,33 @@ public class AdminBuybackAgreements {
         return card;
     }
 
+    private void applyBuybackGlassEffect(Region panel) {
+        String normalStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+        String hoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.6;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        panel.setStyle(normalStyle);
+        panel.setOnMouseEntered(e -> {
+            panel.setStyle(hoverStyle);
+            panel.setTranslateY(-3);
+        });
+        panel.setOnMouseExited(e -> {
+            panel.setStyle(normalStyle);
+            panel.setTranslateY(0);
+        });
+    }
+
     // SEARCH AND FILTER
 
     private VBox createSearchFilter() {
@@ -314,21 +315,11 @@ public class AdminBuybackAgreements {
 
         box.setPadding(new Insets(20));
 
-        box.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.80);" +
-                "-fx-background-radius: 18;" +
-                "-fx-border-color: rgba(255,255,255,0.95);" +
-                "-fx-border-radius: 18;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.12), 15, 0.1, 0, 4);"
-        );
+        applyBuybackGlassEffect(box);
 
         Label heading = new Label("Search & Filter");
 
-        heading.setFont(
-                Font.font("Arial", FontWeight.BOLD, 17)
-        );
-
-        heading.setTextFill(Color.web(TEXT_DARK));
+        KrushiNextTheme.applyHeading(heading);
 
         searchField = new TextField();
 
@@ -360,30 +351,13 @@ public class AdminBuybackAgreements {
 
         cropFilter.setValue("All Crops");
 
-        String inputStyle =
-                "-fx-background-color: white;" +
-                "-fx-border-color: #D9E6D9;" +
-                "-fx-border-radius: 9;" +
-                "-fx-background-radius: 9;" +
-                "-fx-padding: 10;" +
-                "-fx-font-size: 12px;";
-
-        searchField.setStyle(inputStyle);
-
-        statusFilter.setStyle(inputStyle);
-
-        cropFilter.setStyle(inputStyle);
+        KrushiNextTheme.applyInput(searchField);
+        KrushiNextTheme.applyInput(statusFilter);
+        KrushiNextTheme.applyInput(cropFilter);
 
         Button clearButton = new Button("Clear Filters");
 
-        clearButton.setStyle(
-                "-fx-background-color: #EAF3E9;" +
-                "-fx-text-fill: #176B45;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 9;" +
-                "-fx-padding: 10 18;" +
-                "-fx-cursor: hand;"
-        );
+        KrushiNextTheme.applySecondaryButton(clearButton);
 
         clearButton.setOnAction(e -> {
 
@@ -446,23 +420,13 @@ public class AdminBuybackAgreements {
 
         box.setPadding(new Insets(20));
 
-        box.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.82);" +
-                "-fx-background-radius: 18;" +
-                "-fx-border-color: rgba(255,255,255,0.95);" +
-                "-fx-border-radius: 18;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.13), 15, 0.1, 0, 4);"
-        );
+        applyBuybackGlassEffect(box);
 
         Label heading = new Label(
                 "Buyback Agreements Records"
         );
 
-        heading.setFont(
-                Font.font("Arial", FontWeight.BOLD, 18)
-        );
-
-        heading.setTextFill(Color.web(TEXT_DARK));
+        KrushiNextTheme.applyHeading(heading);
 
         table = new TableView<>();
 
@@ -475,11 +439,17 @@ public class AdminBuybackAgreements {
         table.setMinHeight(300);
 
         table.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-border-color: #E5EDE5;" +
-                "-fx-border-radius: 10;" +
-                "-fx-background-radius: 10;"
+                "-fx-background-color: rgba(193,235,190,0.52);" +
+                "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+                "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+                "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+                "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+                "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+                "-fx-background-radius: 14;" +
+                "-fx-border-color: rgba(255,255,255,0.82);" +
+                "-fx-border-radius: 14;"
         );
+        table.setFixedCellSize(44);
 
         // FARMER COLUMN
 
@@ -604,15 +574,11 @@ public class AdminBuybackAgreements {
 
                     {
 
-                        viewButton.setStyle(
-                                "-fx-background-color: " + DARK_GREEN + ";" +
-                                "-fx-text-fill: white;" +
-                                "-fx-font-size: 11px;" +
-                                "-fx-font-weight: bold;" +
-                                "-fx-background-radius: 7;" +
-                                "-fx-padding: 6 13;" +
-                                "-fx-cursor: hand;"
-                        );
+                        KrushiNextTheme.applyPrimaryButton(viewButton);
+                        viewButton.setOnMouseEntered(e ->
+                                KrushiNextTheme.applyPrimaryButtonHover(viewButton, true));
+                        viewButton.setOnMouseExited(e ->
+                                KrushiNextTheme.applyPrimaryButtonHover(viewButton, false));
 
                         viewButton.setOnAction(e -> {
 
@@ -650,6 +616,8 @@ public class AdminBuybackAgreements {
                 actionCol
         );
 
+        applyBuybackTableTheme(table);
+
         loadAgreementData();
 
         table.setItems(filteredList);
@@ -660,6 +628,59 @@ public class AdminBuybackAgreements {
         );
 
         return box;
+    }
+
+    private void applyBuybackTableTheme(TableView<?> table) {
+        Runnable styleTable = () -> javafx.application.Platform.runLater(() -> {
+            for (javafx.scene.Node header :
+                    table.lookupAll(".column-header-background")) {
+                header.setStyle(
+                        "-fx-background-color: linear-gradient(to right, " +
+                        KrushiNextTheme.DARK_GREEN + ", " +
+                        KrushiNextTheme.PRIMARY_GREEN + ");"
+                );
+            }
+            for (javafx.scene.Node header : table.lookupAll(".column-header")) {
+                header.setStyle(
+                        "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                        "rgba(255,255,255,0.18) transparent;"
+                );
+            }
+            for (javafx.scene.Node node :
+                    table.lookupAll(".column-header .label")) {
+                if (node instanceof Label) {
+                    ((Label) node).setTextFill(Color.WHITE);
+                    ((Label) node).setFont(
+                            Font.font("Arial", FontWeight.BOLD, 12)
+                    );
+                }
+            }
+            for (javafx.scene.Node node : table.lookupAll(".scroll-bar")) {
+                if (node instanceof ScrollBar) {
+                    ScrollBar bar = (ScrollBar) node;
+                    bar.setOpacity(0);
+                    bar.setMouseTransparent(true);
+                    bar.setMinWidth(0);
+                    bar.setPrefWidth(0);
+                    bar.setMaxWidth(0);
+                    bar.setMinHeight(0);
+                    bar.setPrefHeight(0);
+                    bar.setMaxHeight(0);
+                }
+            }
+        });
+
+        table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                styleTable.run();
+            }
+        });
+        table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+            if (newSkin != null) {
+                styleTable.run();
+            }
+        });
     }
 
     // STATUS BADGE STYLE
@@ -1105,10 +1126,7 @@ public class AdminBuybackAgreements {
 
         details.setPadding(new Insets(20));
 
-        details.setStyle(
-                "-fx-background-color: #F5F9F4;" +
-                "-fx-background-radius: 12;"
-        );
+        details.setStyle(KrushiNextTheme.GLASS_CARD_STYLE);
 
         details.getChildren().addAll(
 
@@ -1165,6 +1183,7 @@ public class AdminBuybackAgreements {
         }
 
         dialog.getDialogPane().setContent(details);
+        dialog.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
 
         ButtonType approveButton = new ButtonType(
                 "Approve",
