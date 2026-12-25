@@ -321,26 +321,12 @@ public class FarmerDashboard {
         addMenuHeading(menu, "MONITORING & CARE");
         addMenuButton(menu, "☀  Climate & Weather", "weather");
         addMenuButton(menu, "◉  Environment Monitoring", "monitoring");
-        //addMenuButton(menu, "⌕  Crop Health Analysis", "monitoring");
         addMenuButton(menu, "↗  Growth Management", "growth");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
         addMenuButton(menu, "▦  Crop Calendar", "calendar");
-        //addMenuButton(menu, "💧  Irrigation Management", "monitoring");
         addMenuButton(menu, "💧  Irrigation Management", "irrigation");
-       // addMenuButton(menu, "▥  Yield Prediction", "finance");
-
-        // addMenuHeading(menu, "FINANCE & MARKET");
-        // addMenuButton(menu, "₹  Expense & Profit", "finance");
-        // addMenuButton(menu, "▤  Investment Planner", "finance");
-        // addMenuButton(menu, "🛍  Marketplace", "marketplace");*
-
         addMenuHeading(menu, "GUIDANCE & LEARNING");
-        // addMenuButton(menu, "♧  Expert Consultation", "experts");
         addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
         addMenuButton(menu, "🏛  Government Schemes", "schemes");
-        // addMenuButton(menu, "🎓  Training Centre", "schemes");
-        // addMenuButton(menu, "▤  Reports", "reports");
 
         addMenuHeading(menu, "ACCOUNT");
         addMenuButton(menu, "🔔  Notifications", "notifications");

@@ -1024,45 +1024,65 @@ public class DeliveryPartnerDashboard {
 
     // NEW ASSIGNMENTS PAGE
 
-    private VBox createAssignmentsPage() {
+private VBox createAssignmentsPage() {
 
-        VBox content = createPageContainer();
+    VBox content = createPageContainer();
 
-        content.getChildren().add(
-            pageHeading(
-                "New Assignments",
-                "Review available nursery-to-farm delivery requests"
-            )
-        );
+    content.getChildren().add(
+        pageHeading(
+            "New Assignments",
+            "Review available nursery-to-farm delivery requests"
+        )
+    );
 
-        content.getChildren().add(
-            createAssignmentCard(
-                "Order #KN-4824",
-                "Green Valley Nursery",
-                "Pune",
-                "Amit Deshmukh · Baramati",
-                "Baramati, Pune",
-                "50 Mango Plants + 20 Guava Plants",
-                "₹1,200",
-                "10:30 AM"
-            )
-        );
+    boolean hasAssignments = false;
 
-        content.getChildren().add(
-            createAssignmentCard(
-                "Order #KN-4825",
-                "Sahyadri Agro Nursery",
-                "Manchar, Pune",
-                "Neha Patil · Sinnar",
-                "Sinnar, Nashik",
-                "75 Dragon Fruit Cuttings",
-                "₹1,350",
-                "12:00 PM"
-            )
-        );
+    for (String[] task : DeliveryData.deliveryBoyTasks) {
 
-        return content;
+        if (task == null || task.length < 10) {
+            continue;
+        }
+
+        // फक्त Assigned orders दाखवायच्या
+        if (task[4] != null &&
+            !task[4].equalsIgnoreCase("Not Assigned") &&
+            task[5] != null &&
+            task[5].equalsIgnoreCase("Assigned")) {
+
+            hasAssignments = true;
+
+            content.getChildren().add(
+                createAssignmentCard(
+                    "Order #" + task[0],
+                    "Nursery details not available",
+                    "Pickup details not available",
+                    task[1],
+                    task[6],
+                    task[3] + " " + task[2],
+                    "₹" + task[8],
+                    "Not specified", task
+                )
+            );
+        }
     }
+
+    if (!hasAssignments) {
+
+        Label emptyLabel = new Label(
+            "No new assignments from nursery yet."
+        );
+
+        emptyLabel.setStyle(
+            "-fx-font-size: 16px;" +
+            "-fx-text-fill: #626B62;" +
+            "-fx-padding: 30px;"
+        );
+
+        content.getChildren().add(emptyLabel);
+    }
+
+    return content;
+}
 
     private VBox createAssignmentCard(
             String order,
@@ -1072,7 +1092,7 @@ public class DeliveryPartnerDashboard {
             String destination,
             String cargo,
             String payout,
-            String time) {
+            String time, String[] task) {
 
         VBox card = new VBox(12);
         card.setPadding(new Insets(22));
@@ -1114,26 +1134,31 @@ public class DeliveryPartnerDashboard {
 
         accept.setOnAction(e -> {
 
-            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
 
-            alert.setTitle("Accept Assignment");
-            alert.setHeaderText("Accept " + order + "?");
-            alert.setContentText(
-                "Do you want to accept this delivery request?"
-            );
+    alert.setTitle("Accept Assignment");
+    alert.setHeaderText("Accept " + order + "?");
+    alert.setContentText(
+        "Do you want to accept this delivery request?"
+    );
 
-            if (alert.showAndWait().orElse(ButtonType.CANCEL)
-                    == ButtonType.OK) {
+    if (alert.showAndWait().orElse(ButtonType.CANCEL)
+            == ButtonType.OK) {
 
-                accept.setText("Assignment Accepted");
-                accept.setDisable(true);
+        DeliveryData.deliveryBoyTasks.remove(task);
 
-                showInfo(
-                    "Assignment Accepted",
-                    order + " has been accepted successfully."
-                );
-            }
-        });
+       String[] activeTask = java.util.Arrays.copyOf(task, 10);
+       activeTask[9] = "Partner Assigned";
+       DeliveryData.activeDeliveries.add(activeTask);
+
+        showInfo(
+            "Assignment Accepted",
+            order + " has been accepted successfully."
+        );
+
+            showPage("assignments");
+        }
+    });
 
         card.getChildren().addAll(
             orderLabel,
@@ -1152,21 +1177,35 @@ public class DeliveryPartnerDashboard {
 
     private VBox createActiveDeliveriesPage() {
 
-        VBox content = createPageContainer();
+    VBox content = createPageContainer();
 
-        content.getChildren().add(
-            pageHeading(
-                "Active Deliveries",
-                "Track your currently assigned delivery"
-            )
+    content.getChildren().add(
+        pageHeading(
+            "Active Deliveries",
+            "Track your currently assigned delivery"
+        )
+    );
+
+    if (DeliveryData.activeDeliveries.isEmpty()) {
+
+        Label empty = new Label("No active deliveries yet.");
+
+        empty.setStyle(
+            "-fx-text-fill: " + TEXT + ";"
+            + "-fx-font-size: 15px;"
         );
+
+        content.getChildren().add(empty);
+    }
+
+    for (String[] task : DeliveryData.activeDeliveries) {
 
         VBox card = new VBox(14);
         card.setPadding(new Insets(24));
 
         applyCardStyle(card);
 
-        Label order = new Label("Order #KN-4821");
+        Label order = new Label("Order #" + task[0]);
 
         order.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
@@ -1174,27 +1213,26 @@ public class DeliveryPartnerDashboard {
             + "-fx-font-weight: bold;"
         );
 
-        Label status = new Label(
-            "Current Status: " + getCurrentDeliveryStatus()
-        );
-
-        Label pickup = new Label(
-            "Pickup: Sahyadri Agro Nursery, Manchar, Pune"
-        );
-
-        Label destination = new Label(
-            "Destination: Patil Agro Estate, Nashik"
-        );
+        Label customer = new Label("Farmer: " + task[1]);
 
         Label cargo = new Label(
-            "Cargo: 100 Dragon Fruit Cuttings + 10 kg Oyster Spawn"
+            "Cargo: " + task[3] + " " + task[2]
         );
 
-        Label payout = new Label("Payout: ₹1,450");
-        Label eta = new Label("Estimated Arrival: 2:40 PM");
+        Label location = new Label(
+            "Destination: " + task[6]
+        );
+
+        Label payout = new Label(
+            "Payout: ₹" + task[8]
+        );
+
+        Label status = new Label(
+            "Current Status: Accepted"
+        );
 
         for (Label label : new Label[]{
-            status, pickup, destination, cargo, payout, eta
+            customer, cargo, location, payout, status
         }) {
             label.setStyle(
                 "-fx-text-fill: " + TEXT + ";"
@@ -1203,47 +1241,23 @@ public class DeliveryPartnerDashboard {
             label.setWrapText(true);
         }
 
-        Button contact = actionButton("Contact Farmer", false);
-
-        contact.setOnAction(e ->
-            showInfo(
-                "Contact Farmer",
-                "Rajesh Patil\n"
-                + "Patil Agro Estate\n"
-                + "Dindori Road, Nashik\n"
-                + "Phone: Demo contact information"
-            )
-        );
-
         card.getChildren().addAll(
-            order, status, pickup, destination,
-            cargo, payout, eta, contact
+            order, customer, cargo, location, payout, status
         );
 
         content.getChildren().add(card);
-
-        return content;
     }
 
-    private String getCurrentDeliveryStatus() {
+    return content;
+}
+        private String getCurrentDeliveryStatus(String[] task) {
 
-        String[] statuses = {
-            "Farmer Places Order",
-            "Nursery Confirms",
-            "Partner Assigned",
-            "Plants Picked Up",
-            "Order In Transit",
-            "Plants Delivered",
-            "Farmer Notified"
-        };
-
-        if (currentStep == 0) {
-            return "Not Started";
+        if (task.length <= 9 || task[9] == null) {
+            return "Partner Assigned";
         }
 
-        return statuses[currentStep - 1];
+        return task[9];
     }
-
     // PICKUP DETAILS PAGE
 
     private VBox createPickupPage() {
