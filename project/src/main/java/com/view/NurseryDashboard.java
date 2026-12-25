@@ -78,9 +78,27 @@ public class NurseryDashboard {
     private Timeline clock;
     private Stage primaryStage;
     private VBox mainArea;
-
     private final ObservableList<BuyerLot> buyerLots =
         FXCollections.observableArrayList();
+
+    private final ObservableList<OrderData> orderList =
+        FXCollections.observableArrayList(
+
+            new OrderData("ORD001", "Rahul Patil",
+                    "Rose Plant", "20", "₹500", "Pending"),
+
+            new OrderData("ORD002", "Priya Sharma",
+                    "Mango Plant", "10", "₹800", "Confirmed"),
+
+            new OrderData("ORD003", "Amit Deshmukh",
+                    "Neem Plant", "15", "₹450", "Dispatched"),
+
+            new OrderData("ORD004", "Sneha More",
+                    "Tulsi Plant", "25", "₹375", "Delivered"),
+
+            new OrderData("ORD005", "Rohit Jadhav",
+                    "Jasmine Plant", "12", "₹600", "Cancelled")
+        );
 
     // ================= CONSTRUCTOR =================
 
@@ -2406,6 +2424,8 @@ private VBox createChartBox(String string, TableView<String[]> stockTable) {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'createChartBox'");
     }
+private final ObservableList<String[]> deliveryBoyTasks =
+        DeliveryData.deliveryBoyTasks;
 
 private final ObservableList<TransportDelivery> deliveries =
         FXCollections.observableArrayList();
@@ -2685,6 +2705,7 @@ private void showTransportManagement() {
     );
 
     content.getChildren().add(driverCard);
+    content.getChildren().add(createDeliveryBoySection(drivers));
 
 
     // =================================
@@ -3045,6 +3066,316 @@ private void showTransportManagement() {
 );
     content.getChildren().add(expenseCard);
 
+}
+
+// ================================================
+// DELIVERY BOY ASSIGNMENT AND TRACKING
+// ================================================
+
+private VBox createDeliveryBoySection(
+        ObservableList<String[]> drivers) {
+
+    VBox card = new VBox(15);
+
+    card.setPadding(new Insets(20));
+    card.setStyle(cardStyle());
+    applyCardHover(card);
+
+    Label heading = sectionHeading("🚚 Delivery Boy Management");
+
+    Label info = new Label(
+        "Assign orders to delivery boys and track delivery progress."
+    );
+
+    info.setStyle("-fx-text-fill: #246B45; -fx-font-size: 14px;");
+
+    TableView<String[]> table = new TableView<>();
+
+    // Load confirmed and dispatched orders
+
+for (OrderData order : orderList) {
+
+    if (order.getStatus().equals("Confirmed") ||
+        order.getStatus().equals("Dispatched")) {
+
+        boolean alreadyExists = false;
+
+        for (String[] task : deliveryBoyTasks) {
+
+            if (task[0].equals(order.getOrderId())) {
+                alreadyExists = true;
+                break;
+            }
+        }
+
+        if (!alreadyExists) {
+
+            deliveryBoyTasks.add(new String[]{
+
+                order.getOrderId(),
+                order.getCustomer(),
+                order.getPlant(),
+                order.getQuantity(),
+                "Not Assigned",
+                "Pending",
+                "Not Updated",
+                "Pending",
+                "150",
+                "Pending"
+
+            });
+        }
+    }
+}
+
+    table.setItems(deliveryBoyTasks);
+    table.setColumnResizePolicy(
+        TableView.CONSTRAINED_RESIZE_POLICY
+    );
+
+    String[] columns = {
+        "Order ID",
+        "Customer",
+        "Product",
+        "Quantity",
+        "Delivery Boy",
+        "Delivery Status",
+        "Location",
+        "Customer Payment",
+        "Driver Payout",
+        "Payout Status"
+    };
+
+    for (int i = 0; i < columns.length; i++) {
+
+        final int index = i;
+
+        TableColumn<String[], String> column =
+            new TableColumn<>(columns[i]);
+
+        column.setCellValueFactory(data ->
+            new SimpleStringProperty(data.getValue()[index])
+        );
+
+        table.getColumns().add(column);
+    }
+
+    // ASSIGN DELIVERY BOY
+
+    Button assignButton = new Button("Assign Delivery Boy");
+    assignButton.setStyle(buttonStyle());
+
+    assignButton.setOnAction(e -> {
+
+        String[] selected =
+            table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showMessage("Delivery", "Please select an order.");
+            return;
+        }
+
+        ObservableList<String> availableDrivers =
+            FXCollections.observableArrayList();
+
+        for (String[] driver : drivers) {
+
+            if (driver[4].equals("Available")) {
+                availableDrivers.add(driver[1]);
+            }
+        }
+
+        if (availableDrivers.isEmpty()) {
+            showMessage("Delivery", "No available delivery boy.");
+            return;
+        }
+
+        ChoiceDialog<String> dialog =
+            new ChoiceDialog<>(
+                availableDrivers.get(0),
+                availableDrivers
+            );
+
+        dialog.setTitle("Assign Delivery Boy");
+        dialog.setHeaderText("Select Delivery Boy");
+
+        dialog.showAndWait().ifPresent(name -> {
+
+            selected[4] = name;
+            selected[5] = "Assigned";
+            // Store assigned order in common DeliveryData
+            DeliveryData.deliveryBoyTasks.removeIf(
+                task -> task[0].equals(selected[0])
+            );
+
+            DeliveryData.deliveryBoyTasks.add(selected.clone());
+
+            for (String[] driver : drivers) {
+
+                if (driver[1].equals(name)) {
+                    driver[4] = "Busy";
+                }
+            }
+
+            table.refresh();
+            showMessage("Success", "Delivery Boy Assigned Successfully!");
+        });
+    });
+
+    // UPDATE DELIVERY STATUS
+
+    Button statusButton = new Button("Update Delivery Status");
+    statusButton.setStyle(buttonStyle());
+
+    statusButton.setOnAction(e -> {
+
+        String[] selected =
+            table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showMessage("Delivery", "Please select an order.");
+            return;
+        }
+
+        if (selected[4].equals("Not Assigned")) {
+            showMessage("Delivery", "First assign a delivery boy.");
+            return;
+        }
+
+        ObservableList<String> statuses =
+            FXCollections.observableArrayList(
+                "Assigned",
+                "Picked Up",
+                "Out for Delivery",
+                "Delivered",
+                "Cancelled"
+            );
+
+        ChoiceDialog<String> dialog =
+            new ChoiceDialog<>(selected[5], statuses);
+
+        dialog.setTitle("Update Status");
+        dialog.setHeaderText("Select Delivery Status");
+
+        dialog.showAndWait().ifPresent(status -> {
+
+            selected[5] = status;
+
+            if (status.equals("Delivered") ||
+                status.equals("Cancelled")) {
+
+                for (String[] driver : drivers) {
+
+                    if (driver[1].equals(selected[4])) {
+                        driver[4] = "Available";
+                    }
+                }
+            }
+
+            table.refresh();
+        });
+    });
+
+    // UPDATE LOCATION
+
+    Button locationButton = new Button("Update Location");
+    locationButton.setStyle(buttonStyle());
+
+    locationButton.setOnAction(e -> {
+
+        String[] selected =
+            table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showMessage("Location", "Please select an order.");
+            return;
+        }
+
+        TextInputDialog dialog = new TextInputDialog();
+
+        dialog.setTitle("Update Location");
+        dialog.setHeaderText("Enter Current Delivery Location");
+
+        dialog.showAndWait().ifPresent(location -> {
+
+            if (!location.trim().isEmpty()) {
+                selected[6] = location;
+                table.refresh();
+            }
+        });
+    });
+
+    // CUSTOMER PAYMENT
+
+    Button paymentButton = new Button("Customer Payment");
+    paymentButton.setStyle(buttonStyle());
+
+    paymentButton.setOnAction(e -> {
+
+        String[] selected =
+            table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showMessage("Payment", "Please select an order.");
+            return;
+        }
+
+        selected[7] = "Paid";
+
+        table.refresh();
+
+        showMessage("Payment", "Customer Payment Updated!");
+    });
+
+    // DRIVER PAYOUT
+
+    Button payoutButton = new Button("Driver Payout");
+    payoutButton.setStyle(buttonStyle());
+
+    payoutButton.setOnAction(e -> {
+
+        String[] selected =
+            table.getSelectionModel().getSelectedItem();
+
+        if (selected == null) {
+            showMessage("Payout", "Please select an order.");
+            return;
+        }
+
+        if (!selected[5].equals("Delivered")) {
+
+            showMessage(
+                "Payout",
+                "Driver payout is available after delivery."
+            );
+
+            return;
+        }
+
+        selected[9] = "Paid";
+
+        table.refresh();
+
+        showMessage("Payout", "Driver Payout Updated Successfully!");
+    });
+
+    HBox buttons = new HBox(
+        10,
+        assignButton,
+        statusButton,
+        locationButton,
+        paymentButton,
+        payoutButton
+    );
+
+    card.getChildren().addAll(
+        heading,
+        info,
+        table,
+        buttons
+    );
+
+    return card;
 }
 
 
@@ -4425,31 +4756,6 @@ private void showOrders() {
     searchBox.setAlignment(Pos.CENTER_LEFT);
 
     // SAMPLE ORDER DATA
-
-    ObservableList<OrderData> orderList =
-            FXCollections.observableArrayList(
-
-                    new OrderData("ORD001", "Rahul Patil",
-                            "Rose Plant", "20",
-                            "₹500", "Pending"),
-
-                    new OrderData("ORD002", "Priya Sharma",
-                            "Mango Plant", "10",
-                            "₹800", "Confirmed"),
-
-                    new OrderData("ORD003", "Amit Deshmukh",
-                            "Neem Plant", "15",
-                            "₹450", "Dispatched"),
-
-                    new OrderData("ORD004", "Sneha More",
-                            "Tulsi Plant", "25",
-                            "₹375", "Delivered"),
-
-                    new OrderData("ORD005", "Rohit Jadhav",
-                            "Jasmine Plant", "12",
-                            "₹600", "Cancelled")
-            );
-
     FilteredList<OrderData> filteredOrders =
             new FilteredList<>(orderList, p -> true);
 
