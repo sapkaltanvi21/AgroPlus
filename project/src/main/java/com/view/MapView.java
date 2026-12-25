@@ -70,8 +70,17 @@ public class MapView extends BorderPane {
         );
 
         mapPane.setPrefSize(1280, 1280);
-        mapPane.setMinSize(1280, 1280);
-        mapPane.setMaxSize(1280, 1280);
+        mapPane.setMinSize(0, 0);
+        mapPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+
+        // Parent StackPane च्या sizing मध्ये mapPane अडथळा आणणार नाही
+        mapPane.setManaged(false);
+
+        // Mouse events detect होतील
+        mapPane.setPickOnBounds(true);
+        mapPane.setMouseTransparent(true);
+
+        mapContainer.setPickOnBounds(true);
 
         // रिकाम्या जागेवरसुद्धा Mouse Events detect होतील
         mapPane.setPickOnBounds(true);
@@ -295,22 +304,21 @@ public class MapView extends BorderPane {
 
     // RESET MAP POSITION
 
-    private void resetMapPosition() {
+   private void resetMapPosition() {
 
-        if (mapContainer.getWidth() <= 0 ||
-                mapContainer.getHeight() <= 0) {
-            return;
-        }
-
-        mapPane.setTranslateX(
-                mapContainer.getWidth() / 2 - 640
-        );
-
-        mapPane.setTranslateY(
-                mapContainer.getHeight() / 2 - 640
-        );
+    if (mapContainer.getWidth() <= 0 ||
+            mapContainer.getHeight() <= 0) {
+        return;
     }
 
+    mapPane.setTranslateX(
+            mapContainer.getWidth() / 2 - 640
+    );
+
+    mapPane.setTranslateY(
+            mapContainer.getHeight() / 2 - 640
+    );
+}
     // WORLD COORDINATES
 
     private double longitudeToWorldX(double lon) {
