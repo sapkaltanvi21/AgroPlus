@@ -275,7 +275,7 @@ private void showLoginForm() {
 
             if (loginTask.getValue()) {
 
-                new DeliveryPartnerDashboard().show(primaryStage);
+                new DeliveryPartnerDashboard(authController.getLocalId()).show(primaryStage);
 
             } else {
 
