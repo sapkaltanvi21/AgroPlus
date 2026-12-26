@@ -714,7 +714,7 @@ public class NurseryLoginPage {
             }
         };
 
-        task.setOnSucceeded(e -> {
+            task.setOnSucceeded(e -> {
 
             loginButton.setDisable(false);
 
@@ -734,6 +734,7 @@ public class NurseryLoginPage {
                 "Login Successful",
                 "Welcome to KrushiNext Nursery Dashboard!"
             );
+            // DIRECTLY OPEN NURSERY DASHBOARD
 
             NurseryDashboard dashboard =
                 new NurseryDashboard();
