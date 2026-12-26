@@ -8,6 +8,23 @@ import javafx.scene.Parent;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
+import com.controller.AuthController;
+import com.controller.FarmerDataController;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
 
 public class MyFarmPage {
 
@@ -16,8 +33,20 @@ public class MyFarmPage {
     private final String LIGHT_GREEN = KrushiNextTheme.LIGHT_GREEN;
     private final String CARD_COLOR = KrushiNextTheme.CARD_GREEN;
     private final String BORDER_COLOR = KrushiNextTheme.MINT_GREEN;
-
+    private double selectedLatitude = 0.0;
+    private double selectedLongitude = 0.0;
     private final String FIELD_COLOR = "#D6F4D6";
+    private final FarmerDataController dataController;
+
+    public MyFarmPage(AuthController authController) {
+        dataController = authController == null
+                || authController.getIdToken() == null
+                || authController.getLocalId() == null
+                ? null
+                : new FarmerDataController(
+                        authController.getIdToken(),
+                        authController.getLocalId());
+    }
 
     public Parent getView() {
 
@@ -174,6 +203,71 @@ public class MyFarmPage {
 
         return label;
     }
+
+    private void getPlaceName(double lat, double lon, TextField location) {
+
+    String url = "https://nominatim.openstreetmap.org/reverse"
+            + "?lat=" + lat
+            + "&lon=" + lon
+            + "&format=jsonv2"
+            + "&accept-language=en";
+
+    HttpClient client = HttpClient.newHttpClient();
+
+    HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(url))
+            .header("User-Agent", "KrushiNext/1.0")
+            .GET()
+            .build();
+
+    client.sendAsync(
+            request,
+            HttpResponse.BodyHandlers.ofString()
+    ).thenAccept(response -> {
+
+        if (response.statusCode() == 200) {
+
+            String json = response.body();
+
+            Pattern pattern = Pattern.compile(
+                    "\"display_name\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\""
+            );
+
+            Matcher matcher = pattern.matcher(json);
+
+            if (matcher.find()) {
+
+                String placeName = matcher.group(1)
+                        .replace("\\\"", "\"")
+                        .replace("\\\\", "\\");
+
+                Platform.runLater(() ->
+                        location.setText(placeName)
+                );
+
+            } else {
+                Platform.runLater(() ->
+                        location.setText("Location name not found")
+                );
+            }
+
+        } else {
+            Platform.runLater(() ->
+                    location.setText("Unable to fetch location")
+            );
+        }
+
+    }).exceptionally(error -> {
+
+        error.printStackTrace();
+
+        Platform.runLater(() ->
+                location.setText("Location lookup failed")
+        );
+
+        return null;
+    });
+}
 
 
     // COMMON TEXT FIELD
@@ -338,6 +432,156 @@ public class MyFarmPage {
         return button;
     }
 
+    private void saveRecord(
+            Button button,
+            Supplier<Boolean> saveOperation,
+            Runnable onSuccess) {
+        if (dataController == null) {
+            showWarning("Please login again to save farm data.");
+            return;
+        }
+
+        button.setDisable(true);
+        Task<Boolean> task = new Task<>() {
+            @Override
+            protected Boolean call() {
+                return saveOperation.get();
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            button.setDisable(false);
+            if (Boolean.TRUE.equals(task.getValue())) {
+                onSuccess.run();
+                new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Farm data saved to Firebase."
+                ).showAndWait();
+            } else {
+                showWarning(dataController.getErrorMessage());
+            }
+        });
+
+        task.setOnFailed(event -> {
+            button.setDisable(false);
+            showWarning("Unable to save farm data.");
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadRecord(
+            String collection,
+            String documentId,
+            Consumer<Map<String, Object>> onLoaded) {
+        if (dataController == null) {
+            return;
+        }
+
+        Task<Map<String, Object>> task = new Task<>() {
+            @Override
+            protected Map<String, Object> call() {
+                return dataController.load(collection, documentId);
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            Map<String, Object> record = task.getValue();
+            if (record != null) {
+                onLoaded.accept(record);
+            } else if (dataController.getErrorMessage() != null) {
+                showWarning(dataController.getErrorMessage());
+            }
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadRecords(
+            String collection,
+            Consumer<List<Map<String, Object>>> onLoaded) {
+        if (dataController == null) {
+            return;
+        }
+
+        Task<List<Map<String, Object>>> task = new Task<>() {
+            @Override
+            protected List<Map<String, Object>> call() {
+                return dataController.loadAll(collection);
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            if (task.getValue().isEmpty()
+                    && dataController.getErrorMessage() != null) {
+                showWarning(dataController.getErrorMessage());
+            } else {
+                onLoaded.accept(task.getValue());
+            }
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void addRecord(
+            Button button,
+            String collection,
+            Map<String, Object> record,
+            Consumer<String> onSuccess) {
+        if (dataController == null) {
+            showWarning("Please login again to save farm data.");
+            return;
+        }
+
+        button.setDisable(true);
+        Task<String> task = new Task<>() {
+            @Override
+            protected String call() {
+                return dataController.add(collection, record);
+            }
+        };
+        task.setOnSucceeded(event -> {
+            button.setDisable(false);
+            String documentId = task.getValue();
+            if (documentId != null) {
+                onSuccess.accept(documentId);
+                new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Farm data saved to Firebase."
+                ).showAndWait();
+            } else {
+                showWarning(dataController.getErrorMessage());
+            }
+        });
+        task.setOnFailed(event -> {
+            button.setDisable(false);
+            showWarning("Unable to save farm data.");
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private String value(Map<String, Object> record, String key) {
+        Object value = record.get(key);
+        return value == null ? "" : value.toString();
+    }
+
+    private double numberValue(Map<String, Object> record, String key) {
+        Object value = record.get(key);
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        return 0.0;
+    }
+
 
     // 1. FARM PROFILE
 
@@ -390,7 +634,21 @@ public class MyFarmPage {
 
             dialog.getDialogPane().setPrefSize(820, 560);
             dialog.getDialogPane().setMinSize(820, 560);
-            dialog.showAndWait();
+            java.util.Optional<ButtonType> result = dialog.showAndWait();
+
+            if (result.isPresent() && result.get() == confirmButton) {
+
+                selectedLatitude = mapView.getLatitude();
+                selectedLongitude = mapView.getLongitude();
+
+                location.setText("Fetching location...");
+
+                getPlaceName(
+                        selectedLatitude,
+                        selectedLongitude,
+                        location
+                );
+            }
         });
 
         TextField area = field("Enter land area in acres");
@@ -409,11 +667,43 @@ public class MyFarmPage {
         grid.add(fieldLabel("Total Land Area"), 0, 3);
         grid.add(area, 1, 3);
 
+        Button saveFarm = saveButton("Save Farm Details");
+        saveFarm.setOnAction(event -> {
+            if (farmName.getText().trim().isEmpty()
+                    || ownerName.getText().trim().isEmpty()
+                    || area.getText().trim().isEmpty()) {
+                showWarning("Enter farm name, owner name and land area.");
+                return;
+            }
+
+            Map<String, Object> record = new HashMap<>();
+            record.put("farmName", farmName.getText().trim());
+            record.put("ownerName", ownerName.getText().trim());
+            record.put("location", location.getText().trim());
+            record.put("latitude", selectedLatitude);
+            record.put("longitude", selectedLongitude);
+            record.put("areaAcres", area.getText().trim());
+            record.put("updatedAt", java.time.Instant.now().toString());
+            saveRecord(saveFarm, () ->
+                    dataController != null
+                            && dataController.save("farms", "profile", record),
+                    () -> {});
+        });
+
         box.getChildren().addAll(
             descriptionLabel("Enter your basic farm details."),
             grid,
-            saveButton("Save Farm Details")
+            saveFarm
         );
+
+        loadRecord("farms", "profile", record -> {
+            farmName.setText(value(record, "farmName"));
+            ownerName.setText(value(record, "ownerName"));
+            location.setText(value(record, "location"));
+            area.setText(value(record, "areaAcres"));
+            selectedLatitude = numberValue(record, "latitude");
+            selectedLongitude = numberValue(record, "longitude");
+        });
 
         return createScroll(box);
     }
@@ -467,14 +757,36 @@ public class MyFarmPage {
             "Note: Enter soil test values from a laboratory report."
         );
 
+        Button saveSoil = saveButton("Save Soil Details");
+        saveSoil.setOnAction(event -> {
+            Map<String, Object> record = new HashMap<>();
+            record.put("soilType", soilType.getValue() == null
+                    ? "" : soilType.getValue());
+            record.put("nitrogen", nitrogen.getText().trim());
+            record.put("phosphorus", phosphorus.getText().trim());
+            record.put("potassium", potassium.getText().trim());
+            record.put("updatedAt", java.time.Instant.now().toString());
+            saveRecord(saveSoil, () ->
+                    dataController != null
+                            && dataController.save("farms", "soil", record),
+                    () -> {});
+        });
+
         box.getChildren().addAll(
             descriptionLabel(
                 "Add details from your soil testing report."
             ),
             grid,
             note,
-            saveButton("Save Soil Details")
+            saveSoil
         );
+
+        loadRecord("farms", "soil", record -> {
+            soilType.setValue(value(record, "soilType"));
+            nitrogen.setText(value(record, "nitrogen"));
+            phosphorus.setText(value(record, "phosphorus"));
+            potassium.setText(value(record, "potassium"));
+        });
 
         return createScroll(box);
     }
@@ -532,13 +844,36 @@ public class MyFarmPage {
         grid.add(fieldLabel("Storage Capacity"), 0, 3);
         grid.add(storage, 1, 3);
 
+        Button saveWater = saveButton("Save Water Details");
+        saveWater.setOnAction(event -> {
+            Map<String, Object> record = new HashMap<>();
+            record.put("waterSource", waterSource.getValue() == null
+                    ? "" : waterSource.getValue());
+            record.put("irrigationMethod", irrigation.getValue() == null
+                    ? "" : irrigation.getValue());
+            record.put("availability", availability.getText().trim());
+            record.put("storageCapacity", storage.getText().trim());
+            record.put("updatedAt", java.time.Instant.now().toString());
+            saveRecord(saveWater, () ->
+                    dataController != null
+                            && dataController.save("farms", "water", record),
+                    () -> {});
+        });
+
         box.getChildren().addAll(
             descriptionLabel(
                 "Manage your farm's water resources."
             ),
             grid,
-            saveButton("Save Water Details")
+            saveWater
         );
+
+        loadRecord("farms", "water", record -> {
+            waterSource.setValue(value(record, "waterSource"));
+            irrigation.setValue(value(record, "irrigationMethod"));
+            availability.setText(value(record, "availability"));
+            storage.setText(value(record, "storageCapacity"));
+        });
 
         return createScroll(box);
     }
@@ -595,15 +930,23 @@ public class MyFarmPage {
                 return;
             }
 
-            cropList.appendText(
-                "Crop: " + cropName.getText() +
-                " | Area: " + cropArea.getText() +
-                " | Stage: " + stage.getValue() + "\n\n"
-            );
-
-            cropName.clear();
-            cropArea.clear();
-            stage.setValue(null);
+            Map<String, Object> record = new HashMap<>();
+            record.put("cropName", cropName.getText().trim());
+            record.put("areaAcres", cropArea.getText().trim());
+            record.put("stage", stage.getValue());
+            record.put("progress", 0.0);
+            record.put("health", "Growing Normally");
+            record.put("updatedAt", java.time.Instant.now().toString());
+            addRecord(add, "crops", record, documentId -> {
+                cropList.appendText(
+                    "Crop: " + cropName.getText().trim() +
+                    " | Area: " + cropArea.getText().trim() +
+                    " | Stage: " + stage.getValue() + "\n\n"
+                );
+                cropName.clear();
+                cropArea.clear();
+                stage.setValue(null);
+            });
         });
 
         box.getChildren().addAll(
@@ -614,6 +957,17 @@ public class MyFarmPage {
             heading("Added Crops"),
             cropList
         );
+
+        loadRecords("crops", records -> {
+            cropList.clear();
+            for (Map<String, Object> record : records) {
+                cropList.appendText(
+                    "Crop: " + value(record, "cropName")
+                    + " | Area: " + value(record, "areaAcres")
+                    + " | Stage: " + value(record, "stage") + "\n\n"
+                );
+            }
+        });
 
         return createScroll(box);
     }
@@ -672,15 +1026,20 @@ public class MyFarmPage {
                 return;
             }
 
-            equipmentList.appendText(
-                "Equipment: " + equipmentName.getText() +
-                " | Quantity: " + quantity.getText() +
-                " | Condition: " + condition.getValue() + "\n\n"
-            );
-
-            equipmentName.clear();
-            quantity.clear();
-            condition.setValue(null);
+            Map<String, Object> record = new HashMap<>();
+            record.put("name", equipmentName.getText().trim());
+            record.put("quantity", quantity.getText().trim());
+            record.put("condition", condition.getValue());
+            addRecord(add, "equipment", record, documentId -> {
+                equipmentList.appendText(
+                    "Equipment: " + equipmentName.getText().trim()
+                    + " | Quantity: " + quantity.getText().trim()
+                    + " | Condition: " + condition.getValue() + "\n\n"
+                );
+                equipmentName.clear();
+                quantity.clear();
+                condition.setValue(null);
+            });
         });
 
         box.getChildren().addAll(
@@ -691,6 +1050,18 @@ public class MyFarmPage {
             heading("Equipment List"),
             equipmentList
         );
+
+        loadRecords("equipment", records -> {
+            equipmentList.clear();
+            for (Map<String, Object> record : records) {
+                equipmentList.appendText(
+                    "Equipment: " + value(record, "name")
+                    + " | Quantity: " + value(record, "quantity")
+                    + " | Condition: " + value(record, "condition")
+                    + "\n\n"
+                );
+            }
+        });
 
         return createScroll(box);
     }
@@ -757,15 +1128,21 @@ public class MyFarmPage {
                 return;
             }
 
-            activityList.appendText(
-                "Date: " + activityDate.getText() +
-                " | Activity: " + activityType.getValue() +
-                "\nDetails: " + description.getText() + "\n\n"
-            );
-
-            activityDate.clear();
-            activityType.setValue(null);
-            description.clear();
+            Map<String, Object> record = new HashMap<>();
+            record.put("activityDate", activityDate.getText().trim());
+            record.put("activityType", activityType.getValue());
+            record.put("description", description.getText().trim());
+            addRecord(add, "activities", record, documentId -> {
+                activityList.appendText(
+                    "Date: " + activityDate.getText().trim()
+                    + " | Activity: " + activityType.getValue()
+                    + "\nDetails: " + description.getText().trim()
+                    + "\n\n"
+                );
+                activityDate.clear();
+                activityType.setValue(null);
+                description.clear();
+            });
         });
 
         box.getChildren().addAll(
@@ -776,6 +1153,18 @@ public class MyFarmPage {
             heading("Activity History"),
             activityList
         );
+
+        loadRecords("activities", records -> {
+            activityList.clear();
+            for (Map<String, Object> record : records) {
+                activityList.appendText(
+                    "Date: " + value(record, "activityDate")
+                    + " | Activity: " + value(record, "activityType")
+                    + "\nDetails: " + value(record, "description")
+                    + "\n\n"
+                );
+            }
+        });
 
         return createScroll(box);
     }
