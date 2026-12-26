@@ -10,10 +10,8 @@ import javafx.scene.text.FontWeight;
 
 public class AdminSettings {
 
-    private final String GREEN = "#176B45";
-    private final String DARK_GREEN = "#10452F";
-    private final String BACKGROUND = "#F5EBD7";
-    private final String GREY = "#718078";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+    private final String GREY = KrushiNextTheme.MUTED_TEXT;
 
     private TextField nameField;
     private TextField emailField;
@@ -34,11 +32,9 @@ public class AdminSettings {
 
         VBox content = new VBox(18);
 
-        content.setPadding(new Insets(25));
-
-        content.setStyle(
-                "-fx-background-color: " + BACKGROUND + ";"
-        );
+        content.setPadding(new Insets(24, 28, 20, 28));
+        content.setFillWidth(true);
+        content.setStyle("-fx-background-color: transparent;");
 
         content.getChildren().addAll(
                 createPageHeader(),
@@ -53,20 +49,10 @@ public class AdminSettings {
 
         scrollPane.setFitToWidth(true);
 
-        scrollPane.setHbarPolicy(
-                ScrollPane.ScrollBarPolicy.NEVER
-        );
-
-        scrollPane.setVbarPolicy(
-                ScrollPane.ScrollBarPolicy.AS_NEEDED
-        );
-
-        scrollPane.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-background: transparent;"
-        );
+        KrushiNextTheme.applyScrollPane(scrollPane);
 
         VBox page = new VBox(scrollPane);
+        KrushiNextTheme.applyDashboardBackground(page);
 
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
 
@@ -83,9 +69,7 @@ public class AdminSettings {
 
         Label title = new Label("⚙ Settings");
 
-        title.setFont(
-                Font.font("Arial", FontWeight.BOLD, 27)
-        );
+        title.setFont(Font.font("Arial", FontWeight.BOLD, 28));
 
         title.setTextFill(Color.web(DARK_GREEN));
 
@@ -93,7 +77,7 @@ public class AdminSettings {
                 "Manage your account and application preferences."
         );
 
-        subtitle.setFont(Font.font("Arial", 13));
+        subtitle.setFont(Font.font("Arial", 14));
 
         subtitle.setTextFill(Color.web(GREY));
 
@@ -229,6 +213,7 @@ public class AdminSettings {
         );
 
         languageBox.setValue("English");
+        KrushiNextTheme.applyInput(languageBox);
 
         dateFormatBox = new ComboBox<>();
 
@@ -239,6 +224,7 @@ public class AdminSettings {
         );
 
         dateFormatBox.setValue("DD-MM-YYYY");
+        KrushiNextTheme.applyInput(dateFormatBox);
 
         GridPane grid = new GridPane();
 
@@ -576,14 +562,29 @@ public class AdminSettings {
 
         card.setMaxWidth(Double.MAX_VALUE);
 
-        card.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 14;" +
-                "-fx-border-color: #E8DFC8;" +
-                "-fx-border-width: 1;" +
-                "-fx-border-radius: 14;" +
-                "-fx-effect: dropshadow(three-pass-box, rgba(30,80,45,0.07), 8, 0, 0, 3);"
-        );
+        String baseStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+        String hoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.6;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+        card.setStyle(baseStyle);
+        card.setOnMouseEntered(e -> {
+            card.setStyle(hoverStyle);
+            card.setTranslateY(-3);
+        });
+        card.setOnMouseExited(e -> {
+            card.setStyle(baseStyle);
+            card.setTranslateY(0);
+        });
 
         return card;
     }
@@ -623,13 +624,7 @@ public class AdminSettings {
 
         field.setMaxWidth(Double.MAX_VALUE);
 
-        field.setStyle(
-                "-fx-background-color: #FFFFFF;" +
-                "-fx-border-color: #D9E6D9;" +
-                "-fx-border-radius: 8;" +
-                "-fx-background-radius: 8;" +
-                "-fx-padding: 8;"
-        );
+        KrushiNextTheme.applyInput(field);
 
         return field;
     }
@@ -701,10 +696,28 @@ public class AdminSettings {
                 new Insets(10, 12, 10, 12)
         );
 
-        row.setStyle(
-                "-fx-background-color: #F5F9F4;" +
-                "-fx-background-radius: 8;"
-        );
+        String rowStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 12;" +
+                "-fx-border-width: 1;";
+        String rowHoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 12;" +
+                "-fx-border-width: 1.4;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 12, 0.15, 0, 4);";
+        row.setStyle(rowStyle);
+        row.setOnMouseEntered(e -> {
+            row.setStyle(rowHoverStyle);
+            row.setTranslateY(-2);
+        });
+        row.setOnMouseExited(e -> {
+            row.setStyle(rowStyle);
+            row.setTranslateY(0);
+        });
 
         row.getChildren().add(checkBox);
 
@@ -729,11 +742,11 @@ public class AdminSettings {
                 new Insets(10, 20, 10, 20)
         );
 
-        button.setStyle(
-                "-fx-background-color: " + GREEN + ";" +
-                "-fx-background-radius: 8;" +
-                "-fx-cursor: hand;"
-        );
+        KrushiNextTheme.applyPrimaryButton(button);
+        button.setOnMouseEntered(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(button, true));
+        button.setOnMouseExited(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(button, false));
 
         return button;
     }

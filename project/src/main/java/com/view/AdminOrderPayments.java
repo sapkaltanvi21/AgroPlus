@@ -36,25 +36,21 @@ private javafx.collections.ObservableList<Order> orderList =
 private javafx.collections.transformation.FilteredList<Order> filteredOrders;
 
     // Theme Colors
-    private final String DARK_GREEN = "#176B45";
-    private final String LIGHT_GREEN = "#EAF6E9";
-    private final String BACKGROUND = "#F5F9F4";
-
     public VBox getPageContent() {
 
-        contentArea = new VBox(20);
-        contentArea.setPadding(new Insets(25));
-        contentArea.setStyle("-fx-background-color: " + BACKGROUND + ";");
+        contentArea = new VBox(18);
+        contentArea.setPadding(new Insets(18, 24, 24, 24));
+        contentArea.setFillWidth(true);
+        contentArea.setMinWidth(0);
+        KrushiNextTheme.applyDashboardBackground(contentArea);
 
         // Page Heading
         Label title = new Label("Orders & Payments");
-        title.setFont(Font.font("Arial", FontWeight.BOLD, 26));
-        title.setTextFill(Color.web(DARK_GREEN));
+        title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
                 "Manage crop orders and monitor payment transactions.");
-        subtitle.setFont(Font.font("Arial", 14));
-        subtitle.setTextFill(Color.web("#666666"));
+        KrushiNextTheme.applySubheading(subtitle);
 
         VBox heading = new VBox(7, title, subtitle);
 
@@ -77,7 +73,14 @@ private javafx.collections.transformation.FilteredList<Order> filteredOrders;
         tableSection
 );
 
-        return contentArea;
+        ScrollPane scrollPane = new ScrollPane(contentArea);
+        KrushiNextTheme.applyScrollPane(scrollPane);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
+        VBox page = new VBox(scrollPane);
+        VBox.setVgrow(scrollPane, Priority.ALWAYS);
+        return page;
     }
 
     
@@ -104,6 +107,10 @@ private HBox createSummaryCards() {
             confirmedOrders,
             completedOrders
     );
+
+    for (javafx.scene.Node card : cards.getChildren()) {
+        HBox.setHgrow(card, Priority.ALWAYS);
+    }
 
     return cards;
 }
@@ -135,6 +142,10 @@ private HBox createPaymentCards() {
             failedPayments
     );
 
+    for (javafx.scene.Node card : cards.getChildren()) {
+        HBox.setHgrow(card, Priority.ALWAYS);
+    }
+
     return cards;
 }
 
@@ -150,22 +161,23 @@ private VBox createCard(
 
     VBox card = new VBox(12);
     card.setPadding(new Insets(18));
-    card.setPrefWidth(250);
+    card.setMinWidth(150);
     card.setPrefHeight(115);
+    card.setMaxWidth(Double.MAX_VALUE);
     card.setAlignment(Pos.CENTER_LEFT);
 
-    card.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #E1E9E0;" +
-            "-fx-border-radius: 12;"
-    );
+    applyOrderGlassEffect(card);
 
     Label iconLabel = new Label(icon);
     iconLabel.setFont(Font.font(22));
+    iconLabel.setTextFill(Color.BLACK);
     iconLabel.setStyle(
-            "-fx-background-color: " + bgColor + ";" +
+            "-fx-text-fill: black;" +
+            "-fx-background-color: rgba(255,255,255,0.62);" +
             "-fx-background-radius: 8;" +
+            "-fx-border-color: " + bgColor + ";" +
+            "-fx-border-radius: 8;" +
+            "-fx-border-width: 1;" +
             "-fx-padding: 8;"
     );
 
@@ -217,6 +229,33 @@ case "Failed Payments":
     return card;
 }
 
+private void applyOrderGlassEffect(Region panel) {
+    String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+    String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+    panel.setStyle(normalStyle);
+    panel.setOnMouseEntered(e -> {
+        panel.setStyle(hoverStyle);
+        panel.setTranslateY(-3);
+    });
+    panel.setOnMouseExited(e -> {
+        panel.setStyle(normalStyle);
+        panel.setTranslateY(0);
+    });
+}
+
 
     
 private VBox createFilterSection() {
@@ -224,16 +263,10 @@ private VBox createFilterSection() {
     VBox filterBox = new VBox(15);
     filterBox.setPadding(new Insets(18));
 
-    filterBox.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #E1E9E0;" +
-            "-fx-border-radius: 12;"
-    );
+    applyOrderGlassEffect(filterBox);
 
     Label filterTitle = new Label("Search & Filters");
-    filterTitle.setFont(Font.font("Arial", FontWeight.BOLD, 17));
-    filterTitle.setTextFill(Color.web(DARK_GREEN));
+    KrushiNextTheme.applyHeading(filterTitle);
 
     // Search Field
     searchField = new TextField();
@@ -267,27 +300,33 @@ private VBox createFilterSection() {
     paymentStatus.setPrefWidth(160);
     paymentStatus.setPrefHeight(38);
     // Filter Controls Styling
-String inputStyle =
-        "-fx-background-color: #FFFFFF;" +
-        "-fx-border-color: #D5E2D4;" +
-        "-fx-border-radius: 7;" +
-        "-fx-background-radius: 7;" +
-        "-fx-font-size: 13px;";
-
-searchField.setStyle(inputStyle);
-orderStatus.setStyle(inputStyle);
-paymentStatus.setStyle(inputStyle);
+KrushiNextTheme.applyInput(searchField);
+KrushiNextTheme.applyInput(orderStatus);
+KrushiNextTheme.applyInput(paymentStatus);
 
 
     // Clear Button
     Button clearButton = new Button("Clear Filters");
     clearButton.setPrefHeight(38);
-    clearButton.setStyle(
-            "-fx-background-color: #EAF6E9;" +
-            "-fx-text-fill: #176B45;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 7;"
-    );
+    KrushiNextTheme.applySecondaryButton(clearButton);
+    clearButton.setOnMouseEntered(e -> {
+        clearButton.setStyle(
+                "-fx-background-color: rgba(200,235,203,0.95);" +
+                "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";" +
+                "-fx-font-size: 13px;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 22;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 22;" +
+                "-fx-padding: 10 20 10 20;" +
+                "-fx-cursor: hand;"
+        );
+        clearButton.setTranslateY(-1);
+    });
+    clearButton.setOnMouseExited(e -> {
+        KrushiNextTheme.applySecondaryButton(clearButton);
+        clearButton.setTranslateY(0);
+    });
 
     clearButton.setOnAction(e -> {
         searchField.clear();
@@ -316,22 +355,15 @@ private VBox createOrdersTableSection() {
     VBox tableBox = new VBox(15);
     tableBox.setPadding(new Insets(20));
 
-    tableBox.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #E1E9E0;" +
-            "-fx-border-radius: 12;"
-    );
+    applyOrderGlassEffect(tableBox);
 
     Label tableTitle = new Label("All Orders");
-    tableTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
-    tableTitle.setTextFill(Color.web(DARK_GREEN));
+    KrushiNextTheme.applyHeading(tableTitle);
 
     Label subtitle = new Label(
             "View crop orders and their payment information."
     );
-    subtitle.setTextFill(Color.web("#777777"));
-    subtitle.setFont(Font.font(12));
+    KrushiNextTheme.applyMutedText(subtitle);
 
     TableView<Order> orderTable = new TableView<>();
 
@@ -341,11 +373,15 @@ private VBox createOrdersTableSection() {
     );
     // Table Styling
 orderTable.setStyle(
-        "-fx-background-color: white;" +
-        "-fx-background-radius: 10;" +
-        "-fx-border-color: #E1E9E0;" +
-        "-fx-border-radius: 10;" +
-        "-fx-padding: 5;"
+        "-fx-background-color: rgba(193,235,190,0.52);" +
+        "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+        "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+        "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+        "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+        "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+        "-fx-background-radius: 14;" +
+        "-fx-border-color: rgba(255,255,255,0.82);" +
+        "-fx-border-radius: 14;"
 );
 
 // Row Height
@@ -437,11 +473,11 @@ orderTable.setPlaceholder(
         private final Button viewButton = new Button("View");
 
         {
-            viewButton.setStyle(
-                    "-fx-background-color: #176B45;" +
-                    "-fx-text-fill: white;" +
-                    "-fx-background-radius: 6;"
-            );
+            KrushiNextTheme.applyPrimaryButton(viewButton);
+            viewButton.setOnMouseEntered(e ->
+                    KrushiNextTheme.applyPrimaryButtonHover(viewButton, true));
+            viewButton.setOnMouseExited(e ->
+                    KrushiNextTheme.applyPrimaryButtonHover(viewButton, false));
 
             viewButton.setOnAction(event -> {
                 Order order = getTableView()
@@ -458,6 +494,20 @@ orderTable.setPlaceholder(
             setGraphic(empty ? null : viewButton);
         }
     });
+
+    orderTable.getColumns().addAll(
+            idCol,
+            farmerCol,
+            buyerCol,
+            cropCol,
+            quantityCol,
+            amountCol,
+            orderStatusCol,
+            paymentStatusCol,
+            actionCol
+    );
+    applyOrderTableTheme(orderTable);
+
     // Add Sample Orders
 orderList.addAll(
         new Order("OR001", "Rahul Patil", "Green Agro",
@@ -497,6 +547,59 @@ orderTable.setItems(filteredOrders);
     );
 
     return tableBox;
+}
+
+private void applyOrderTableTheme(TableView<?> table) {
+    Runnable styleTable = () -> javafx.application.Platform.runLater(() -> {
+        for (javafx.scene.Node header :
+                table.lookupAll(".column-header-background")) {
+            header.setStyle(
+                    "-fx-background-color: linear-gradient(to right, " +
+                    KrushiNextTheme.DARK_GREEN + ", " +
+                    KrushiNextTheme.PRIMARY_GREEN + ");"
+            );
+        }
+        for (javafx.scene.Node header : table.lookupAll(".column-header")) {
+            header.setStyle(
+                    "-fx-background-color: transparent;" +
+                    "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                    "rgba(255,255,255,0.18) transparent;"
+            );
+        }
+        for (javafx.scene.Node node :
+                table.lookupAll(".column-header .label")) {
+            if (node instanceof Label) {
+                ((Label) node).setTextFill(Color.WHITE);
+                ((Label) node).setFont(
+                        Font.font("Arial", FontWeight.BOLD, 12)
+                );
+            }
+        }
+        for (javafx.scene.Node node : table.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar) {
+                ScrollBar bar = (ScrollBar) node;
+                bar.setOpacity(0);
+                bar.setMouseTransparent(true);
+                bar.setMinWidth(0);
+                bar.setPrefWidth(0);
+                bar.setMaxWidth(0);
+                bar.setMinHeight(0);
+                bar.setPrefHeight(0);
+                bar.setMaxHeight(0);
+            }
+        }
+    });
+
+    table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+        if (newScene != null) {
+            styleTable.run();
+        }
+    });
+    table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+        if (newSkin != null) {
+            styleTable.run();
+        }
+    });
 }
 
 // Order Model Class
@@ -575,7 +678,7 @@ private void showOrderDetails(Order order) {
     details.setPadding(new Insets(20));
     details.setPrefWidth(420);
 
-    details.setStyle("-fx-background-color: #F5F9F4;");
+    details.setStyle(KrushiNextTheme.GLASS_CARD_STYLE);
 
     Label farmer = new Label("Farmer: " + order.getFarmer());
     Label buyer = new Label("Buyer: " + order.getBuyer());
@@ -612,6 +715,7 @@ private void showOrderDetails(Order order) {
     );
 
     dialog.getDialogPane().setContent(details);
+    dialog.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
     dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
     dialog.showAndWait();
