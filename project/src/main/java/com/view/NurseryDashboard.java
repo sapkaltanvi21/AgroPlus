@@ -47,6 +47,7 @@ public class NurseryDashboard {
     private final String darkGreen = "#0e3d29";
     private final String natureGreen = "#246B45";
     private final String lightGreen = "#A8D76A";
+    
     private final String background = "#E8F5E9";
     private final String cardColor = "#FEFCF7";
     private final String muted = "#626B62";
