@@ -98,16 +98,6 @@ public class MyNurseryProfile {
         details.getChildren().addAll(nurseryName, owner, id, verified);
         banner.getChildren().addAll(logoPane, details);
 
-        // STATISTICS
-        HBox stats = new HBox(15);
-        stats.getChildren().addAll(
-                stat("🌱", "Total Products", "120"),
-                stat("📦", "Total Orders", "85"),
-                stat("👥", "Customers", "64"),
-                stat("⭐", "Reviews", "45"),
-                stat("📊", "Rating", "4.5/5")
-        );
-
         // NURSERY INFORMATION
         VBox nursery = section("🏡 Nursery Information");
         GridPane nurseryGrid = createGrid();
@@ -116,11 +106,6 @@ public class MyNurseryProfile {
         addField(nurseryGrid, 1, 0, "Owner Name", "Nursery Owner");
         addField(nurseryGrid, 0, 1, "Contact Number", "+91 9876543210");
         addField(nurseryGrid, 1, 1, "Email Address", "nursery@gmail.com");
-        addField(nurseryGrid, 0, 2, "Established Year", "2018");
-        addField(nurseryGrid, 1, 2, "Nursery Area", "5 Acres");
-        addField(nurseryGrid, 0, 3, "Employees", "12");
-        addField(nurseryGrid, 1, 3, "Nursery Type", "Retail & Wholesale");
-
         nursery.getChildren().add(nurseryGrid);
 
         // LOCATION
@@ -149,19 +134,6 @@ public class MyNurseryProfile {
 
         business.getChildren().add(businessGrid);
 
-        // DOCUMENTS
-        VBox documentsSection = section("📄 Certifications & Documents");
-        VBox documents = new VBox(12);
-
-        documents.getChildren().addAll(
-                documentCard("📜", "Nursery Registration Certificate"),
-                documentCard("📋", "Business License"),
-                documentCard("📑", "GST Certificate"),
-                documentCard("🏅", "Quality Certification")
-        );
-
-        documentsSection.getChildren().add(documents);
-
         // SOCIAL MEDIA
         VBox social = section("🌐 Social Media & Contact Links");
         GridPane socialGrid = createGrid();
@@ -172,19 +144,6 @@ public class MyNurseryProfile {
         addField(socialGrid, 1, 1, "YouTube", "Green Valley Nursery");
 
         social.getChildren().add(socialGrid);
-
-        // ACCOUNT SETTINGS
-        VBox settingsSection = section("⚙ Account Settings");
-        VBox settings = new VBox(12);
-
-        settings.getChildren().addAll(
-                settingRow("🔐", "Change Password"),
-                settingRow("📧", "Update Email Address"),
-                settingRow("📱", "Update Mobile Number"),
-                settingRow("🔔", "Notification Preferences")
-        );
-
-        settingsSection.getChildren().add(settings);
 
         Label footer = new Label(
                 "© 2026 AgroPlus | Growing Together, Greener Tomorrow 🌱"
@@ -198,10 +157,9 @@ public class MyNurseryProfile {
         );
 
         page.getChildren().addAll(
-                header, banner, stats,
+                header, banner,
                 nursery, location, business,
-                documentsSection,
-                social, settingsSection, footer
+                social, footer
         );
 
         ScrollPane scroll = new ScrollPane(page);
@@ -233,31 +191,6 @@ public class MyNurseryProfile {
         page.setBackground(Background.EMPTY);
 
         root.setCenter(scroll);
-    }
-
-    private VBox stat(String icon, String title, String value) {
-
-        VBox card = new VBox(10);
-        card.setAlignment(Pos.CENTER);
-        card.setPadding(new Insets(18));
-        card.setPrefWidth(200);
-
-        KrushiNextTheme.applyCard(card);
-
-        Label i = new Label(icon);
-        i.setStyle("-fx-font-size: 25px;");
-
-        Label v = new Label(value);
-        v.setFont(Font.font("Arial", FontWeight.BOLD, 23));
-        v.setStyle("-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";");
-
-        Label t = new Label(title);
-        t.setStyle("-fx-text-fill: #66776A;");
-
-        card.getChildren().addAll(i, v, t);
-        HBox.setHgrow(card, Priority.ALWAYS);
-
-        return card;
     }
 
     private VBox section(String title) {
@@ -312,71 +245,6 @@ public class MyNurseryProfile {
 
         field.getChildren().addAll(name, data);
         grid.add(field, col, row);
-    }
-
-    private HBox documentCard(String icon, String title) {
-
-        HBox row = new HBox(15);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(13));
-        KrushiNextTheme.applyInnerCard(row);
-
-        Label i = new Label(icon);
-        i.setStyle("-fx-font-size: 23px;");
-
-        Label name = new Label(title);
-        name.setStyle("-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";");
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        Button view = new Button("View");
-        KrushiNextTheme.applyPrimaryButton(view);
-
-        view.setOnAction(e -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Document");
-            alert.setHeaderText(title);
-            alert.setContentText("No document uploaded yet.");
-            alert.showAndWait();
-        });
-
-        row.getChildren().addAll(i, name, spacer, view);
-        return row;
-    }
-
-    private HBox settingRow(String icon, String title) {
-
-        HBox row = new HBox(15);
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(13));
-        KrushiNextTheme.applyInnerCard(row);
-
-        Label i = new Label(icon);
-        Label name = new Label(title);
-        name.setStyle("-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";");
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        Button manage = new Button("Manage →");
-        manage.setStyle(
-                "-fx-background-color: transparent;"
-                + "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";"
-                + "-fx-font-weight: bold;"
-        );
-
-        manage.setOnAction(e -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Account Settings");
-            alert.setHeaderText(title);
-            alert.setContentText(
-                    "Connect this option to your account settings.");
-            alert.showAndWait();
-        });
-
-        row.getChildren().addAll(i, name, spacer, manage);
-        return row;
     }
 
     private void showEditDialog() {

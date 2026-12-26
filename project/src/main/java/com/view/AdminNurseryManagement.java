@@ -49,8 +49,6 @@ public class AdminNurseryManagement {
     private Label totalLabel;
     private Label activeLabel;
     private Label pendingLabel;
-    private Label approvedLabel;
-    private Label rejectedLabel;
 
     private TextField searchField;
 
@@ -167,23 +165,10 @@ public class AdminNurseryManagement {
 
         });
 
-        Button addButton = new Button("+ Add New Nursery");
-
-        KrushiNextTheme.applyPrimaryButton(addButton);
-
-        addButton.setOnAction(e -> showNurseryForm(null));
-
-        Region spacer = new Region();
-        HBox heading = new HBox(
-        15,
-        backButton,
-        titleBox,
-        spacer,
-        addButton
-);
+        HBox heading = new HBox(15, backButton, titleBox);
 
 
-        
+
 
         heading.setAlignment(Pos.CENTER_LEFT);
 
@@ -199,8 +184,6 @@ public class AdminNurseryManagement {
         totalLabel = new Label("0");
         activeLabel = new Label("0");
         pendingLabel = new Label("0");
-        approvedLabel = new Label("0");
-        rejectedLabel = new Label("0");
 
         HBox cards = new HBox(15);
 
@@ -223,27 +206,11 @@ public class AdminNurseryManagement {
                 ),
 
                 createStatCard(
-                        "Pending Approval",
+                        "Inactive Nurseries",
                         pendingLabel,
-                        "Waiting for Review",
+                        "Currently Inactive",
                         "◷",
                         ORANGE
-                ),
-
-                createStatCard(
-                        "Approved Nurseries",
-                        approvedLabel,
-                        "Verified Nurseries",
-                        "✓",
-                        OLIVE_GREEN
-                ),
-
-                createStatCard(
-                        "Rejected Nurseries",
-                        rejectedLabel,
-                        "Rejected Requests",
-                        "✕",
-                        RED
                 )
         );
 
@@ -873,48 +840,20 @@ public class AdminNurseryManagement {
     // =====================================================
 
     private void updateCards() {
-
         int total = nurseries.size();
-
         int active = 0;
-
         int pending = 0;
 
-        int approved = 0;
-
-        int rejected = 0;
-
         for (Nursery nursery : nurseries) {
-
             switch (nursery.getStatus()) {
-
-                case "Active":
-                    active++;
-                    break;
-
-                case "Pending":
-                    pending++;
-                    break;
-
-                case "Approved":
-                    approved++;
-                    break;
-
-                case "Rejected":
-                    rejected++;
-                    break;
+                case "Active" -> active++;
+                case "Pending" -> pending++;
             }
         }
 
         totalLabel.setText(String.valueOf(total));
-
         activeLabel.setText(String.valueOf(active));
-
         pendingLabel.setText(String.valueOf(pending));
-
-        approvedLabel.setText(String.valueOf(approved));
-
-        rejectedLabel.setText(String.valueOf(rejected));
     }
 
     // =====================================================

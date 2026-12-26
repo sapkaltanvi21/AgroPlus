@@ -114,21 +114,12 @@ public class AdminCropProgress {
                 KrushiNextTheme.CARD_GREEN
         );
 
-        VBox attentionCard = createProgressCard(
-                "⚠", "12",
-                "Needs Attention",
-                "Requires Monitoring",
-                "#FFF2D9"
-        );
-
         HBox.setHgrow(totalCard, Priority.ALWAYS);
         HBox.setHgrow(onTrackCard, Priority.ALWAYS);
-        HBox.setHgrow(attentionCard, Priority.ALWAYS);
 
         cards.getChildren().addAll(
                 totalCard,
-                onTrackCard,
-                attentionCard
+                onTrackCard
         );
 
         return cards;
@@ -357,20 +348,6 @@ public class AdminCropProgress {
                 new SimpleStringProperty(
                         data.getValue().land));
 
-        TableColumn<CropRecord, String> sowingCol =
-                new TableColumn<>("Sowing Date");
-
-        sowingCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().sowingDate));
-
-        TableColumn<CropRecord, String> harvestCol =
-                new TableColumn<>("Harvest Date");
-
-        harvestCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().harvestDate));
-
         // PROGRESS BAR COLUMN
         TableColumn<CropRecord, Number> progressCol =
                 new TableColumn<>("Progress");
@@ -515,8 +492,6 @@ public class AdminCropProgress {
                 cropCol,
                 seasonCol,
                 landCol,
-                sowingCol,
-                harvestCol,
                 progressCol,
                 statusCol,
                 actionCol

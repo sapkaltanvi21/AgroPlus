@@ -42,8 +42,6 @@ public class FarmerManagementPage {
         private Label totalLabel;
         private Label activeLabel;
         private Label pendingLabel;
-        private Label approvedLabel;
-        private Label rejectedLabel;
 
         private TextField searchField;
         private ComboBox<String> statusFilter;
@@ -109,8 +107,6 @@ public class FarmerManagementPage {
                 totalLabel = new Label("0");
                 activeLabel = new Label("0");
                 pendingLabel = new Label("0");
-                approvedLabel = new Label("0");
-                rejectedLabel = new Label("0");
 
                 cards.getChildren().addAll(
 
@@ -120,14 +116,8 @@ public class FarmerManagementPage {
                                 createCard("🌱", "Active Farmers",
                                                 activeLabel, "#DCEFE5"),
 
-                                createCard("⏳", "Pending Farmers",
-                                                pendingLabel, PINK),
-
-                                createCard("✓", "Approved Farmers",
-                                                approvedLabel, "#E4EEDB"),
-
-                                createCard("✕", "Rejected Farmers",
-                                                rejectedLabel, "#F8E1DF"));
+                                createCard("⏸", "Inactive Farmers",
+                                                pendingLabel, PINK));
 
                 updateCards();
 
@@ -240,27 +230,14 @@ KrushiNextTheme.applyInput(searchField);
                 searchField.setPrefWidth(280);
 KrushiNextTheme.applyInput(searchField);
 
-                // Add Farmer Button
-
-                Button addButton = new Button("+ Add New Farmer");
-                KrushiNextTheme.applyPrimaryButton(addButton);
-
-                addButton.setOnAction(e -> showFarmerForm(null));
-
                 HBox filters = new HBox(12);
 
                 filters.setAlignment(Pos.CENTER_LEFT);
 
-                Region spacer = new Region();
-
-                HBox.setHgrow(spacer, Priority.ALWAYS);
-
                 filters.getChildren().addAll(
                                 searchField,
                                 statusFilter,
-                                locationFilter,
-                                spacer,
-                                addButton);
+                                locationFilter);
 
                 // Table
 
@@ -555,15 +532,6 @@ KrushiNextTheme.applyInput(searchField);
                                                 .filter(f -> f.getStatus().equals("Pending"))
                                                 .count()));
 
-                approvedLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Approved"))
-                                                .count()));
-
-                rejectedLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Rejected"))
-                                                .count()));
         }
 
         // ================= PROFILE =================

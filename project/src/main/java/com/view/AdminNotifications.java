@@ -338,13 +338,6 @@ public class AdminNotifications {
                         "🛒"
                 ),
 
-                new NotificationData(
-                        "Buyback Agreement",
-                        "New buyback agreement created.",
-                        "19 Dec 2026",
-                        true,
-                        "🤝"
-                ),
 
                 new NotificationData(
                         "Crop Progress Update",
