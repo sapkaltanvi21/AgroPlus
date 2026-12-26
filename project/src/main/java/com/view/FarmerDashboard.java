@@ -52,6 +52,7 @@ import com.controller.OrderController;
 import com.model.OrderModel;
 import com.model.NurseryProductModel;
 import com.model.WeatherModel;
+import com.service.GroqAIService;
 import javafx.application.Platform;
 
 public class FarmerDashboard {
@@ -78,6 +79,9 @@ public class FarmerDashboard {
     private GrowthController growthController;
     private FarmerDataController farmerDataController;
     private final List<OrderInfo> myOrders = new ArrayList<>();
+    private final GroqAIService groqAIService = new GroqAIService();
+    private final List<GroqAIService.ChatMessage> aiChatHistory = new ArrayList<>();
+    private String selectedAiLanguage = "English";
 
     public FarmerDashboard() {
         this(null);
@@ -3711,73 +3715,114 @@ applyToChildren.accept(contentArea);
     private void showVoiceAssistant() {
 
         contentArea.getChildren().clear();
-
         contentArea.getChildren().addAll(
-            heading("AI Farming & Voice Assistant"),
-            subheading("Speak naturally in Marathi, Hindi, or English for instant crop, weather, and disease help.")
+            heading("AI Farming Chat & Voice Assistant"),
+            subheading("Ask crop, soil, pest, weather, or farming questions in English, Marathi, or Hindi.")
         );
-
         addBackButton();
 
-        VBox voice = panel("Voice Assistant");
+        VBox voice = panel("AI Farming Chat");
+        Label language = subheading("Selected Language: " + selectedAiLanguage);
+        Button english = actionButton("English", () -> {
+            selectedAiLanguage = "English";
+            language.setText("Selected Language: English");
+        });
+        Button marathi = actionButton("मराठी (Marathi)", () -> {
+            selectedAiLanguage = "Marathi";
+            language.setText("Selected Language: Marathi");
+        });
+        marathi.setStyle(marathi.getStyle() + "-fx-font-family: 'Nirmala UI';");
+        Button hindi = actionButton("हिंदी (Hindi)", () -> {
+            selectedAiLanguage = "Hindi";
+            language.setText("Selected Language: Hindi");
+        });
+        hindi.setStyle(hindi.getStyle() + "-fx-font-family: 'Nirmala UI';");
+        HBox languageRow = new HBox(12, english, marathi, hindi);
+        languageRow.setAlignment(Pos.CENTER_LEFT);
 
-        Label language = subheading("Selected Language: English");
-
-        Button english = actionButton("English", () ->
-            language.setText("Selected Language: English")
-        );
-
-        Button marathi = actionButton("मराठी (Marathi)", () ->
-            language.setText("Selected Language: Marathi")
-        );
-
-        Button hindi = actionButton("हिंदी (Hindi)", () ->
-            language.setText("Selected Language: Hindi")
-        );
-
-        Button microphone = actionButton("🎙  Tap to Speak", () ->
-            showMessage(
-                "Voice Assistant",
-                "Microphone interface selected. Speech recognition needs to be connected."
-            )
-        );
+        TextArea chatLog = new TextArea();
+        chatLog.setEditable(false);
+        chatLog.setWrapText(true);
+        chatLog.setPrefRowCount(12);
+        chatLog.setPromptText("Your conversation with KrushiNext AI will appear here.");
+        applyInputStyle(chatLog);
+        renderAIChatHistory(chatLog);
 
         TextField question = new TextField();
         applyInputStyle(question);
-        question.setPromptText("Type your farming question here...");
+        question.setPromptText("Ask your farming question...");
+        HBox.setHgrow(question, Priority.ALWAYS);
 
-        Button send = actionButton("Send", () -> {
-            if (question.getText().trim().isEmpty()) {
-                showMessage("Message", "Please type your question first.");
-            } else {
-                showMessage(
-                    "Your Question",
-                    question.getText()
-                );
+        Button send = actionButton("Send", () -> { });
+        send.setOnAction(actionEvent -> {
+            String prompt = question.getText().trim();
+            if (prompt.isEmpty()) {
+                showWarning("Please type your farming question first.");
+                return;
             }
+
+            aiChatHistory.add(new GroqAIService.ChatMessage("user", prompt));
+            chatLog.appendText("You: " + prompt + "\n\n");
+            question.clear();
+            send.setDisable(true);
+            List<GroqAIService.ChatMessage> requestConversation = List.copyOf(aiChatHistory);
+            String responseLanguage = selectedAiLanguage;
+
+            Task<String> task = new Task<>() {
+                @Override
+                protected String call() throws Exception {
+                    return groqAIService.ask(requestConversation, responseLanguage);
+                }
+            };
+            task.setOnSucceeded(successEvent -> {
+                String answer = task.getValue();
+                aiChatHistory.add(new GroqAIService.ChatMessage("assistant", answer));
+                chatLog.appendText("KrushiNext AI: " + answer + "\n\n");
+                send.setDisable(false);
+                chatLog.positionCaret(chatLog.getLength());
+            });
+            task.setOnFailed(failureEvent -> {
+                Throwable failure = task.getException();
+                String message = failure == null || failure.getMessage() == null
+                        ? "Unable to contact Groq. Check your connection and try again."
+                        : failure.getMessage();
+                chatLog.appendText("KrushiNext AI: " + message + "\n\n");
+                send.setDisable(false);
+                chatLog.positionCaret(chatLog.getLength());
+            });
+            Thread thread = new Thread(task, "groq-farming-chat");
+            thread.setDaemon(true);
+            thread.start();
         });
 
+        Button microphone = actionButton("Tap to Speak", () ->
+            showMessage(
+                "Voice Assistant",
+                "Microphone speech recognition is not connected yet. You can type your question below."
+            )
+        );
+        HBox questionRow = new HBox(12, question, send, microphone);
+        questionRow.setAlignment(Pos.CENTER_LEFT);
+
         voice.getChildren().addAll(
-            language, english, marathi, hindi, microphone,
-            new Separator(),
-            subheading("Example question: My Oyster mushroom bags show slight yellow spots near the ventilation holes. What should I adjust?"),
-            question, send
+            language,
+            languageRow,
+            chatLog,
+            subheading("Example: My crop leaves have yellow spots. What should I check first?"),
+            questionRow
         );
-
-        VBox conversation = panel("Voice & Chat Conversation");
-
-        conversation.getChildren().addAll(
-            subheading("Rajesh (Voice · 10:14 AM)"),
-            subheading("My Oyster mushroom bags show slight yellow spots near the ventilation holes. What should I adjust?"),
-            subheading("KrushiNext AI Agronomist"),
-            subheading("Yellowing near vent holes usually indicates slight moisture loss from direct airflow. Increase shed humidity to 82–85% using a 4-minute misting cycle and angle the exhaust fan away from the racks.")
-        );
-
-        contentArea.getChildren().addAll(voice, conversation);
+        contentArea.getChildren().add(voice);
     }
 
-    
-private void showSchemes() {
+    private void renderAIChatHistory(TextArea chatLog) {
+        for (GroqAIService.ChatMessage message : aiChatHistory) {
+            String speaker = "assistant".equals(message.role()) ? "KrushiNext AI" : "You";
+            chatLog.appendText(speaker + ": " + message.content() + "\n\n");
+        }
+        chatLog.positionCaret(chatLog.getLength());
+    }
+
+    private void showSchemes() {
 
     contentArea.getChildren().clear();
 
