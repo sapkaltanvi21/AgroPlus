@@ -722,6 +722,14 @@ public class NurseryLoginPage {
                 "Login to Dashboard"
             );
 
+            if (!com.config.FirebaseConfig.getFirebaseConfig()) {
+                showAlert(
+                    "Firebase Configuration Missing",
+                    "Nursery dashboard needs Firebase. Set FIREBASE_SERVICE_ACCOUNT to the path of your Firebase service-account JSON file, then restart the app."
+                );
+                return;
+            }
+
             showAlert(
                 "Login Successful",
                 "Welcome to KrushiNext Nursery Dashboard!"

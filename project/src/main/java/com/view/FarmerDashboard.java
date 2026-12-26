@@ -424,14 +424,8 @@ public class FarmerDashboard {
 
         addMenuHeading(menu, "MONITORING & CARE");
         addMenuButton(menu, "☀  Climate & Weather", "weather");
-        addMenuButton(menu, "◉  Environment Monitoring", "monitoring");
         //addMenuButton(menu, "⌕  Crop Health Analysis", "monitoring");
         addMenuButton(menu, "↗  Growth Management", "growth");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
-        //addMenuButton(menu, "▦  Crop Calendar", "calender");
-        addMenuButton(menu, "▦  Crop Calendar", "calendar");
-        //addMenuButton(menu, "💧  Irrigation Management", "monitoring");
-        addMenuButton(menu, "💧  Irrigation Management", "irrigation");
        // addMenuButton(menu, "▥  Yield Prediction", "finance");
 
         // addMenuHeading(menu, "FINANCE & MARKET");
@@ -448,8 +442,6 @@ public class FarmerDashboard {
         addMenuHeading(menu, "ACCOUNT");
         addMenuButton(menu, "📦  My Orders", "orders");
         addMenuButton(menu, "🔔  Notifications", "notifications");
-        //addMenuButton(menu, "❔  Help & Support", "settings");
-        addMenuButton(menu, "⚙  Settings", "settings");
 
        ScrollPane menuScroll = new ScrollPane(menu);
 
@@ -810,24 +802,11 @@ logout.setMaxWidth(Double.MAX_VALUE);
                 contentArea.getChildren().add(farmLayout);
                 break;
 
-            case "monitoring":
-                showMonitoring();
-                break;
 
             case "growth":
                 showGrowthManagement();
                 break;
 
-            case "calendar":
-                 showCropCalendar();
-                 break;
-            case "irrigation":
-                 showIrrigationManagement();
-                 break;     
-
-            case "finance":
-                showFinance();
-                break;
 
             case "marketplace":
                 showMarketplace();
@@ -849,9 +828,6 @@ logout.setMaxWidth(Double.MAX_VALUE);
                 showReports();
                 break;
 
-            case "settings":
-                showSettings();
-                break;
 
             case "orders":
                 showMyOrders();
@@ -1077,33 +1053,12 @@ private VBox createNotification(
         HBox.setHgrow(myCrops, Priority.ALWAYS);
         topCards.getChildren().addAll(weather, farm, myCrops);
 
-        // MIDDLE ROW: CROP HEALTH, GROWTH TRACKER AND AI ASSISTANT
+        // MIDDLE ROW: GROWTH TRACKER AND AI ASSISTANT
         HBox middleCards = new HBox(16);
         middleCards.setAlignment(Pos.CENTER);
 
-        VBox health = panel("🌿  Crop Health");
-        health.setPrefWidth(235);
-        health.setMinHeight(190);
-
-        Label healthValue = heading("92%  Healthy");
-        healthValue.setStyle(
-            "-fx-font-size: 25px;" +
-            "-fx-font-weight: bold;" +
-            "-fx-text-fill: " + green + ";"
-        );
-        ProgressBar healthProgress = new ProgressBar(0.92);
-        healthProgress.setMaxWidth(Double.MAX_VALUE);
-        healthProgress.setPrefHeight(16);
-        health.getChildren().addAll(
-            healthValue,
-            healthProgress,
-            subheading("Your crops are in good condition.")
-        );
-        health.setOnMouseClicked(e -> switchView("monitoring"));
-        health.setCursor(javafx.scene.Cursor.HAND);
-
         VBox growth = panel("📈  Growth Tracker");
-        growth.setPrefWidth(330);
+        growth.setPrefWidth(400);
         growth.setMinHeight(190);
         growth.getChildren().addAll(
             subheading("Weekly crop growth progress"),
@@ -1115,7 +1070,7 @@ private VBox createNotification(
         growth.setCursor(javafx.scene.Cursor.HAND);
 
         VBox assistant = panel("🤖  Central AI Farming Assistant");
-        assistant.setPrefWidth(235);
+        assistant.setPrefWidth(400);
         assistant.setMinHeight(190);
         assistant.getChildren().addAll(
             heading("Your Complete Farming Support"),
@@ -1123,10 +1078,9 @@ private VBox createNotification(
             actionButton("Explore AI Help  →", () -> switchView("centralAI"))
         );
 
-        HBox.setHgrow(health, Priority.ALWAYS);
         HBox.setHgrow(growth, Priority.ALWAYS);
         HBox.setHgrow(assistant, Priority.ALWAYS);
-        middleCards.getChildren().addAll(health, growth, assistant);
+        middleCards.getChildren().addAll(growth, assistant);
 
         // BOTTOM ROW: QUICK ACTIONS AND RECENT TASKS
         HBox bottomCards = new HBox(16);
@@ -2887,95 +2841,6 @@ private VBox createLandCard(
 
 
     
-private void showMonitoring() {
-
-    contentArea.getChildren().clear();
-
-    contentArea.getChildren().addAll(
-        heading("Environment Monitoring"),
-        subheading("Monitor your farm environment and sensor readings.")
-    );
-
-    addBackButton();
-
-    // SENSOR STATUS
-    VBox status = panel("📡 Sensor Connection Status");
-
-    status.getChildren().addAll(
-        subheading("Temperature Sensor: Connected (Demo)"),
-        subheading("Humidity Sensor: Connected (Demo)"),
-        subheading("Soil Moisture Sensor: Connected (Demo)"),
-        subheading("Last Updated: Sample Reading")
-    );
-
-    // TEMPERATURE
-    VBox temperature = panel("🌡 Temperature Monitoring");
-
-    temperature.getChildren().addAll(
-        heading("21.4°C"),
-        subheading("Current Polyhouse Temperature"),
-        subheading("Status: Normal (Illustrative)")
-    );
-
-    // HUMIDITY
-    VBox humidity = panel("💧 Humidity Monitoring");
-
-    humidity.getChildren().addAll(
-        heading("82%"),
-        subheading("Relative Humidity"),
-        subheading("Status: Monitor Regularly")
-    );
-
-    // SOIL MOISTURE
-    VBox moisture = panel("🌱 Soil Moisture Monitoring");
-
-    moisture.getChildren().addAll(
-        heading("64%"),
-        subheading("Current Soil Moisture"),
-        subheading("Status: Moderate (Illustrative)")
-    );
-
-    // IRRIGATION
-    VBox irrigation = panel("🚿 Irrigation System");
-
-    irrigation.getChildren().addAll(
-        subheading("Drip Valve: Active (Demo)"),
-        subheading("Irrigation Mode: Automatic (Demo)"),
-        subheading("Water Supply: Available (Demo)")
-    );
-
-    // ENVIRONMENT ALERTS
-    VBox alerts = panel("⚠ Environment Alerts");
-
-    alerts.getChildren().addAll(
-        subheading("No active critical alerts in sample data."),
-        subheading("Monitor humidity regularly in mushroom growing rooms."),
-        subheading("Check soil moisture before irrigation.")
-    );
-
-    // MONITORING HISTORY
-    VBox history = panel("📊 Monitoring History");
-
-    history.getChildren().addAll(
-        subheading("09:00 AM  | Temperature: 20.8°C | Humidity: 78%"),
-        subheading("11:00 AM  | Temperature: 21.1°C | Humidity: 80%"),
-        subheading("01:00 PM  | Temperature: 21.4°C | Humidity: 82%"),
-        subheading("Soil Moisture: 64% (Latest sample reading)")
-    );
-
-    contentArea.getChildren().addAll(
-        status,
-        temperature,
-        humidity,
-        moisture,
-        irrigation,
-        alerts,
-        history
-    );
-}
-
-
-    
 private void showPlanning() {
 
     contentArea.getChildren().clear();
@@ -3609,165 +3474,6 @@ private void openSchemeWebsite(String website) {
     }
 
     
-private void showSettings() {
-
-    contentArea.getChildren().clear();
-
-    contentArea.getChildren().addAll(
-        heading("Profile & Settings"),
-        subheading("Manage your KrushiNext account and application preferences.")
-    );
-
-    addBackButton();
-
-    // FARMER PROFILE
-    VBox profile = panel("👤 Farmer Profile");
-
-    TextField farmerName = new TextField("Rajesh Patil");
-    applyInputStyle(farmerName);
-    farmerName.setPromptText("Enter farmer name");
-
-    TextField mobile = new TextField();
-    applyInputStyle(mobile);
-    mobile.setPromptText("Enter mobile number");
-
-    TextField email = new TextField();
-    applyInputStyle(email);
-    email.setPromptText("Enter email address");
-
-    Button saveProfile = actionButton("Save Profile", () ->
-        showMessage(
-            "Profile",
-            "Profile details saved for this session."
-        )
-    );
-
-    profile.getChildren().addAll(
-        subheading("Full Name"),
-        farmerName,
-        subheading("Mobile Number"),
-        mobile,
-        subheading("Email Address"),
-        email,
-        saveProfile
-    );
-
-    // LANGUAGE SETTINGS
-    VBox language = panel("🌐 Language Preferences");
-
-    ComboBox<String> languageChoice = new ComboBox<>();
-    applyInputStyle(languageChoice);
-
-    languageChoice.getItems().addAll(
-        "English",
-        "Marathi",
-        "Hindi"
-    );
-
-    languageChoice.setValue("English");
-
-    language.getChildren().addAll(
-        subheading("Select your preferred language"),
-        languageChoice,
-        actionButton("Save Language", () ->
-            showMessage(
-                "Language",
-                "Selected language: " + languageChoice.getValue()
-                + "\nFull application translation can be connected later."
-            )
-        )
-    );
-
-    // NOTIFICATION SETTINGS
-    VBox notifications = panel("🔔 Notification Preferences");
-
-    CheckBox weather = new CheckBox("Weather Alerts");
-    CheckBox crop = new CheckBox("Crop Health Reminders");
-    CheckBox irrigation = new CheckBox("Irrigation Reminders");
-    CheckBox marketplace = new CheckBox("Marketplace Updates");
-    CheckBox schemes = new CheckBox("Government Scheme Updates");
-    weather.setStyle("-fx-text-fill: #06452F;");
-    crop.setStyle("-fx-text-fill: #06452F;");
-    irrigation.setStyle("-fx-text-fill: #06452F;");
-    marketplace.setStyle("-fx-text-fill: #06452F;");
-    schemes.setStyle("-fx-text-fill: #06452F;");
-    
-    weather.setSelected(true);
-    crop.setSelected(true);
-    irrigation.setSelected(true);
-    marketplace.setSelected(true);
-    schemes.setSelected(true);
-
-    notifications.getChildren().addAll(
-        subheading("Choose which notifications you want to receive"),
-        weather,
-        crop,
-        irrigation,
-        marketplace,
-        schemes,
-        actionButton("Save Notification Preferences", () ->
-            showMessage(
-                "Notifications",
-                "Your notification preferences are saved for this session."
-            )
-        )
-    );
-
-    // PRIVACY AND SECURITY
-    VBox security = panel("🔐 Privacy & Security");
-
-    security.getChildren().addAll(
-        subheading("Manage your account security."),
-        actionButton("Change Password", () ->
-            showMessage(
-                "Change Password",
-                "Password changing will be available after backend authentication is connected."
-            )
-        ),
-        actionButton("Privacy Information", () ->
-            showMessage(
-                "Privacy",
-                "Your account information should be handled securely. "
-                + "Connect backend authentication and data protection before storing real farmer information."
-            )
-        )
-    );
-
-    // APPEARANCE
-    VBox appearance = panel("🎨 Appearance Settings");
-
-    ComboBox<String> themeChoice = new ComboBox<>();
-    applyInputStyle(themeChoice);
-
-    themeChoice.getItems().addAll(
-        "Light Green Theme",
-        "Dark Green Theme"
-    );
-
-    themeChoice.setValue("Light Green Theme");
-
-    appearance.getChildren().addAll(
-        subheading("Select dashboard appearance"),
-        themeChoice,
-        actionButton("Save Appearance", () ->
-            showMessage(
-                "Appearance",
-                "Selected theme: " + themeChoice.getValue()
-                + "\nTheme switching can be connected later."
-            )
-        )
-    );
-
-    contentArea.getChildren().addAll(
-        profile,
-        language,
-        notifications,
-        security,
-        appearance
-    );
-}
-
-
     private void showSimplePage(String title, String... information) {
 
         contentArea.getChildren().clear();
@@ -4071,289 +3777,14 @@ private void showGrowthManagement() {
         subheading("Inspection: Check crops regularly for pests and diseases.")
     );
 
-    // Growth observations
-    VBox observations = panel("Growth Observations");
-
-    TextArea observationInput = new TextArea();
-    applyInputStyle(observationInput);
-    observationInput.setPromptText(
-        "Enter your crop growth observations here..."
-    );
-    observationInput.setPrefRowCount(3);
-
-    Button saveObservation = new Button("Save Observation");
-    saveObservation.setStyle("-fx-background-color: #D6F4D6;");
-
-    saveObservation.setOnAction(e -> {
-        String note = observationInput.getText().trim();
-
-        if (note.isEmpty()) {
-            new Alert(
-                Alert.AlertType.WARNING,
-                "Please enter an observation first."
-            ).showAndWait();
-        } else {
-            new Alert(
-                Alert.AlertType.INFORMATION,
-                "Observation saved for this session."
-            ).showAndWait();
-
-            observationInput.clear();
-        }
-    });
-
-    observations.getChildren().addAll(
-        subheading("Record changes noticed during crop growth."),
-        observationInput,
-        saveObservation
-    );
-
-    // Harvest readiness
-    VBox harvest = panel("Harvest Readiness");
-
-    harvest.getChildren().addAll(
-        subheading("Oyster Mushroom: Harvest monitoring required."),
-        subheading("Dragon Fruit: Continue vegetative growth monitoring."),
-        subheading("Saffron: Monitor upcoming flowering stage.")
-    );
-
     // Add all sections to dashboard
     contentArea.getChildren().addAll(
         overview,
         crops,
-        care,
-        observations,
-        harvest
+        care
     );
 }
 
 
-
-private void showCropCalendar() {
-
-    contentArea.getChildren().clear();
-
-    // Page heading
-    contentArea.getChildren().addAll(
-        heading("Crop Calendar"),
-        subheading("Plan and track important farming activities according to dates.")
-    );
-    addBackButton();
-
-    // Calendar overview
-    VBox overview = panel("Calendar Overview");
-
-    HBox overviewCards = new HBox(15);
-
-    VBox upcoming = panel("Upcoming Activities");
-    upcoming.getChildren().add(heading("05"));
-
-    VBox completed = panel("Completed Activities");
-    completed.getChildren().add(heading("08"));
-
-    VBox pending = panel("Pending Activities");
-    pending.getChildren().add(heading("03"));
-
-    overviewCards.getChildren().addAll(
-        upcoming, completed, pending
-    );
-
-    overview.getChildren().add(overviewCards);
-
-    // Monthly schedule
-    VBox schedule = panel("Farming Activity Schedule");
-
-    schedule.getChildren().addAll(
-        heading("December 2026"),
-
-        subheading("18 Dec  |  Oyster Mushroom  |  Check growing conditions"),
-        subheading("19 Dec  |  Dragon Fruit  |  Irrigation check"),
-        subheading("20 Dec  |  Saffron  |  Crop inspection"),
-        subheading("22 Dec  |  Oyster Mushroom  |  Harvest inspection"),
-        subheading("24 Dec  |  Dragon Fruit  |  Nutrient management"),
-        subheading("27 Dec  |  Saffron  |  Growth observation")
-    );
-
-    // Add new activity
-    VBox addActivity = panel("Add Farming Activity");
-
-    TextField activityName = new TextField();
-    applyInputStyle(activityName);
-    activityName.setPromptText("Enter activity name");
-
-    ComboBox<String> cropSelection = new ComboBox<>();
-    applyInputStyle(cropSelection);
-    cropSelection.getItems().addAll(
-        "Oyster Mushroom",
-        "Dragon Fruit",
-        "Saffron",
-        "Vanilla"
-    );
-    cropSelection.setPromptText("Select crop");
-
-    DatePicker activityDate = new DatePicker();
-    applyInputStyle(activityDate);
-    activityDate.setPromptText("Select activity date");
-    activityDate.skinProperty().addListener((obs, oldSkin, newSkin) -> {
-    javafx.scene.Node calendarButton =
-            activityDate.lookup(".arrow-button");
-
-    if (calendarButton != null) {
-        calendarButton.setStyle(
-            "-fx-background-color: #D6F4D6;"
-        );
-    }
-});
-
-    ComboBox<String> activityType = new ComboBox<>();
-    applyInputStyle(activityType);
-    activityType.getItems().addAll(
-        "Planting",
-        "Irrigation",
-        "Fertilization",
-        "Crop Inspection",
-        "Maintenance",
-        "Harvesting"
-    );
-    activityType.setPromptText("Select activity type");
-
-    Button addButton = new Button("Add Activity");
-    addButton.setStyle("-fx-background-color: #D6F4D6;");
-
-    addButton.setOnAction(e -> {
-
-        String name = activityName.getText().trim();
-        String crop = cropSelection.getValue();
-        String type = activityType.getValue();
-        java.time.LocalDate date = activityDate.getValue();
-
-        if (name.isEmpty() || crop == null ||
-            type == null || date == null) {
-
-            new Alert(
-                Alert.AlertType.WARNING,
-                "Please fill all activity details."
-            ).showAndWait();
-
-        } else {
-
-            schedule.getChildren().add(
-                subheading(
-                    date + "  |  " + crop + "  |  " +
-                    type + ": " + name
-                )
-            );
-
-            new Alert(
-                Alert.AlertType.INFORMATION,
-                "Farming activity added successfully!"
-            ).showAndWait();
-
-            activityName.clear();
-            cropSelection.setValue(null);
-            activityType.setValue(null);
-            activityDate.setValue(null);
-        }
-    });
-
-    addActivity.getChildren().addAll(
-        activityName,
-        cropSelection,
-        activityDate,
-        activityType,
-        addButton
-    );
-
-    // Farming reminders
-    VBox reminders = panel("Farming Reminders");
-
-    reminders.getChildren().addAll(
-        subheading("Check soil moisture before irrigation."),
-        subheading("Follow the recommended fertilizer schedule."),
-        subheading("Inspect crops regularly for pests and diseases."),
-        subheading("Record actual harvesting dates.")
-    );
-
-    // Add all sections
-    contentArea.getChildren().addAll(
-        overview,
-        schedule,
-        addActivity,
-        reminders
-    );
-}
-    private void showIrrigationManagement() {
-
-    contentArea.getChildren().clear();
-
-    contentArea.getChildren().addAll(
-        heading("Irrigation Management"),
-        subheading("Manage water usage and irrigation activities on your farm.")
-    );
-    addBackButton();
-
-    // Irrigation Overview
-    VBox overview = panel("Irrigation Overview");
-
-    HBox cards = new HBox(15);
-
-    VBox waterSource = panel("Water Source");
-    waterSource.getChildren().add(heading("Borewell"));
-
-    VBox system = panel("Irrigation System");
-    system.getChildren().add(heading("Drip Irrigation"));
-
-    VBox status = panel("System Status");
-    status.getChildren().add(heading("Active (Demo)"));
-
-    cards.getChildren().addAll(waterSource, system, status);
-    overview.getChildren().add(cards);
-
-    // Crop-wise irrigation
-    VBox cropWater = panel("Crop-wise Irrigation");
-
-    cropWater.getChildren().addAll(
-        subheading("Oyster Mushroom: Maintain suitable growing-room humidity."),
-        subheading("Dragon Fruit: Check soil moisture before watering."),
-        subheading("Saffron: Follow crop-stage water requirements."),
-        subheading("Vanilla: Maintain suitable moisture around the roots.")
-    );
-
-    // Irrigation schedule
-    VBox schedule = panel("Irrigation Schedule");
-
-    schedule.getChildren().addAll(
-        subheading("Morning: Check soil moisture."),
-        subheading("Afternoon: Inspect irrigation equipment."),
-        subheading("Evening: Review crop water requirements.")
-    );
-
-    // Water monitoring
-    VBox monitoring = panel("Water Monitoring");
-
-    monitoring.getChildren().addAll(
-        subheading("Soil Moisture: Sample reading - 64%"),
-        subheading("Water Availability: Demo status - Available"),
-        subheading("Drip Valve: Demo status - Active")
-    );
-
-    // Irrigation recommendations
-    VBox advice = panel("Smart Irrigation Recommendations");
-
-    advice.getChildren().addAll(
-        subheading("Check soil moisture before irrigation."),
-        subheading("Avoid unnecessary watering."),
-        subheading("Inspect pipes and drip lines regularly."),
-        subheading("Adjust irrigation according to crop requirements.")
-    );
-
-    contentArea.getChildren().addAll(
-        overview,
-        cropWater,
-        schedule,
-        monitoring,
-        advice
-    );
-}
 
 }
