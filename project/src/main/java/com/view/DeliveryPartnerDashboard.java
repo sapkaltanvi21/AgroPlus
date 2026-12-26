@@ -1029,7 +1029,6 @@ public class DeliveryPartnerDashboard {
 
     // NEW ASSIGNMENTS PAGE
 
-<<<<<<< HEAD
 private VBox createAssignmentsPage() {
 
     VBox content = createPageContainer();
@@ -1177,52 +1176,50 @@ private VBox createAssignmentsPage() {
         );
 
         return card;
-=======
-    private VBox createAssignmentsPage() {
-        VBox content = createPageContainer();
-        content.getChildren().add(pageHeading("New Assignments", "Review available nursery-to-farm delivery requests"));
-        boolean found = false;
-        for (DeliveryAssignmentModel a : assignments) {
-            boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
-            if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
-            found = true;
-            VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
-            Label order = new Label("Order #" + a.getOrderId());
-            order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
-            Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " Â· " + a.getPickupLocation());
-            Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " Â· " + a.getDeliveryLocation());
-            Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity());
-            Label payout = new Label("Delivery Payout: â‚¹30");
-            Label time = new Label("Assignment status: " + a.getAssignmentStatus());
-            for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
-            Button accept = actionButton("Accept Assignment", true);
-            accept.setOnAction(e -> {
-                if (!processingAssignments.add(a.getDocumentId())) return;
-                accept.setDisable(true);
-                assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
-                    processingAssignments.remove(a.getDocumentId());
-                    if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
-                    else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
-                }));
-            });
-            card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
-            content.getChildren().add(card);
-        }
-        if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
-        return content;
     }
+    // private VBox createAssignmentsPage() {
+    //     VBox content = createPageContainer();
+    //     content.getChildren().add(pageHeading("New Assignments", "Review available nursery-to-farm delivery requests"));
+    //     boolean found = false;
+    //     for (DeliveryAssignmentModel a : assignments) {
+    //         boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
+    //         if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
+    //         found = true;
+    //         VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
+    //         Label order = new Label("Order #" + a.getOrderId());
+    //         order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
+    //         Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " Â· " + a.getPickupLocation());
+    //         Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " Â· " + a.getDeliveryLocation());
+    //         Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity());
+    //         Label payout = new Label("Delivery Payout: â‚¹30");
+    //         Label time = new Label("Assignment status: " + a.getAssignmentStatus());
+    //         for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
+    //         Button accept = actionButton("Accept Assignment", true);
+    //         accept.setOnAction(e -> {
+    //             if (!processingAssignments.add(a.getDocumentId())) return;
+    //             accept.setDisable(true);
+    //             assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
+    //                 processingAssignments.remove(a.getDocumentId());
+    //                 if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
+    //                 else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
+    //             }));
+    //         });
+    //         card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
+    //         content.getChildren().add(card);
+    //     }
+    //     if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
+    //     return content;
+    // }
 
     private VBox emptyState(String message) {
         VBox box = new VBox(8); box.setPadding(new Insets(24)); applyCardStyle(box);
         Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
         box.getChildren().add(label); return box;
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
     }
 
     // ACTIVE DELIVERIES PAGE
 
     private VBox createActiveDeliveriesPage() {
-<<<<<<< HEAD
 
     VBox content = createPageContainer();
 
@@ -1297,38 +1294,10 @@ private VBox createAssignmentsPage() {
 
     return content;
 }
-        private String getCurrentDeliveryStatus(String[] task) {
-
-        if (task.length <= 9 || task[9] == null) {
-            return "Partner Assigned";
-        }
-
-        return task[9];
-=======
-        VBox content = createPageContainer();
-        content.getChildren().add(pageHeading("Active Deliveries", "Track your currently assigned delivery"));
-        boolean found = false;
-        for (DeliveryAssignmentModel a : assignments) {
-            if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
-            found = true; VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
-            card.getChildren().addAll(
-                detailLabel("Order #" + a.getOrderId(), true),
-                detailLabel("Current Status: " + a.getDeliveryStatus(), false),
-                detailLabel("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " Â· " + a.getPickupLocation(), false),
-                detailLabel("Destination: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " Â· " + a.getDeliveryLocation(), false),
-                detailLabel("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity(), false),
-                detailLabel("Delivery payout: â‚¹30", false));
-            content.getChildren().add(card);
-        }
-        if (!found) content.getChildren().add(emptyState("You have no active deliveries."));
-        return content;
-    }
-
     private Label detailLabel(String text, boolean heading) {
         Label label = new Label(text); label.setWrapText(true);
         label.setStyle("-fx-text-fill: " + (heading ? DARK_GREEN : TEXT) + ";-fx-font-size: " + (heading ? "19px" : "14px") + ";" + (heading ? "-fx-font-weight: bold;" : ""));
         return label;
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
     }
     // PICKUP DETAILS PAGE
 
