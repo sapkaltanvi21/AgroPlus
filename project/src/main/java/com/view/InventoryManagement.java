@@ -160,17 +160,12 @@ public class InventoryManagement {
         statusFilter.setValue("All Statuses");
         styleComboBox(statusFilter);
 
-        Button addButton = new Button("+ Add Product");
-        styleButton(addButton);
-        addButton.setOnAction(e -> showProductDialog(null));
-
         HBox filterRow = new HBox(12);
         filterRow.setAlignment(Pos.CENTER_LEFT);
         filterRow.getChildren().addAll(
             searchField,
             categoryFilter,
-            statusFilter,
-            addButton
+            statusFilter
         );
 
         HBox.setHgrow(searchField, Priority.ALWAYS);

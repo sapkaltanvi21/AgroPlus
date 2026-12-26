@@ -5,6 +5,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import com.controller.AuthController;
@@ -138,9 +140,54 @@ public class FarmerDashboard {
             this.cultivation = cultivation;
             this.harvesting = harvesting;
             this.description = description;
+            this.productId = null;
+            this.variety = "Not specified";
+            this.stock = 0;
+            this.numericPrice = 0;
         }
 
         CropInfo(String productId, NurseryProductModel product) {
+            this(product.getName(),
+                product.isGuideVerified() ? safe(product.getSuitableSeason()) : "Not specified",
+                product.isGuideVerified() ? safe(product.getTemperatureRange()) : "Not specified",
+                String.format("₹%.2f", product.getPrice()),
+                String.valueOf(product.getQuantity()), "Not specified",
+                product.getImageUrl(),
+                product.isGuideVerified() ? safe(product.getGrowingConditions()) : "Not provided",
+                "Not provided", "Not provided", "Not provided", "Not provided",
+                product.isGuideVerified() ? safe(product.getGrowingConditions()) : "Product information supplied by nursery.");
+            this.productId = productId;
+            this.variety = safe(product.getVariety());
+            this.stock = product.getQuantity();
+            this.numericPrice = product.getPrice();
+        }
+
+        private static String safe(String value) {
+            return value == null || value.isBlank() ? "Not specified" : value;
+        }
+    }
+
+    // ORDER INFORMATION
+    private static class OrderInfo {
+        String orderId;
+        String cropName;
+        String price;
+        String image;
+        String buyerName;
+        String mobile;
+        String address;
+        String city;
+        String payment;
+        String orderDate;
+        String status;
+        String paymentStatus;
+
+        OrderInfo(String orderId, CropInfo crop, String buyerName,
+                  String mobile, String address, String city, String payment) {
+            this.orderId = orderId;
+            this.cropName = crop.name;
+            this.price = crop.price;
+            this.image = crop.image;
             this.productId = productId;
             this.name = product.getName() == null ? "Unnamed Crop" : product.getName();
             this.variety = product.getVariety() == null ? "" : product.getVariety();
@@ -187,6 +234,11 @@ public class FarmerDashboard {
             this.address = address;
             this.city = city;
             this.payment = payment;
+            this.orderDate = LocalDate.now().format(
+                DateTimeFormatter.ofPattern("dd MMM yyyy")
+            );
+            this.status = "Order Placed";
+            this.paymentStatus = "Pending";
             this.paymentStatus = "Pending";
             this.status = "Pending";
         }
@@ -194,6 +246,8 @@ public class FarmerDashboard {
         OrderInfo(OrderModel order) {
             this.orderId = order.getOrderId();
             this.cropName = order.getCropName();
+            this.price = String.format("₹%.2f", order.getCropPrice());
+            this.image = order.getCropImageUrl();
             this.image = order.getCropImageUrl();
             this.price = "₹" + String.format("%.2f", order.getCropPrice());
             this.orderDate = "Saved order";
@@ -202,6 +256,21 @@ public class FarmerDashboard {
             this.address = order.getDeliveryAddress();
             this.city = order.getCity();
             this.payment = order.getPaymentMethod();
+            this.orderDate = "Recently";
+            this.status = order.getOrderStatus();
+            this.paymentStatus = order.getPaymentStatus();
+        }
+    }
+
+    // Orders remain available in My Orders while this dashboard session is running.
+    private final List<OrderInfo> myOrders = new ArrayList<>();
+
+    public FarmerDashboard() {
+        this(null);
+    }
+
+    public FarmerDashboard(String farmerId) {
+        this.farmerId = farmerId;
             this.paymentStatus = order.getPaymentStatus();
             this.status = order.getOrderStatus();
         }
@@ -452,6 +521,7 @@ public class FarmerDashboard {
         addMenuButton(menu, "▦  Crop Calendar", "calendar");
         addMenuButton(menu, "💧  Irrigation Management", "irrigation");
         addMenuHeading(menu, "GUIDANCE & LEARNING");
+        // addMenuButton(menu, "♧  Expert Consultation", "experts");
         addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
         addMenuButton(menu, "🏛  Government Schemes", "schemes");
 
@@ -2393,6 +2463,147 @@ private HBox createCheckoutTracker(int currentStep) {
     );
 
     addBackButton();
+
+//     private void showWeatherDetails() {
+
+//         contentArea.getChildren().addAll(
+//             heading("Weather & Climate Details"),
+//             subheading("Sample weather information for Nashik. Not live API data.")
+//         );
+
+//         addBackButton();
+
+//         VBox current = panel("☀ Current Weather");
+
+//         current.getChildren().addAll(
+//             heading("26°C · Partly Cloudy"),
+//             subheading("Location: Nashik, Maharashtra"),
+//             subheading("Feels Like: 28°C"),
+//             subheading("Today's High: 29°C"),
+//             subheading("Today's Low: 19°C")
+//         );
+
+//         VBox measurements = panel("Weather Measurements");
+
+//         measurements.getChildren().addAll(
+//             subheading("Humidity: 68%"),
+//             subheading("Rain Chance: 15%"),
+//             subheading("Wind Speed: 11 km/h"),
+//             subheading("UV Index: 5"),
+//             subheading("Air Pressure: 1012 hPa"),
+//             subheading("Visibility: 8 km")
+//         );
+
+//         VBox forecast = panel("7-Day Forecast");
+
+//         forecast.getChildren().addAll(
+//             subheading("Wednesday: 26°C · Partly Cloudy"),
+//             subheading("Thursday: 28°C · Sunny"),
+//             subheading("Friday: 25°C · Cloudy"),
+//             subheading("Saturday: 24°C · Light Rain"),
+//             subheading("Sunday: 27°C · Sunny"),
+//             subheading("Monday: 26°C · Cloudy")
+//         );
+
+//         VBox advice = panel("🌱 Farming Recommendations");
+
+//         advice.getChildren().addAll(
+//             subheading("Check soil moisture before irrigation."),
+//             subheading("Maintain suitable ventilation in polyhouses."),
+//             subheading("Monitor humidity in mushroom growing rooms."),
+//             subheading("Check local forecasts before outdoor farm activities.")
+//         );
+//         // WEATHER ALERTS
+//     VBox alerts = panel("⚠ Weather Alerts");
+
+//     alerts.getChildren().addAll(
+//         subheading("No severe weather alert currently."),
+//         subheading("Rain Alert: Light rainfall may occur on Saturday."),
+//         subheading("Wind Alert: Check wind conditions before spraying crops.")
+//     );
+
+//     // IRRIGATION ADVISORY
+//     VBox irrigation = panel("💧 Irrigation Advisory");
+
+//     irrigation.getChildren().addAll(
+//         subheading("Check soil moisture before watering crops."),
+//         subheading("Avoid unnecessary irrigation before expected rainfall."),
+//         subheading("Prefer drip irrigation to reduce water wastage.")
+//     );
+
+//     // FARMING ACTIVITY RECOMMENDATIONS
+//     VBox activities = panel("🌾 Best Time for Farming Activities");
+
+//     activities.getChildren().addAll(
+//         subheading("Sowing: Check soil moisture and upcoming rainfall."),
+//         subheading("Spraying: Avoid strong winds and rainy conditions."),
+//         subheading("Harvesting: Prefer dry weather conditions."),
+//         subheading("Mushroom Farming: Monitor growing-room humidity.")
+//     );
+
+//     contentArea.getChildren().addAll(
+//     current,
+//     measurements,
+//     forecast,
+//     advice,
+//     alerts,
+//     irrigation,
+//     activities
+// );
+//     }
+    private void showWeatherDetails() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("Weather & Climate Details"),
+        subheading("Search any city to get live weather information.")
+    );
+
+    addBackButton();
+
+    TextField cityField = new TextField();
+    cityField.setPromptText("Enter city name (e.g. Pune, Nashik, Mumbai)");
+    cityField.setPrefWidth(300);
+
+    Button searchButton = new Button("Search Weather");
+
+    Label statusLabel = new Label("Enter a city to view live weather.");
+
+    VBox current = panel("Current Weather");
+    VBox measurements = panel("Weather Measurements");
+
+    current.getChildren().add(
+        subheading("Search for a city to view current weather.")
+    );
+
+    measurements.getChildren().add(
+        subheading("Weather details will appear here.")
+    );
+
+    searchButton.setOnAction(event -> {
+
+        String city = cityField.getText().trim();
+
+        if (city.isEmpty()) {
+            statusLabel.setText("Please enter a city name.");
+            return;
+        }
+
+        searchButton.setDisable(true);
+        statusLabel.setText("Fetching live weather...");
+
+        Thread weatherThread = new Thread(() -> {
+
+            try {
+
+                WeatherModel weather =
+                    weatherController.getWeatherByCity(city);
+
+                Platform.runLater(() -> {
+
+                    current.getChildren().clear();
+                    measurements.getChildren().clear();
 
     TextField cityField = new TextField();
     cityField.setPromptText("Enter city name (e.g. Pune, Nashik, Mumbai)");

@@ -691,6 +691,7 @@ public class FarmerAccessPage {
                         // STEP 3: OPEN FARMER DASHBOARD
 
                         FarmerDashboard dashboard =
+                                new FarmerDashboard(authController.getLocalId());
                                 new FarmerDashboard(authController);
 
                         dashboard.show(primaryStage);
