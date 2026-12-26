@@ -10,8 +10,8 @@ public class Main {
         try {
             FirebaseConfig.getFirebaseConfig();
         } catch (Exception e) {
-            System.out.println("Not connected - Main");
-            e.printStackTrace();
+            System.err.println("Not connected to Firebase: " + e.getMessage());
+            return;
         }
         System.out.println("KrushiNext");
 

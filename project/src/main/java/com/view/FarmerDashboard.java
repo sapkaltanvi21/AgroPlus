@@ -77,6 +77,7 @@ public class FarmerDashboard {
     private AuthController authController;
     private GrowthController growthController;
     private FarmerDataController farmerDataController;
+    private final List<OrderInfo> myOrders = new ArrayList<>();
 
     public FarmerDashboard() {
         this(null);
@@ -84,6 +85,7 @@ public class FarmerDashboard {
 
     public FarmerDashboard(AuthController authController) {
         this.authController = authController;
+        farmerId = authController == null ? null : authController.getLocalId();
         if (authController != null
                 && authController.getIdToken() != null
                 && authController.getLocalId() != null) {
@@ -137,8 +139,75 @@ public class FarmerDashboard {
             this.harvesting = harvesting;
             this.description = description;
         }
+
+        CropInfo(String productId, NurseryProductModel product) {
+            this.productId = productId;
+            this.name = product.getName() == null ? "Unnamed Crop" : product.getName();
+            this.variety = product.getVariety() == null ? "" : product.getVariety();
+            this.stock = product.getQuantity();
+            this.numericPrice = product.getPrice();
+            this.price = "₹" + String.format("%.2f", product.getPrice());
+            this.image = product.getImageUrl();
+            this.season = product.getSuitableSeason();
+            this.temperature = product.getTemperatureRange();
+            this.investment = "See nursery details";
+            this.duration = "Varies";
+            this.soil = product.getGrowingConditions();
+            this.water = "Follow nursery guidance";
+            this.sunlight = "Follow nursery guidance";
+            this.cultivation = product.getGrowingConditions();
+            this.harvesting = "Follow nursery guidance";
+            this.description = product.getName() + " is available from the connected nursery catalogue.";
+        }
     }
 
+    private static class OrderInfo {
+        final String orderId;
+        final String cropName;
+        final String image;
+        final String price;
+        final String orderDate;
+        final String buyerName;
+        final String mobile;
+        final String address;
+        final String city;
+        final String payment;
+        final String paymentStatus;
+        final String status;
+
+        OrderInfo(String orderId, CropInfo crop, String buyerName, String mobile,
+                  String address, String city, String payment) {
+            this.orderId = orderId;
+            this.cropName = crop.name;
+            this.image = crop.image;
+            this.price = crop.price;
+            this.orderDate = java.time.LocalDate.now().toString();
+            this.buyerName = buyerName;
+            this.mobile = mobile;
+            this.address = address;
+            this.city = city;
+            this.payment = payment;
+            this.paymentStatus = "Pending";
+            this.status = "Pending";
+        }
+
+        OrderInfo(OrderModel order) {
+            this.orderId = order.getOrderId();
+            this.cropName = order.getCropName();
+            this.image = order.getCropImageUrl();
+            this.price = "₹" + String.format("%.2f", order.getCropPrice());
+            this.orderDate = "Saved order";
+            this.buyerName = order.getBuyerName();
+            this.mobile = order.getMobileNumber();
+            this.address = order.getDeliveryAddress();
+            this.city = order.getCity();
+            this.payment = order.getPaymentMethod();
+            this.paymentStatus = order.getPaymentStatus();
+            this.status = order.getOrderStatus();
+        }
+    }
+
+   
     private record LandListing(
             String name,
             String location,

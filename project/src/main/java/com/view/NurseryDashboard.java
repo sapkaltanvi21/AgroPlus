@@ -5,15 +5,11 @@ package com.view;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-<<<<<<< HEAD
-
 import com.view.NurseryManagementPage.Product;
-
 import javafx.stage.FileChooser;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import java.io.File;
-=======
 import java.io.File;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
@@ -36,7 +32,6 @@ import com.google.cloud.firestore.ListenerRegistration;
 // import com.view.NurseryDashboard.OrderData;
 // import com.view.NurseryDashboard.ReservationData;
 // import javafx.application.Platform;
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -98,7 +93,7 @@ public class NurseryDashboard {
     private File selectedImageFile;
     private InventoryManagement inventoryManagement;
     private ScrollPane scrollPane;
-    private final ObservableList<Product> products =
+    private final ObservableList<Product> products1 =
     FXCollections.observableArrayList();
     // Newly Added Products
     private final ObservableList<Product> customProducts =
@@ -115,8 +110,6 @@ public class NurseryDashboard {
     private Timeline clock;
     private Stage primaryStage;
     private VBox mainArea;
-<<<<<<< HEAD
-=======
     private Label totalProductsValue;
     private Label reportTotalProductsValue;
     private String productCountText = "Loading…";
@@ -138,28 +131,11 @@ public class NurseryDashboard {
     private final ObservableList<Product> products =
         FXCollections.observableArrayList();
 
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
     private final ObservableList<BuyerLot> buyerLots =
         FXCollections.observableArrayList();
 
     private final ObservableList<OrderData> orderList =
-        FXCollections.observableArrayList(
-
-            new OrderData("ORD001", "Rahul Patil",
-                    "Rose Plant", "20", "₹500", "Pending"),
-
-            new OrderData("ORD002", "Priya Sharma",
-                    "Mango Plant", "10", "₹800", "Confirmed"),
-
-            new OrderData("ORD003", "Amit Deshmukh",
-                    "Neem Plant", "15", "₹450", "Dispatched"),
-
-            new OrderData("ORD004", "Sneha More",
-                    "Tulsi Plant", "25", "₹375", "Delivered"),
-
-            new OrderData("ORD005", "Rohit Jadhav",
-                    "Jasmine Plant", "12", "₹600", "Cancelled")
-        );
+        FXCollections.observableArrayList();
 
     // ================= CONSTRUCTOR =================
 
@@ -547,9 +523,7 @@ int row = 2;
 
 for (Product p : customProducts) {
 
-<<<<<<< HEAD
     VBox card = new VBox(10);
-=======
     VBox catalogueBody = new VBox(14);
     catalogueBody.getChildren().addAll(
         sectionHeading("My Nursery Products"),
@@ -557,7 +531,6 @@ for (Product p : customProducts) {
     );
 
     ScrollPane scrollPane = new ScrollPane(catalogueBody);
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
 
     card.setPrefWidth(265);
     card.setPadding(new Insets(15));
@@ -4556,10 +4529,10 @@ private void addNavButton(
         productCards.setPrefWrapLength(900);
         
 
-        for (int i = 0; i < Math.min(3, products.size()); i++) {
+        for (int i = 0; i < Math.min(3, products1.size()); i++) {
 
             productCards.getChildren().add(
-                productCard(products.get(i))
+                productCard(products1.get(i))
             );
         }
 
@@ -4840,71 +4813,21 @@ card.setPadding(new Insets(12));
     // ================= PRODUCT DATA =================
 // ================= PRODUCT DATA =================
 
+// ================= PRODUCT DATA =================
+
 private static class Product {
 
-<<<<<<< HEAD
     String emoji;
     String name;
     String variety;
     int quantity;
     double price;
     String imagePath;
+    private String imageUrl;
 
-    Product(
-        String emoji,
-        String name,
-        String variety,
-        int quantity,
-        double price
-    ) {
-
-        this.emoji = emoji;
-        this.name = name;
-        this.variety = variety;
-        this.quantity = quantity;
-        this.price = price;
-        this.imagePath = null;
-=======
-        String emoji;
-        String name;
-        String variety;
-        int quantity;
-        double price;
-        String imageUrl;
-
-        Product(
-            String emoji,
-            String name,
-            String variety,
-            int quantity,
-            double price,
-            String imageUrl
-        ) {
-
-            this.emoji = emoji;
-            this.name = name;
-            this.variety = variety;
-            this.quantity = quantity;
-            this.price = price;
-            this.imageUrl = imageUrl;
-        }
-
-        Product(String emoji, String name, String variety, int quantity, double price) {
-            this(emoji, name, variety, quantity, price, null);
-        }
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
-    }
-
-    // Constructor for newly added products
-
-    Product(
-        String emoji,
-        String name,
-        String variety,
-        int quantity,
-        double price,
-        String imagePath
-    ) {
+    // Constructor
+    Product(String emoji, String name, String variety,
+            int quantity, double price, String imagePath) {
 
         this.emoji = emoji;
         this.name = name;
@@ -4912,11 +4835,20 @@ private static class Product {
         this.quantity = quantity;
         this.price = price;
         this.imagePath = imagePath;
+        this.imageUrl = imagePath;
+    }
+
+    // Constructor without image
+    Product(String emoji, String name, String variety,
+            int quantity, double price) {
+
+        this(emoji, name, variety, quantity, price, null);
     }
 }
+
     private void addSampleProducts() {
 
-        products.addAll(
+        products1.addAll(
             new Product(
                 
                 "🌵",
@@ -4958,7 +4890,7 @@ private static class Product {
         );
 
         TableView<Product> table =
-            new TableView<>(products);
+            new TableView<>(products1);
 
         TableColumn<Product, String> name =
             new TableColumn<>("Product");
@@ -5090,12 +5022,9 @@ private void showOrders() {
 
     searchBox.setAlignment(Pos.CENTER_LEFT);
 
-<<<<<<< HEAD
     // SAMPLE ORDER DATA
-=======
     ObservableList<OrderData> orderList = FXCollections.observableArrayList();
 
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
     FilteredList<OrderData> filteredOrders =
             new FilteredList<>(orderList, p -> true);
 
@@ -6261,48 +6190,31 @@ header.setStyle(
         cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getSource(),
         cropGuideBox.getValue() != null && cropGuideBox.getValue().isVerified()
 );
-            // Add product to existing product list
-        // Save product name before closing popup
+    
+        // Save product name
         String productName = name.getText().trim();
 
-<<<<<<< HEAD
-       // Create New Product
+        // Create New Product
+        Product newProduct = new Product(
+            emoji.getText().isBlank()
+                ? "🌱" : emoji.getText(),
 
-            Product newProduct = new Product(
-                emoji.getText().isBlank()
-                    ? "🌱" : emoji.getText(),
+            productName,
 
-                productName,
+            "Variety: " + variety.getText().trim(),
 
-                "Variety: " + variety.getText().trim(),
+            qty,
 
-                qty,
+            rate,
 
-                rate,
-
-                selectedImageFile != null
-                    ? selectedImageFile.toURI().toString()
-                    : null
-=======
-            products.add(
-                new Product(
-                    emoji.getText().isBlank()
-                        ? "🌱" : emoji.getText(),
-                    name.getText().trim(),
-                    "Variety: " + variety.getText().trim(),
-                    qty,
-                    rate,
-                    imageUrl[0]
-                )
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
-            );
+            imageUrl[0]
+        );
 
         // Save in both lists
-
         products.add(newProduct);
 
         customProducts.add(newProduct);
-
+            
         popup.close();
 
         showDashboard();
@@ -6337,16 +6249,13 @@ body.setAlignment(Pos.CENTER);
 body.getChildren().addAll(
     name,
     variety,
-<<<<<<< HEAD
     quantity,
     price,
     imageBox,
-=======
     cropGuideBox,
     guideDetailsLabel,
     imagePicker,
     inputRow,
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
     saveBtn
 );
 
@@ -6386,10 +6295,7 @@ popupLayout.setClip(clip);
     popup.sizeToScene();
     popup.centerOnScreen();
     popup.showAndWait();
-<<<<<<< HEAD
 
-=======
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
 }
 
 
@@ -6495,7 +6401,6 @@ private void showLogoutConfirmation() {
     cancel.setOnAction(e -> popup.close());
 
     // Logout action: return to the main HomePage using the same Stage.
-<<<<<<< HEAD
 
 
         logout.setOnAction(e -> {
@@ -6527,18 +6432,19 @@ private void showLogoutConfirmation() {
                     "Navigation Error",
                     "Unable to open the Login Page."
                 );
-=======
-    logout.setOnAction(e -> {
-        stopDashboardListeners();
-        popup.close();
-        try {
-            Stage currentStage = primaryStage;
-            if (currentStage == null && root != null && root.getScene() != null
-                    && root.getScene().getWindow() instanceof Stage) {
-                currentStage = (Stage) root.getScene().getWindow();
->>>>>>> e91daa6ed8cb1eb5f409aae7570e1df23c27d81b
+
             }
         });
+//     logout.setOnAction(e -> {
+//         stopDashboardListeners();
+//         popup.close();
+//         try {
+//             Stage currentStage = primaryStage;
+//             if (currentStage == null && root != null && root.getScene() != null
+//                     && root.getScene().getWindow() instanceof Stage) {
+//                 currentStage = (Stage) root.getScene().getWindow();
+//             }
+//         });
 
     popup.showAndWait();
 }
