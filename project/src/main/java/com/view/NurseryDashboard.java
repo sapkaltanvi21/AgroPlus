@@ -25,7 +25,6 @@ import com.google.cloud.firestore.ListenerRegistration;
 //import java.util.ArrayList;
 // import java.util.List;
 // import com.view.NurseryDashboard.OrderData;
-// import com.view.NurseryDashboard.ReservationData;
 // import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -75,6 +74,7 @@ public class NurseryDashboard {
     private final String darkGreen = "#0e3d29";
     private final String natureGreen = "#246B45";
     private final String lightGreen = "#A8D76A";
+    
     private final String background = "#E8F5E9";
     private final String cardColor = "#FEFCF7";
     private final String muted = "#626B62";
@@ -98,7 +98,6 @@ public class NurseryDashboard {
     private Stage primaryStage;
     private VBox mainArea;
     private Label totalProductsValue;
-    private Label reportTotalProductsValue;
     private String productCountText = "Loading…";
     private ListenerRegistration productCountRegistration;
     private ListenerRegistration orderStatsRegistration;
@@ -318,14 +317,10 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         addNavButton(sidebar, "🌱 Inventory Management",
             () -> inventoryManagement.showInventoryManagement());
 
-        addNavButton(sidebar, "📦 Orders & Reservations",
+        addNavButton(sidebar, "📦 Orders",
                     this::showOrders);
 
-        addNavButton(sidebar, "🛒 Buyer Marketplace",
-                    this::showBuyerMarketplace);
 
-        addNavButton(sidebar, "🌾 Crop Auction",
-                    this::showCropAuctionPage);
 
         addNavButton(sidebar,"📈 Sales & Demand Trends",
                     this::showSalesDemandTrends);
@@ -336,8 +331,6 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         addNavButton(sidebar, "⭐ Ratings & Reports",
                     this::showRatingAndReportPage);
 
-        addNavButton(sidebar, "⚙ Settings",
-                    this::showSettings);
 
         Button logout = new Button("↪️ Logout");
 
@@ -2216,111 +2209,13 @@ public static class Auction {
             plantChartBox
     );
 
-    // SEASONAL DEMAND TABLE
-
-    TableView<String[]> seasonalTable = new TableView<>();
-
-    seasonalTable.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-    );
-
-    seasonalTable.getColumns().addAll(
-
-            createSalesTableColumn("Season", 0),
-
-            createSalesTableColumn("High-Demand Plants", 1),
-
-            createSalesTableColumn("Demand Level", 2)
-    );
-
-    seasonalTable.setItems(
-            FXCollections.observableArrayList(
-
-                    new String[]{
-                            "Summer", "Mango, Neem", "High"
-                    },
-
-                    new String[]{
-                            "Monsoon", "Tulsi, Jasmine", "High"
-                    },
-
-                    new String[]{
-                            "Winter", "Rose, Marigold", "Medium"
-                    },
-
-                    new String[]{
-                            "Spring", "Hibiscus, Sunflower", "High"
-                    }
-            )
-    );
-
-    seasonalTable.setPrefHeight(200);
-
-    VBox seasonalBox = createSalesChartContainer(
-            "🌦️ Seasonal Demand Trends",
-            seasonalTable
-    );
-
-    // LOW STOCK TABLE
-
-    TableView<String[]> stockTable = new TableView<>();
-
-    stockTable.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-    );
-
-    stockTable.getColumns().addAll(
-
-            createSalesTableColumn("Plant Name", 0),
-
-            createSalesTableColumn("Available Stock", 1),
-
-            createSalesTableColumn("Demand", 2),
-
-            createSalesTableColumn("Status", 3)
-    );
-
-    stockTable.setItems(
-            FXCollections.observableArrayList(
-
-                    new String[]{
-                            "Rose", "10", "High", "Restock Required"
-                    },
-
-                    new String[]{
-                            "Mango", "80", "High", "Available"
-                    },
-
-                    new String[]{
-                            "Tulsi", "5", "Medium", "Low Stock"
-                    },
-
-                    new String[]{
-                            "Neem", "45", "Low", "Available"
-                    },
-
-                    new String[]{
-                            "Jasmine", "8", "High", "Restock Required"
-                    }
-            )
-    );
-
-    stockTable.setPrefHeight(220);
-
-    VBox stockBox = createSalesChartContainer(
-            "⚠️ Low Stock & High Demand Alerts",
-            stockTable
-    );
-
     // ADD EVERYTHING TO CONTENT
 
     content.getChildren().addAll(
             topBar,
             salesCards,
             chartsRow,
-            demandChartBox,
-            seasonalBox,
-            stockBox
+            demandChartBox
     );
 }
 
@@ -2504,23 +2399,6 @@ private VBox createSalesChartContainer(
     return box;
 }
 
-private TableColumn<String[], String> createSalesTableColumn(
-        String title,
-        int index) {
-
-    TableColumn<String[], String> column =
-            new TableColumn<>(title);
-
-    column.setCellValueFactory(data ->
-            new javafx.beans.property.ReadOnlyStringWrapper(
-                    data.getValue()[index]
-            )
-    );
-
-    return column;
-}
-
-
     // ================================================
 // TRANSPORT MANAGEMENT
 // ================================================
@@ -2545,7 +2423,7 @@ private void showTransportManagement() {
     // PAGE HEADING
     addPageHeading(
         "🚚 Transport Management",
-        "Manage vehicles, drivers, plant deliveries and transportation expenses."
+        "Manage drivers and plant deliveries."
     );
 
     // BACK TO DASHBOARD BUTTON
@@ -2574,149 +2452,37 @@ private void showTransportManagement() {
     statistics.setHgap(15);
     statistics.setVgap(15);
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 3; i++) {
 
         ColumnConstraints column = new ColumnConstraints();
-        column.setPercentWidth(25);
+        column.setPercentWidth(33.33);
 
         statistics.getColumnConstraints().add(column);
     }
 
-    addTransportStat(
-        statistics,
-        "🚚 Total Vehicles",
-        "12",
-        0
-    );
 
     addTransportStat(
         statistics,
         "📦 Total Deliveries",
         String.valueOf(deliveries.size()),
-        1
+        0
     );
 
     addTransportStat(
         statistics,
         "🟡 Pending Deliveries",
         String.valueOf(countDeliveryStatus("Pending")),
-        2
+        1
     );
 
     addTransportStat(
         statistics,
         "✅ Completed Deliveries",
         String.valueOf(countDeliveryStatus("Delivered")),
-        3
+        2
     );
 
     content.getChildren().add(statistics);
-
-
-    // =================================
-    // VEHICLE MANAGEMENT
-    // =================================
-
-    VBox vehicleCard = new VBox(15);
-
-    vehicleCard.setPadding(new Insets(20));
-    vehicleCard.setStyle(cardStyle());
-        applyCardHover(vehicleCard);
-
-    Label vehicleHeading =
-        sectionHeading("🚚 Vehicle Management");
-
-    Label vehicleInfo = new Label(
-        "Manage nursery transportation vehicles."
-    );
-
-    vehicleInfo.setStyle(
-        "-fx-font-size: 14px;"
-    );
-
-    TableView<String[]> vehicleTable =
-        new TableView<>();
-
-    vehicleTable.setColumnResizePolicy(
-        TableView.CONSTRAINED_RESIZE_POLICY
-    );
-
-    String[] vehicleColumns = {
-        "Vehicle ID",
-        "Vehicle Number",
-        "Vehicle Type",
-        "Driver",
-        "Availability"
-    };
-
-    for (int i = 0; i < vehicleColumns.length; i++) {
-
-        final int index = i;
-
-        TableColumn<String[], String> column =
-            new TableColumn<>(vehicleColumns[i]);
-
-        column.setCellValueFactory(data ->
-            new SimpleStringProperty(
-                data.getValue()[index]
-            )
-        );
-
-        vehicleTable.getColumns().add(column);
-    }
-
-    ObservableList<String[]> vehicles =
-        FXCollections.observableArrayList();
-
-    vehicles.add(new String[]{
-        "V001", "MH12AB1234", "Truck", "Rahul", "Available"
-    });
-
-    vehicles.add(new String[]{
-        "V002", "MH14CD5678", "Tempo", "Amit", "Busy"
-    });
-
-    vehicles.add(new String[]{
-        "V003", "MH12EF9012", "Pickup", "Suresh", "Available"
-    });
-
-    vehicleTable.setItems(vehicles);
-
-    Button addVehicle = new Button("+ Add Vehicle");
-
-    addVehicle.setStyle(buttonStyle());
-
-    addVehicle.setOnAction(e -> {
-
-        TextInputDialog dialog =
-            new TextInputDialog();
-
-        dialog.setTitle("Add Vehicle");
-        dialog.setHeaderText("Enter Vehicle Number");
-
-        dialog.showAndWait().ifPresent(number -> {
-
-            if (!number.trim().isEmpty()) {
-
-                vehicles.add(new String[]{
-                    "V00" + (vehicles.size() + 1),
-                    number,
-                    "Pickup",
-                    "Not Assigned",
-                    "Available"
-                });
-            }
-        });
-    });
-
-    vehicleCard.getChildren().addAll(
-        vehicleHeading,
-        vehicleInfo,
-        vehicleTable,
-        addVehicle
-    );
-
-    content.getChildren().add(vehicleCard);
 
 
     // =================================
@@ -3093,90 +2859,8 @@ private void showTransportManagement() {
 
 
     // =================================
-    // TRANSPORTATION EXPENSES
-    // =================================
-
-    VBox expenseCard = new VBox(15);
-
-    expenseCard.setPadding(new Insets(20));
-    expenseCard.setStyle(cardStyle());
-        applyCardHover(expenseCard);
-
-    Label expenseHeading =
-        sectionHeading("💰 Transportation Expenses");
-
-    TextField fuel = new TextField();
-    fuel.setPromptText("Enter Fuel Expenses");
-
-    TextField driverCharges = new TextField();
-    driverCharges.setPromptText("Enter Driver Charges");
-
-    TextField otherExpenses = new TextField();
-    otherExpenses.setPromptText("Enter Other Expenses");
-
-    Label totalCost = new Label("Total Cost: ₹0.00");
-
-    totalCost.setFont(
-        Font.font("Arial", 20)
-    );
-
-    totalCost.setTextFill(Color.web(natureGreen));
-
-    Button calculate = new Button("Calculate Total Cost");
-
-    calculate.setStyle(buttonStyle());
-
-    calculate.setOnAction(e -> {
-
-        try {
-
-            double fuelCost =
-                Double.parseDouble(fuel.getText());
-
-            double driverCost =
-                Double.parseDouble(driverCharges.getText());
-
-            double otherCost =
-                Double.parseDouble(otherExpenses.getText());
-
-            if (fuelCost < 0 || driverCost < 0 || otherCost < 0) {
-                throw new NumberFormatException();
-            }
-
-            double total =
-                fuelCost + driverCost + otherCost;
-
-            totalCost.setText(
-                String.format("Total Cost: ₹%.2f", total)
-            );
-
-        } catch (NumberFormatException ex) {
-
-            showMessage(
-                "Invalid Input",
-                "Please enter valid non-negative expense amounts."
-            );
-        }
-    });
-
-    expenseCard.getChildren().addAll(
-        expenseHeading,
-        new Label("Fuel Expenses"),
-        fuel,
-        new Label("Driver Charges"),
-        driverCharges,
-        new Label("Other Expenses"),
-        otherExpenses,
-        calculate,
-        totalCost
-    );
-
-    content.getChildren().add(expenseCard);
-
 }
 
-
-// ================================================
 // TRANSPORT STATISTICS CARD
 // ================================================
 
@@ -3496,77 +3180,6 @@ private void showRatingAndReportPage() {
 
 
     // ======================================
-    // NURSERY REPORTS SECTION
-    // ======================================
-
-    Label reportHeading =
-        sectionHeading("📊 Nursery Performance Reports");
-
-    GridPane reportGrid = new GridPane();
-
-    reportGrid.setHgap(15);
-    reportGrid.setVgap(15);
-
-
-    // TOTAL PRODUCTS
-    VBox productCard = createReportCard(
-        "🌱 Total Products",
-        productCountText,
-        "Products listed in catalogue"
-    );
-    reportTotalProductsValue = (Label) productCard.getChildren().get(1);
-
-
-    // TOTAL ORDERS
-    VBox orderCard = createReportCard(
-        "📦 Total Orders",
-        "150",
-        "Orders received"
-    );
-
-
-    // TOTAL REVENUE
-    VBox revenueCard = createReportCard(
-        "💰 Total Revenue",
-        "₹50,000",
-        "Total nursery earnings"
-    );
-
-
-   // AVAILABLE STOCK
-    VBox stockCard = createReportCard(
-        "🌿 Available Stock",
-        "18,450",
-        "Plants available"
-    );
-
-
-    // PENDING ORDERS
-    VBox pendingCard = createReportCard(
-        "⏳ Pending Orders",
-        "14",
-        "Orders awaiting processing"
-    );
-
-
-    // MONTHLY SALES
-    VBox salesCard = createReportCard(
-        "📈 Monthly Sales",
-        "₹6.84L",
-        "Sales performance"
-    );
-
-
-    reportGrid.add(productCard, 0, 0);
-    reportGrid.add(orderCard, 1, 0);
-    reportGrid.add(revenueCard, 2, 0);
-
-   // reportGrid.add(stockCard, 0, 1);
-    reportGrid.add(pendingCard, 1, 1);
-    reportGrid.add(salesCard, 2, 1);
-
-
-    // ======================================
     // ADD EVERYTHING TO CONTENT
     // ======================================
 
@@ -3576,66 +3189,14 @@ private void showRatingAndReportPage() {
         ratingGrid,
 
         feedbackHeading,
-        feedbackTable,
+        feedbackTable
 
-        reportHeading,
-        reportGrid
 
     );
 }
 
 
-// ==========================================
-// COMMON REPORT CARD
-// ==========================================
-
-private VBox createReportCard(
-    String title,
-    String value,
-    String description
-) {
-
-    VBox card = new VBox(10);
-
-    card.setPadding(new Insets(20));
-
-    card.setMinWidth(0);
-    card.setMaxWidth(Double.MAX_VALUE);
-
-    card.setStyle(cardStyle());
-        applyCardHover(card);
-
-    Label titleLabel = new Label(title);
-
-    titleLabel.setStyle(
-        "-fx-font-size: 14px;" +
-        "-fx-text-fill: " + muted + ";"
-    );
-
-    Label valueLabel = new Label(value);
-
-    valueLabel.setStyle(
-        "-fx-font-size: 25px;" +
-        "-fx-font-weight: bold;" +
-        "-fx-text-fill: " + natureGreen + ";"
-    );
-
-    Label descriptionLabel = new Label(description);
-
-    descriptionLabel.setStyle(
-        "-fx-font-size: 12px;" +
-        "-fx-text-fill: " + muted + ";"
-    );
-
-    card.getChildren().addAll(
-        titleLabel,
-        valueLabel,
-        descriptionLabel
-    );
-
-    return card;
-}
-    // ================= SETTINGS =================
+// ================= SETTINGS =================
 private void showSettings() {
 
     content.getChildren().clear();
@@ -4128,7 +3689,7 @@ private void addNavButton(
 
         addPageHeading(
             "Nursery & Supplier Dashboard",
-            "Manage sapling stock, farmer reservations, market prices and dispatches."
+            "Manage sapling stock, customer orders, market prices and dispatches."
         );
 
         GridPane stats = new GridPane();
@@ -4167,25 +3728,14 @@ private void addNavButton(
         startOrderStatsListener();
         content.getChildren().add(stats);
 
-        Label productHeading =
-            sectionHeading("Featured Products");
-
-        FlowPane productCards = new FlowPane(16, 16);
-
-        productCards.setPrefWrapLength(900);
-        
-
-        for (int i = 0; i < Math.min(3, products.size()); i++) {
-
-            productCards.getChildren().add(
-                productCard(products.get(i))
-            );
-        }
-
-        content.getChildren().addAll(
-            productHeading,
-            productCards
+        HBox ratingCards = new HBox(18);
+        ratingCards.getChildren().addAll(
+            dashboardRatingCard("Average Rating", "☆  4.5 / 5", 200),
+            dashboardRatingCard("Total Reviews", "120", 155),
+            dashboardRatingCard("Positive Reviews", "95%", 175)
         );
+
+        content.getChildren().add(ratingCards);
 
 // ================= QUICK ACTIONS =================
 
@@ -4211,8 +3761,6 @@ actions.getChildren().addAll(
     actionButton("🌱 Product Catalogue",
         this::showCatalogue),
 
-    actionButton("🏪 Open Marketplace",
-        this::showMarketplace),
 
     actionButton("📊 Sales & Reports",
         () -> showSimplePage("Sales & Reports"))
@@ -4265,6 +3813,27 @@ card.setPadding(new Insets(12));
         return number;
     }
 
+    private VBox dashboardRatingCard(String title, String value, double width) {
+        VBox card = new VBox(7);
+        card.setPadding(new Insets(12));
+        card.setPrefSize(width, 90);
+        card.setMinWidth(width);
+        card.setStyle(cardStyle());
+        applyCardHover(card);
+
+        Label name = new Label(title);
+        name.setFont(Font.font("Arial", 13));
+        name.setTextFill(Color.web(muted));
+
+        Label number = new Label(value);
+        number.setFont(Font.font("Arial", 25));
+        number.setTextFill(Color.web(natureGreen));
+        number.setStyle("-fx-font-weight: bold;");
+
+        card.getChildren().addAll(name, number);
+        return card;
+    }
+
     private void startProductCountListener() {
         if (productCountRegistration != null) {
             return;
@@ -4294,17 +3863,12 @@ card.setPadding(new Insets(12));
         updateProductCountLabels();
         Tooltip tooltip = new Tooltip("Could not load product count from Firebase: " + error.getMessage());
         if (totalProductsValue != null) totalProductsValue.setTooltip(tooltip);
-        if (reportTotalProductsValue != null) reportTotalProductsValue.setTooltip(tooltip);
     }
 
     private void updateProductCountLabels() {
         if (totalProductsValue != null) {
             totalProductsValue.setText(productCountText);
             totalProductsValue.setTooltip(null);
-        }
-        if (reportTotalProductsValue != null) {
-            reportTotalProductsValue.setText(productCountText);
-            reportTotalProductsValue.setTooltip(null);
         }
     }
 
@@ -4585,7 +4149,7 @@ card.setPadding(new Insets(12));
     }
 
 // ==========================================
-// ORDERS & RESERVATIONS PAGE
+// ORDERS PAGE
 // ==========================================
 
 private void showOrders() {
@@ -4600,7 +4164,7 @@ private void showOrders() {
 
     // PAGE HEADING
 
-    Label heading = new Label("📦 Orders & Reservations");
+    Label heading = new Label("📦 Orders");
 
     heading.setFont(Font.font("Arial",
             FontWeight.BOLD, 28));
@@ -4608,7 +4172,7 @@ private void showOrders() {
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
-            "Manage customer orders, plant bookings and reservations."
+            "Manage customer orders."
     );
 
     subtitle.setStyle(
@@ -4851,180 +4415,6 @@ private void showOrders() {
     orderTable.setPrefHeight(270);
     orderTable.setMinHeight(250);
 
-    // ======================================
-    // PLANT RESERVATIONS
-    // ======================================
-
-    Label reservationHeading =
-            new Label("🌱 Plant Reservations");
-
-    reservationHeading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 21
-    ));
-
-    reservationHeading.setStyle("-fx-text-fill: #004D20;");
-
-    ObservableList<ReservationData> reservationList =
-            FXCollections.observableArrayList(
-
-                    new ReservationData(
-                            "RES001", "Rahul Patil",
-                            "Rose Plant", "10",
-                            "20 Dec 2026", "Pending"
-                    ),
-
-                    new ReservationData(
-                            "RES002", "Priya Sharma",
-                            "Mango Plant", "5",
-                            "22 Dec 2026", "Approved"
-                    ),
-
-                    new ReservationData(
-                            "RES003", "Amit Deshmukh",
-                            "Neem Plant", "15",
-                            "24 Dec 2026", "Completed"
-                    )
-            );
-
-    TableView<ReservationData> reservationTable =
-            new TableView<>();
-
-    reservationTable.setItems(reservationList);
-
-    reservationTable.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-    );
-
-    TableColumn<ReservationData, String> resIdCol =
-            new TableColumn<>("Reservation ID");
-
-    resIdCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("reservationId")
-    );
-
-    TableColumn<ReservationData, String> resCustomerCol =
-            new TableColumn<>("Customer");
-
-    resCustomerCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("customer")
-    );
-
-    TableColumn<ReservationData, String> resPlantCol =
-            new TableColumn<>("Plant");
-
-    resPlantCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("plant")
-    );
-
-    TableColumn<ReservationData, String> resQtyCol =
-            new TableColumn<>("Quantity");
-
-    resQtyCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("quantity")
-    );
-
-    TableColumn<ReservationData, String> dateCol =
-            new TableColumn<>("Pickup Date");
-
-    dateCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("pickupDate")
-    );
-
-    TableColumn<ReservationData, String> resStatusCol =
-            new TableColumn<>("Status");
-
-    resStatusCol.setCellValueFactory(
-            new javafx.scene.control.cell.PropertyValueFactory<>("status")
-    );
-
-    // RESERVATION ACTION BUTTON
-
-    TableColumn<ReservationData, Void> resActionCol =
-            new TableColumn<>("Action");
-
-    resActionCol.setCellFactory(col -> new TableCell<>() {
-
-        private final Button approveBtn =
-                new Button("Approve");
-
-        private final Button completeBtn =
-                new Button("Complete");
-
-        private final HBox buttons =
-                new HBox(5, approveBtn, completeBtn);
-
-        {
-            approveBtn.setStyle(
-                    "-fx-background-color: #08752E;" +
-                    "-fx-text-fill: white;"
-            );
-
-            completeBtn.setStyle(
-                    "-fx-background-color: #2675B8;" +
-                    "-fx-text-fill: white;"
-            );
-
-            approveBtn.setOnAction(e -> {
-
-                ReservationData reservation =
-                        getTableView().getItems().get(getIndex());
-
-                if (reservation.getStatus().equals("Pending")) {
-
-                    reservation.setStatus("Approved");
-
-                    reservationTable.refresh();
-
-                } else {
-
-                    showOrderAlert(
-                            "Only pending reservations can be approved."
-                    );
-                }
-            });
-
-            completeBtn.setOnAction(e -> {
-
-                ReservationData reservation =
-                        getTableView().getItems().get(getIndex());
-
-                if (reservation.getStatus().equals("Approved")) {
-
-                    reservation.setStatus("Completed");
-
-                    reservationTable.refresh();
-
-                } else {
-
-                    showOrderAlert(
-                            "Approve the reservation first."
-                    );
-                }
-            });
-        }
-
-        @Override
-        protected void updateItem(Void item, boolean empty) {
-
-            super.updateItem(item, empty);
-
-            setGraphic(empty ? null : buttons);
-        }
-    });
-
-    reservationTable.getColumns().addAll(
-            resIdCol,
-            resCustomerCol,
-            resPlantCol,
-            resQtyCol,
-            dateCol,
-            resStatusCol,
-            resActionCol
-    );
-
-    reservationTable.setPrefHeight(220);
-    reservationTable.setMinHeight(200);
-
     // BACK TO DASHBOARD BUTTON
 
     Button backBtn = new Button("⬅ Back to Dashboard");
@@ -5054,10 +4444,7 @@ private void showOrders() {
             new Separator(),
             orderHeading,
             searchBox,
-            orderTable,
-            new Separator(),
-            reservationHeading,
-            reservationTable
+            orderTable
     );
     startOrdersPageListener(orderList, orderTable);
 }
@@ -5222,7 +4609,7 @@ private void showOrderAlert(String message) {
 
     Alert alert = new Alert(Alert.AlertType.INFORMATION);
 
-    alert.setTitle("Orders & Reservations");
+    alert.setTitle("Orders");
 
     alert.setHeaderText(null);
 
@@ -5288,63 +4675,6 @@ public static class OrderData {
 
 
 // ==========================================
-// RESERVATION DATA CLASS
-// ==========================================
-
-public static class ReservationData {
-
-    private final javafx.beans.property.SimpleStringProperty reservationId;
-    private final javafx.beans.property.SimpleStringProperty customer;
-    private final javafx.beans.property.SimpleStringProperty plant;
-    private final javafx.beans.property.SimpleStringProperty quantity;
-    private final javafx.beans.property.SimpleStringProperty pickupDate;
-    private final javafx.beans.property.SimpleStringProperty status;
-
-    public ReservationData(
-            String reservationId,
-            String customer,
-            String plant,
-            String quantity,
-            String pickupDate,
-            String status) {
-
-        this.reservationId =
-                new javafx.beans.property.SimpleStringProperty(reservationId);
-
-        this.customer =
-                new javafx.beans.property.SimpleStringProperty(customer);
-
-        this.plant =
-                new javafx.beans.property.SimpleStringProperty(plant);
-
-        this.quantity =
-                new javafx.beans.property.SimpleStringProperty(quantity);
-
-        this.pickupDate =
-                new javafx.beans.property.SimpleStringProperty(pickupDate);
-
-        this.status =
-                new javafx.beans.property.SimpleStringProperty(status);
-    }
-
-    public String getReservationId() { return reservationId.get(); }
-
-    public String getCustomer() { return customer.get(); }
-
-    public String getPlant() { return plant.get(); }
-
-    public String getQuantity() { return quantity.get(); }
-
-    public String getPickupDate() { return pickupDate.get(); }
-
-    public String getStatus() { return status.get(); }
-
-    public void setStatus(String value) {
-        status.set(value);
-    }
-}
-
-
     // ================= MARKETPLACE =================
 
     private void showMarketplace() {

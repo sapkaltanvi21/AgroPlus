@@ -240,17 +240,31 @@ public class AdminAccessPage {
         if (loginTask.getValue()) {
 
             // Admin Login Successful
-            AdminPage adminPage = new AdminPage();
-
-            adminPage.start(primaryStage);
+            try {
+                AdminPage adminPage = new AdminPage();
+                adminPage.show(primaryStage);
+            } catch (Exception ex) {
+                ex.printStackTrace();
+                authController.clearSession();
+                showAlert(
+                    "Dashboard Error",
+                    ex.getMessage() == null
+                        ? "Unable to open Admin Dashboard."
+                        : ex.getMessage()
+                );
+            }
 
         } else {
 
+            String error = authController.getErrorMessage();
+            authController.clearSession();
             showAlert(
                 "Admin Login Failed",
-                authController.getErrorMessage()
-                    );
-                }
+                error == null || error.isEmpty()
+                    ? "Invalid email/password or this account is not registered as an Admin."
+                    : error
+            );
+        }
             });
 
             loginTask.setOnFailed(event -> {
