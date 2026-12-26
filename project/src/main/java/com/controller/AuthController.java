@@ -492,6 +492,12 @@ public class AuthController {
             errorMessage = "Please enter a valid email address.";
             break;
 
+        case "INVALID_LOGIN_CREDENTIALS":
+        case "EMAIL_NOT_FOUND":
+        case "INVALID_PASSWORD":
+            errorMessage = "Email or password is incorrect. Check the account details and try again.";
+            break;
+
         case "PERMISSION_DENIED":
         case "PERMISSION_DENIED: Missing or insufficient permissions.":
             errorMessage = "Firestore permission denied. Check security rules.";
