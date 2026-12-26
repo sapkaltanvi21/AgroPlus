@@ -22,13 +22,13 @@ public class AdminNurseryManagement {
     // 1. COLOR THEME
     // =====================================================
 
-    private final String DARK_GREEN = "#10452F";
-    private final String GREEN = "#176B45";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+    private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
     private final String OLIVE_GREEN = "#64764B";
-    private final String CREAM = "#F5EBD7";
+    private final String CREAM = KrushiNextTheme.BACKGROUND;
     private final String WHITE = "#FFFFFF";
     private final String LIGHT_GREEN = "#E8F2E5";
-    private final String BORDER_COLOR = "#E8DFC8";
+    private final String BORDER_COLOR = KrushiNextTheme.BORDER_GREEN;
     private final String BLUE = "#2876C7";
     private final String RED = "#D9534F";
     private final String ORANGE = "#E49B35";
@@ -49,8 +49,6 @@ public class AdminNurseryManagement {
     private Label totalLabel;
     private Label activeLabel;
     private Label pendingLabel;
-    private Label approvedLabel;
-    private Label rejectedLabel;
 
     private TextField searchField;
 
@@ -96,11 +94,11 @@ public class AdminNurseryManagement {
 
         VBox mainContainer = new VBox(22);
 
-        mainContainer.setPadding(new Insets(25, 28, 25, 28));
-
-        mainContainer.setStyle(
-                "-fx-background-color: " + CREAM + ";"
-        );
+        mainContainer.setPadding(new Insets(16, 18, 18, 18));
+        mainContainer.setFillWidth(true);
+        mainContainer.setMinWidth(0);
+        mainContainer.setStyle(KrushiNextTheme.SCROLL_CONTENT_STYLE);
+        mainContainer.setBackground(Background.EMPTY);
 
         // Page Heading
         HBox heading = createPageHeading();
@@ -131,15 +129,7 @@ public class AdminNurseryManagement {
 
         ScrollPane scrollPane = new ScrollPane(mainContainer);
 
-        scrollPane.setFitToWidth(true);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-
-        scrollPane.setStyle(
-                "-fx-background: " + CREAM + ";" +
-                "-fx-background-color: " + CREAM + ";" +
-                "-fx-border-color: transparent;"
-        );
+        KrushiNextTheme.applyScrollPane(scrollPane);
 
         return scrollPane;
     }
@@ -154,32 +144,18 @@ public class AdminNurseryManagement {
 
         Label title = new Label("Nursery Management");
 
-        title.setStyle(
-                "-fx-font-size: 27px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + DARK_GREEN + ";"
-        );
+        title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
                 "Manage, Monitor & Verify Nursery Owners"
         );
 
-        subtitle.setStyle(
-                "-fx-font-size: 13px;" +
-                "-fx-text-fill: #64764B;"
-        );
+        KrushiNextTheme.applySubheading(subtitle);
 
         titleBox.getChildren().addAll(title, subtitle);
         Button backButton = new Button("← Back to Dashboard");
 
-        backButton.setStyle(
-                        "-fx-background-color: #E5F2E3;" +
-                                        "-fx-text-fill: #10452F;" +
-                                        "-fx-font-size: 12px;" +
-                                        "-fx-font-weight: bold;" +
-                                        "-fx-background-radius: 8;" +
-                                        "-fx-padding: 12 15 12 15;" +
-                                        "-fx-cursor: hand;");
+        KrushiNextTheme.applySecondaryButton(backButton);
 
         backButton.setOnAction(e -> {
 
@@ -189,32 +165,10 @@ public class AdminNurseryManagement {
 
         });
 
-        Button addButton = new Button("+ Add New Nursery");
-
-        addButton.setStyle(
-                "-fx-background-color: linear-gradient(to right, " +
-                DARK_GREEN + ", " + GREEN + ", " + OLIVE_GREEN + ");" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 10;" +
-                "-fx-padding: 12 20 12 20;" +
-                "-fx-cursor: hand;"
-        );
-
-        addButton.setOnAction(e -> showNurseryForm(null));
-
-        Region spacer = new Region();
-        HBox heading = new HBox(
-        15,
-        backButton,
-        titleBox,
-        spacer,
-        addButton
-);
+        HBox heading = new HBox(15, backButton, titleBox);
 
 
-        
+
 
         heading.setAlignment(Pos.CENTER_LEFT);
 
@@ -230,8 +184,6 @@ public class AdminNurseryManagement {
         totalLabel = new Label("0");
         activeLabel = new Label("0");
         pendingLabel = new Label("0");
-        approvedLabel = new Label("0");
-        rejectedLabel = new Label("0");
 
         HBox cards = new HBox(15);
 
@@ -254,27 +206,11 @@ public class AdminNurseryManagement {
                 ),
 
                 createStatCard(
-                        "Pending Approval",
+                        "Inactive Nurseries",
                         pendingLabel,
-                        "Waiting for Review",
+                        "Currently Inactive",
                         "◷",
                         ORANGE
-                ),
-
-                createStatCard(
-                        "Approved Nurseries",
-                        approvedLabel,
-                        "Verified Nurseries",
-                        "✓",
-                        OLIVE_GREEN
-                ),
-
-                createStatCard(
-                        "Rejected Nurseries",
-                        rejectedLabel,
-                        "Rejected Requests",
-                        "✕",
-                        RED
                 )
         );
 
@@ -305,19 +241,17 @@ public class AdminNurseryManagement {
 
         card.setMaxWidth(Double.MAX_VALUE);
 
-        card.setStyle(
-                "-fx-background-color: linear-gradient(to bottom right, " +
-                DARK_GREEN + ", " + GREEN + ", " + color + ");" +
-                "-fx-background-radius: 14;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.12), 10, 0, 0, 4);"
-        );
+        card.setMinWidth(145);
+        card.setPrefHeight(112);
+        card.setMaxHeight(125);
+        applyGlassHover(card);
 
         HBox top = new HBox();
 
         Label titleLabel = new Label(title);
 
         titleLabel.setStyle(
-                "-fx-text-fill: white;" +
+                "-fx-text-fill: " + DARK_GREEN + ";" +
                 "-fx-font-size: 12px;" +
                 "-fx-font-weight: bold;"
         );
@@ -329,7 +263,7 @@ public class AdminNurseryManagement {
         Label iconLabel = new Label(icon);
 
         iconLabel.setStyle(
-                "-fx-text-fill: white;" +
+                "-fx-text-fill: " + DARK_GREEN + ";" +
                 "-fx-font-size: 18px;" +
                 "-fx-font-weight: bold;"
         );
@@ -341,7 +275,7 @@ public class AdminNurseryManagement {
         );
 
         valueLabel.setStyle(
-                "-fx-text-fill: white;" +
+                "-fx-text-fill: " + DARK_GREEN + ";" +
                 "-fx-font-size: 29px;" +
                 "-fx-font-weight: bold;"
         );
@@ -349,7 +283,7 @@ public class AdminNurseryManagement {
         Label descriptionLabel = new Label(description);
 
         descriptionLabel.setStyle(
-                "-fx-text-fill: #E5F2E3;" +
+                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";" +
                 "-fx-font-size: 11px;"
         );
 
@@ -374,34 +308,20 @@ public class AdminNurseryManagement {
 
         section.setPadding(new Insets(22));
 
-        section.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 15;" +
-                "-fx-border-color: " + BORDER_COLOR + ";" +
-                "-fx-border-radius: 15;" +
-                "-fx-border-width: 1;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.06), 8, 0, 0, 3);"
-        );
+        applyGlassHover(section);
 
         // Section Heading
         Label sectionTitle = new Label(
                 "Nursery Registration & Details"
         );
 
-        sectionTitle.setStyle(
-                "-fx-font-size: 19px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-text-fill: " + DARK_GREEN + ";"
-        );
+        KrushiNextTheme.applyHeading(sectionTitle);
 
         Label sectionSubtitle = new Label(
                 "View and manage all registered nursery owners"
         );
 
-        sectionSubtitle.setStyle(
-                "-fx-font-size: 12px;" +
-                "-fx-text-fill: #777777;"
-        );
+        KrushiNextTheme.applyMutedText(sectionSubtitle);
 
         VBox headingBox = new VBox(5);
 
@@ -441,14 +361,7 @@ public class AdminNurseryManagement {
 
         searchField.setPrefWidth(280);
 
-        searchField.setStyle(
-                "-fx-background-color: #FAFCF8;" +
-                "-fx-border-color: #D9E5D5;" +
-                "-fx-border-radius: 8;" +
-                "-fx-background-radius: 8;" +
-                "-fx-padding: 11;" +
-                "-fx-font-size: 12px;"
-        );
+        KrushiNextTheme.applyInput(searchField);
 
         statusFilter = new ComboBox<>();
 
@@ -506,13 +419,7 @@ public class AdminNurseryManagement {
 
         comboBox.setPrefWidth(145);
 
-        comboBox.setStyle(
-                "-fx-background-color: #FAFCF8;" +
-                "-fx-border-color: #D9E5D5;" +
-                "-fx-border-radius: 8;" +
-                "-fx-background-radius: 8;" +
-                "-fx-font-size: 12px;"
-        );
+        KrushiNextTheme.applyInput(comboBox);
     }
 
     // =====================================================
@@ -536,12 +443,18 @@ public class AdminNurseryManagement {
         table.setPrefHeight(430);
 
         table.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-border-color: #E8DFC8;" +
-                "-fx-border-radius: 8;" +
-                "-fx-background-radius: 8;" +
+                "-fx-background-color: rgba(193,235,190,0.52);" +
+                "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+                "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+                "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+                "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+                "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+                "-fx-background-radius: 14;" +
+                "-fx-border-color: rgba(255,255,255,0.82);" +
+                "-fx-border-radius: 14;" +
                 "-fx-font-size: 12px;"
         );
+        table.setFixedCellSize(44);
 
         // Nursery ID
         TableColumn<Nursery, String> idColumn =
@@ -798,7 +711,84 @@ public class AdminNurseryManagement {
                 actionColumn
         );
 
+        Runnable styleTableHeader = () -> javafx.application.Platform.runLater(() -> {
+            for (Node header : table.lookupAll(".column-header-background")) {
+                header.setStyle(
+                        "-fx-background-color: linear-gradient(to right, " +
+                        KrushiNextTheme.DARK_GREEN + ", " +
+                        KrushiNextTheme.PRIMARY_GREEN + ");"
+                );
+            }
+
+            for (Node header : table.lookupAll(".column-header")) {
+                header.setStyle(
+                        "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                        "rgba(255,255,255,0.18) transparent;"
+                );
+            }
+
+            for (Node label : table.lookupAll(".column-header .label")) {
+                if (label instanceof Label) {
+                    ((Label) label).setTextFill(Color.WHITE);
+                    ((Label) label).setStyle("-fx-font-weight: bold;");
+                }
+            }
+
+            for (Node node : table.lookupAll(".scroll-bar")) {
+                if (node instanceof ScrollBar) {
+                    ScrollBar bar = (ScrollBar) node;
+                    bar.setOpacity(0);
+                    bar.setMouseTransparent(true);
+                    bar.setMinWidth(0);
+                    bar.setPrefWidth(0);
+                    bar.setMaxWidth(0);
+                    bar.setMinHeight(0);
+                    bar.setPrefHeight(0);
+                    bar.setMaxHeight(0);
+                }
+            }
+        });
+
+        table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                styleTableHeader.run();
+            }
+        });
+        table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+            if (newSkin != null) {
+                styleTableHeader.run();
+            }
+        });
+
         return table;
+    }
+
+    private void applyGlassHover(Region panel) {
+        String normalStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+        String hoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.6;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        panel.setStyle(normalStyle);
+        panel.setOnMouseEntered(e -> {
+            panel.setStyle(hoverStyle);
+            panel.setTranslateY(-3);
+        });
+        panel.setOnMouseExited(e -> {
+            panel.setStyle(normalStyle);
+            panel.setTranslateY(0);
+        });
     }
 
     // =====================================================
@@ -850,48 +840,20 @@ public class AdminNurseryManagement {
     // =====================================================
 
     private void updateCards() {
-
         int total = nurseries.size();
-
         int active = 0;
-
         int pending = 0;
 
-        int approved = 0;
-
-        int rejected = 0;
-
         for (Nursery nursery : nurseries) {
-
             switch (nursery.getStatus()) {
-
-                case "Active":
-                    active++;
-                    break;
-
-                case "Pending":
-                    pending++;
-                    break;
-
-                case "Approved":
-                    approved++;
-                    break;
-
-                case "Rejected":
-                    rejected++;
-                    break;
+                case "Active" -> active++;
+                case "Pending" -> pending++;
             }
         }
 
         totalLabel.setText(String.valueOf(total));
-
         activeLabel.setText(String.valueOf(active));
-
         pendingLabel.setText(String.valueOf(pending));
-
-        approvedLabel.setText(String.valueOf(approved));
-
-        rejectedLabel.setText(String.valueOf(rejected));
     }
 
     // =====================================================

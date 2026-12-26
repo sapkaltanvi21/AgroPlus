@@ -25,19 +25,18 @@ public class AdminCropProgress {
     private ComboBox<String> seasonFilter;
 
     // Theme Colors
-    private final String DARK_GREEN = "#176B45";
-    private final String LIGHT_GREEN = "#EAF6E9";
-    private final String BACKGROUND = "#F5F9F4";
-    private final String TEXT_DARK = "#20352A";
-    private final String GREY = "#718078";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+    private final String TEXT_DARK = KrushiNextTheme.TEXT_DARK;
+    private final String GREY = KrushiNextTheme.MUTED_TEXT;
 
     // Main Page
     public VBox getPageContent() {
 
-        contentArea = new VBox(22);
-        contentArea.setPadding(new Insets(25));
-        contentArea.setStyle(
-                "-fx-background-color: " + BACKGROUND + ";");
+        contentArea = new VBox(18);
+        contentArea.setPadding(new Insets(18, 24, 24, 24));
+        contentArea.setFillWidth(true);
+        contentArea.setMinWidth(0);
+        KrushiNextTheme.applyDashboardBackground(contentArea);
 
         contentArea.getChildren().addAll(
                 createPageHeader(),
@@ -48,14 +47,10 @@ public class AdminCropProgress {
 
         ScrollPane scrollPane = new ScrollPane(contentArea);
 
-        scrollPane.setFitToWidth(true);
+        KrushiNextTheme.applyScrollPane(scrollPane);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-
-        scrollPane.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-background: transparent;"
-        );
+        scrollPane.setPannable(true);
 
         VBox page = new VBox(scrollPane);
 
@@ -69,30 +64,22 @@ public class AdminCropProgress {
 
         Label title = new Label("Crop Progress");
 
-        title.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 27));
-
-        title.setTextFill(Color.web(TEXT_DARK));
+        title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
                 "Monitor and track farmers' crop growth.");
 
-        subtitle.setFont(Font.font("Arial", 13));
-        subtitle.setTextFill(Color.web(GREY));
+        KrushiNextTheme.applySubheading(subtitle);
 
         VBox titleBox = new VBox(6, title, subtitle);
 
         Button refreshButton = new Button("↻ Refresh");
 
-        refreshButton.setStyle(
-                "-fx-background-color: " + DARK_GREEN + ";" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 9;" +
-                "-fx-padding: 11 20;" +
-                "-fx-cursor: hand;"
-        );
+        KrushiNextTheme.applyPrimaryButton(refreshButton);
+        refreshButton.setOnMouseEntered(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(refreshButton, true));
+        refreshButton.setOnMouseExited(e ->
+                KrushiNextTheme.applyPrimaryButtonHover(refreshButton, false));
 
         refreshButton.setOnAction(e -> refreshData());
 
@@ -117,31 +104,22 @@ public class AdminCropProgress {
                 "🌱", "36",
                 "Total Crops",
                 "Registered Crops",
-                "#E5F6E5"
+                KrushiNextTheme.CARD_GREEN
         );
 
         VBox onTrackCard = createProgressCard(
                 "✓", "24",
                 "On Track",
                 "Growing Successfully",
-                "#E5F6E5"
-        );
-
-        VBox attentionCard = createProgressCard(
-                "⚠", "12",
-                "Needs Attention",
-                "Requires Monitoring",
-                "#FFF2D9"
+                KrushiNextTheme.CARD_GREEN
         );
 
         HBox.setHgrow(totalCard, Priority.ALWAYS);
         HBox.setHgrow(onTrackCard, Priority.ALWAYS);
-        HBox.setHgrow(attentionCard, Priority.ALWAYS);
 
         cards.getChildren().addAll(
                 totalCard,
-                onTrackCard,
-                attentionCard
+                onTrackCard
         );
 
         return cards;
@@ -163,25 +141,19 @@ public class AdminCropProgress {
         card.setMinHeight(125);
         card.setMaxWidth(Double.MAX_VALUE);
 
-        String normalStyle =
-                "-fx-background-color: rgba(255,255,255,0.75);" +
-                "-fx-background-radius: 20;" +
-                "-fx-border-color: rgba(255,255,255,0.9);" +
-                "-fx-border-width: 1.5;" +
-                "-fx-border-radius: 20;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.18), 20, 0.15, 0, 6);";
-
-        card.setStyle(normalStyle);
+        applyCropGlassEffect(card);
 
         Label iconLabel = new Label(icon);
 
         iconLabel.setFont(Font.font(22));
         iconLabel.setAlignment(Pos.CENTER);
+        iconLabel.setTextFill(Color.BLACK);
         iconLabel.setMinSize(45, 45);
         iconLabel.setPrefSize(45, 45);
 
         iconLabel.setStyle(
-                "-fx-background-color: " + color + ";" +
+                "-fx-text-fill: black;" +
+                "-fx-background-color: rgba(255,255,255,0.62);" +
                 "-fx-background-radius: 13;"
         );
 
@@ -207,18 +179,34 @@ public class AdminCropProgress {
         card.getChildren().addAll(
                 iconLabel, count, name, detail);
 
-        card.setOnMouseEntered(e -> card.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.98);" +
-                "-fx-background-radius: 20;" +
-                "-fx-border-color: #A9D5B5;" +
-                "-fx-border-width: 1.5;" +
-                "-fx-border-radius: 20;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.25), 24, 0.18, 0, 8);"
-        ));
-
-        card.setOnMouseExited(e -> card.setStyle(normalStyle));
-
         return card;
+    }
+
+    private void applyCropGlassEffect(VBox panel) {
+        String normalStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.2;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+        String hoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 18;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 18;" +
+                "-fx-border-width: 1.6;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+        panel.setStyle(normalStyle);
+        panel.setOnMouseEntered(e -> {
+            panel.setStyle(hoverStyle);
+            panel.setTranslateY(-3);
+        });
+        panel.setOnMouseExited(e -> {
+            panel.setStyle(normalStyle);
+            panel.setTranslateY(0);
+        });
     }
 
     // SEARCH AND FILTER
@@ -228,20 +216,11 @@ public class AdminCropProgress {
 
         box.setPadding(new Insets(20));
 
-        box.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.78);" +
-                "-fx-background-radius: 18;" +
-                "-fx-border-color: rgba(255,255,255,0.9);" +
-                "-fx-border-radius: 18;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.12), 15, 0.1, 0, 4);"
-        );
+        applyCropGlassEffect(box);
 
         Label heading = new Label("Search & Filter");
 
-        heading.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 17));
-
-        heading.setTextFill(Color.web(TEXT_DARK));
+        KrushiNextTheme.applyHeading(heading);
 
         searchField = new TextField();
 
@@ -271,17 +250,9 @@ public class AdminCropProgress {
 
         seasonFilter.setValue("All Seasons");
 
-        String inputStyle =
-                "-fx-background-color: #FFFFFF;" +
-                "-fx-border-color: #D9E6D9;" +
-                "-fx-border-radius: 9;" +
-                "-fx-background-radius: 9;" +
-                "-fx-padding: 10;" +
-                "-fx-font-size: 12px;";
-
-        searchField.setStyle(inputStyle);
-        statusFilter.setStyle(inputStyle);
-        seasonFilter.setStyle(inputStyle);
+        KrushiNextTheme.applyInput(searchField);
+        KrushiNextTheme.applyInput(statusFilter);
+        KrushiNextTheme.applyInput(seasonFilter);
 
         HBox filterRow = new HBox(12);
 
@@ -322,20 +293,11 @@ public class AdminCropProgress {
 
         box.setPadding(new Insets(20));
 
-        box.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.80);" +
-                "-fx-background-radius: 18;" +
-                "-fx-border-color: rgba(255,255,255,0.95);" +
-                "-fx-border-radius: 18;" +
-                "-fx-effect: dropshadow(gaussian, rgba(20,70,40,0.13), 15, 0.1, 0, 4);"
-        );
+        applyCropGlassEffect(box);
 
         Label heading = new Label("Crop Progress Records");
 
-        heading.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 18));
-
-        heading.setTextFill(Color.web(TEXT_DARK));
+        KrushiNextTheme.applyHeading(heading);
 
         table = new TableView<>();
 
@@ -346,11 +308,17 @@ public class AdminCropProgress {
         table.setMinHeight(300);
 
         table.setStyle(
-                "-fx-background-color: transparent;" +
-                "-fx-border-color: #E5EDE5;" +
-                "-fx-border-radius: 10;" +
-                "-fx-background-radius: 10;"
+                "-fx-background-color: rgba(193,235,190,0.52);" +
+                "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+                "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+                "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+                "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+                "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+                "-fx-background-radius: 14;" +
+                "-fx-border-color: rgba(255,255,255,0.82);" +
+                "-fx-border-radius: 14;"
         );
+        table.setFixedCellSize(44);
 
         TableColumn<CropRecord, String> farmerCol =
                 new TableColumn<>("Farmer Name");
@@ -380,20 +348,6 @@ public class AdminCropProgress {
                 new SimpleStringProperty(
                         data.getValue().land));
 
-        TableColumn<CropRecord, String> sowingCol =
-                new TableColumn<>("Sowing Date");
-
-        sowingCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().sowingDate));
-
-        TableColumn<CropRecord, String> harvestCol =
-                new TableColumn<>("Harvest Date");
-
-        harvestCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().harvestDate));
-
         // PROGRESS BAR COLUMN
         TableColumn<CropRecord, Number> progressCol =
                 new TableColumn<>("Progress");
@@ -417,6 +371,9 @@ public class AdminCropProgress {
                     {
                         progressBar.setPrefWidth(65);
                         progressBar.setPrefHeight(9);
+                        progressBar.setStyle(
+                                "-fx-accent: " + KrushiNextTheme.PRIMARY_GREEN + ";"
+                        );
 
                         container.setAlignment(Pos.CENTER_LEFT);
 
@@ -504,15 +461,11 @@ public class AdminCropProgress {
                             new Button("View");
 
                     {
-                        viewButton.setStyle(
-                                "-fx-background-color: " + DARK_GREEN + ";" +
-                                "-fx-text-fill: white;" +
-                                "-fx-font-size: 11px;" +
-                                "-fx-font-weight: bold;" +
-                                "-fx-background-radius: 7;" +
-                                "-fx-padding: 6 12;" +
-                                "-fx-cursor: hand;"
-                        );
+                        KrushiNextTheme.applyPrimaryButton(viewButton);
+                        viewButton.setOnMouseEntered(e ->
+                                KrushiNextTheme.applyPrimaryButtonHover(viewButton, true));
+                        viewButton.setOnMouseExited(e ->
+                                KrushiNextTheme.applyPrimaryButtonHover(viewButton, false));
 
                         viewButton.setOnAction(e -> {
 
@@ -539,12 +492,64 @@ public class AdminCropProgress {
                 cropCol,
                 seasonCol,
                 landCol,
-                sowingCol,
-                harvestCol,
                 progressCol,
                 statusCol,
                 actionCol
         );
+
+        Runnable styleTableHeader = () -> javafx.application.Platform.runLater(() -> {
+            for (javafx.scene.Node header :
+                    table.lookupAll(".column-header-background")) {
+                header.setStyle(
+                        "-fx-background-color: linear-gradient(to right, " +
+                        KrushiNextTheme.DARK_GREEN + ", " +
+                        KrushiNextTheme.PRIMARY_GREEN + ");"
+                );
+            }
+
+            for (javafx.scene.Node header : table.lookupAll(".column-header")) {
+                header.setStyle(
+                        "-fx-background-color: transparent;" +
+                        "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                        "rgba(255,255,255,0.18) transparent;"
+                );
+            }
+
+            for (javafx.scene.Node node :
+                    table.lookupAll(".column-header .label")) {
+                if (node instanceof Label) {
+                    ((Label) node).setTextFill(Color.WHITE);
+                    ((Label) node).setFont(
+                            Font.font("Arial", FontWeight.BOLD, 12)
+                    );
+                }
+            }
+
+            for (javafx.scene.Node node : table.lookupAll(".scroll-bar")) {
+                if (node instanceof ScrollBar) {
+                    ScrollBar bar = (ScrollBar) node;
+                    bar.setOpacity(0);
+                    bar.setMouseTransparent(true);
+                    bar.setMinWidth(0);
+                    bar.setPrefWidth(0);
+                    bar.setMaxWidth(0);
+                    bar.setMinHeight(0);
+                    bar.setPrefHeight(0);
+                    bar.setMaxHeight(0);
+                }
+            }
+        });
+
+        table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+            if (newScene != null) {
+                styleTableHeader.run();
+            }
+        });
+        table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+            if (newSkin != null) {
+                styleTableHeader.run();
+            }
+        });
 
         loadCropData();
 
@@ -702,9 +707,7 @@ public class AdminCropProgress {
 
         details.setPadding(new Insets(15));
 
-        details.setStyle(
-                "-fx-background-color: #F5F9F4;"
-        );
+        details.setStyle(KrushiNextTheme.GLASS_CARD_STYLE);
 
         Label farmer = createDetailLabel(
                 "Farmer Name: " + record.farmer);
@@ -748,6 +751,7 @@ public class AdminCropProgress {
         );
 
         dialog.getDialogPane().setContent(details);
+        dialog.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
 
         dialog.getDialogPane().getButtonTypes().add(
                 ButtonType.CLOSE);
