@@ -1,6 +1,6 @@
 package com.view;
 
-import javafx.application.Application;
+//import javafx.application.Application;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -8,24 +8,28 @@ import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+//import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+//import javafx.stage.Stage;
 import javafx.stage.Stage;
 
 import java.time.LocalDate;
 import java.util.function.Consumer;
 
-public class FarmerManagementPage extends Application {
+import io.grpc.netty.shaded.io.netty.handler.codec.socksx.v5.Socks5PasswordAuthRequestDecoder.State;
+
+public class FarmerManagementPage {
 
         // ================= COLORS =================
 
-        private final String DARK_GREEN = "#10452F";
-        private final String GREEN = "#176B45";
-        private final String LIGHT_GREEN = "#E5F2E3";
-        private final String CREAM = "#F5EBD7";
+        private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
+        private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
+        private final String LIGHT_GREEN = KrushiNextTheme.LIGHT_GREEN;
+        private final String CREAM = KrushiNextTheme.BACKGROUND;
         private final String PINK = "#F6E1E7";
         private final String PINK_DARK = "#C97891";
         private final String BLUE = "#2876C7";
@@ -54,266 +58,47 @@ public class FarmerManagementPage extends Application {
                 return createMainContent();
         }
 
-        // ================= START =================
-
-        @Override
-        public void start(Stage stage) {
-
-                loadDummyData();
-
-                BorderPane root = new BorderPane();
-
-                root.setLeft(createSidebar());
-                root.setTop(createHeader());
-                root.setCenter(createMainContent());
-                Scene scene = new Scene(root, 1450, 900);
-
-                stage.setTitle("KrushiNext - Farmer Management");
-
-                stage.setResizable(true);
-                stage.setMaximized(true);
-
-                stage.setMinWidth(1000);
-                stage.setMinHeight(650);
-
-                stage.setScene(scene);
-                stage.show();
-
-        }
-
-        // ================= SIDEBAR =================
-
-        private VBox createSidebar() {
-
-                VBox sidebar = new VBox(12);
-
-                sidebar.setPrefWidth(235);
-                sidebar.setMinWidth(235);
-                sidebar.setMaxWidth(235);
-
-                sidebar.setPadding(new Insets(25, 15, 20, 15));
-
-                sidebar.setStyle(
-                                "-fx-background-color:" + DARK_GREEN + ";");
-
-                // Logo / Branding
-
-                Label logo = new Label("🌿 KrushiNext");
-
-                logo.setFont(Font.font("Arial", FontWeight.BOLD, 23));
-                logo.setTextFill(Color.WHITE);
-
-                Label tagline = new Label("Grow Smarter. Farm Greener.");
-
-                tagline.setFont(Font.font(10));
-                tagline.setTextFill(Color.web("#C5DCCB"));
-
-                VBox branding = new VBox(5, logo, tagline);
-
-                branding.setPadding(new Insets(5, 5, 25, 5));
-
-                // Menu
-
-                VBox menu = new VBox(7);
-                addMenuButton(menu, "▦", "Dashboard", false);
-                addMenuButton(menu, "🌾", "Crop Management", false);
-                addMenuButton(menu, "✓", "Account Verification", false);
-                addMenuButton(menu, "🚜", "Farmer Management", true);
-                addMenuButton(menu, "🧑‍🌾", "Expert Visits", false);
-                addMenuButton(menu, "📈", "Crop Progress", false);
-                addMenuButton(menu, "🤝", "Buyback Agreements", false);
-                addMenuButton(menu, "🛒", "Orders & Payments", false);
-                addMenuButton(menu, "🔔", "Notifications", false);
-                addMenuButton(menu, "⚙", "Settings", false);
-
-                Region spacer = new Region();
-
-                VBox.setVgrow(spacer, Priority.ALWAYS);
-
-                // Logout
-
-                Button logout = createMenuButton("↪", "Logout", false);
-
-                logout.setOnAction(e -> {
-
-                        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-
-                        alert.setTitle("Logout");
-                        alert.setHeaderText("Are you sure?");
-                        alert.setContentText("Do you want to logout?");
-
-                        alert.showAndWait().ifPresent(response -> {
-
-                                if (response == ButtonType.OK) {
-                                        Stage stage = (Stage) logout.getScene().getWindow();
-                                        stage.close();
-                                }
-
-                        });
-                });
-
-                sidebar.getChildren().addAll(
-                                branding,
-                                menu,
-                                spacer,
-                                logout);
-
-                return sidebar;
-        }
-
-        private void addMenuButton(
-                        VBox menu,
-                        String icon,
-                        String text,
-                        boolean active) {
-
-                Button button = createMenuButton(icon, text, active);
-
-                menu.getChildren().add(button);
-        }
-
-        private Button createMenuButton(
-                        String icon,
-                        String text,
-                        boolean active) {
-
-                Button button = new Button(icon + "     " + text);
-
-                button.setMaxWidth(Double.MAX_VALUE);
-                button.setAlignment(Pos.CENTER_LEFT);
-
-                button.setPadding(new Insets(12, 10, 12, 12));
-
-                button.setFont(Font.font("Arial", 13));
-
-                if (active) {
-
-                        button.setStyle(
-                                        "-fx-background-color:#E5F2E3;" +
-                                                        "-fx-text-fill:#10452F;" +
-                                                        "-fx-background-radius:9;" +
-                                                        "-fx-font-weight:bold;");
-
-                } else {
-
-                        button.setStyle(
-                                        "-fx-background-color:transparent;" +
-                                                        "-fx-text-fill:white;" +
-                                                        "-fx-background-radius:9;");
-
-                        button.setOnMouseEntered(e -> button.setStyle(
-                                        "-fx-background-color:#246B45;" +
-                                                        "-fx-text-fill:white;" +
-                                                        "-fx-background-radius:9;"));
-
-                        button.setOnMouseExited(e -> button.setStyle(
-                                        "-fx-background-color:transparent;" +
-                                                        "-fx-text-fill:white;" +
-                                                        "-fx-background-radius:9;"));
-                }
-
-                return button;
-        }
-
-        // ================= HEADER =================
-
-        private HBox createHeader() {
-
-                HBox header = new HBox();
-
-                header.setAlignment(Pos.CENTER_LEFT);
-                header.setPadding(new Insets(15, 25, 15, 25));
-
-                header.setStyle(
-                                "-fx-background-color:white;" +
-                                                "-fx-border-color:#E5E5E5;" +
-                                                "-fx-border-width:0 0 1 0;");
-
-                Label welcome = new Label("Welcome Back, Admin! 🌱");
-
-                welcome.setFont(Font.font("Arial", FontWeight.BOLD, 19));
-                welcome.setTextFill(Color.web(DARK_GREEN));
-
-                Region spacer = new Region();
-
-                HBox.setHgrow(spacer, Priority.ALWAYS);
-
-                Button notification = new Button("🔔  3");
-
-                notification.setStyle(
-                                "-fx-background-color:#F6E1E7;" +
-                                                "-fx-background-radius:20;" +
-                                                "-fx-padding:10 15;");
-
-                Label admin = new Label("👤 Admin  ⌄");
-
-                admin.setPadding(new Insets(10, 15, 10, 15));
-
-                admin.setStyle(
-                                "-fx-background-color:#E5F2E3;" +
-                                                "-fx-background-radius:20;" +
-                                                "-fx-text-fill:#10452F;");
-
-                header.getChildren().addAll(
-                                welcome,
-                                spacer,
-                                notification,
-                                admin);
-
-                return header;
-        }
 
         // ================= MAIN CONTENT =================
-
         private ScrollPane createMainContent() {
 
-                VBox content = new VBox(22);
+    VBox content = new VBox(18);
+    content.setPadding(new Insets(18, 24, 24, 24));
+    content.setFillWidth(true);
+    content.setMinWidth(0);
 
-                content.setPadding(new Insets(25));
+    KrushiNextTheme.applyDashboardBackground(content);
 
-                content.setStyle(
-                                "-fx-background-color:" + CREAM + ";");
+    Label heading = new Label("Farmer Management");
+    KrushiNextTheme.applyHeading(heading);
 
-                // Heading
+    Label subtitle = new Label(
+            "Manage farmer registrations, profiles and account activities.");
+    KrushiNextTheme.applyMutedText(subtitle);
 
-                Label heading = new Label("Farmer Management");
+    VBox headingBox = new VBox(7, heading, subtitle);
 
-                heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
-                heading.setTextFill(Color.web(DARK_GREEN));
+    HBox cards = createOverviewCards();
+    VBox details = createFarmerDetails();
 
-                Label subtitle = new Label(
-                                "Manage farmer registrations, profiles and account activities.");
+    content.getChildren().addAll(headingBox, cards, details);
 
-                subtitle.setFont(Font.font(13));
-                subtitle.setTextFill(Color.web("#6A756A"));
+    ScrollPane scroll = new ScrollPane(content);
+    scroll.setFitToWidth(true);
+    scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+    scroll.setPannable(true);
 
-                VBox headingBox = new VBox(7, heading, subtitle);
+    KrushiNextTheme.applyScrollPane(scroll);
+    scroll.setStyle(KrushiNextTheme.SCROLL_PANE_STYLE);
 
-                // Overview Cards
+    scroll.getStylesheets().add("data:text/css," +
+            ".scroll-bar:vertical { -fx-pref-width: 0; -fx-opacity: 0; }" +
+            ".scroll-bar:horizontal { -fx-pref-height: 0; -fx-opacity: 0; }");
 
-                HBox cards = createOverviewCards();
+    return scroll;
+}
 
-                // Farmer Details
-
-                VBox details = createFarmerDetails();
-
-                content.getChildren().addAll(
-                                headingBox,
-                                cards,
-                                details);
-
-                ScrollPane scroll = new ScrollPane(content);
-
-                scroll.setFitToWidth(true);
-                scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-                scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-
-                scroll.setStyle(
-                                "-fx-background:" + CREAM + ";" +
-                                                "-fx-background-color:" + CREAM + ";");
-
-                return scroll;
-        }
 
         // ================= OVERVIEW CARDS =================
 
@@ -348,47 +133,49 @@ public class FarmerManagementPage extends Application {
 
                 return cards;
         }
-
         private VBox createCard(
-                        String icon,
-                        String title,
-                        Label count,
-                        String color) {
+        String icon,
+        String title,
+        Label count,
+        String color) {
 
-                Label iconLabel = new Label(icon);
+    Label iconLabel = new Label(icon);
+    iconLabel.setFont(Font.font("Arial", FontWeight.BOLD, 23));
+    iconLabel.setTextFill(Color.BLACK);
+    iconLabel.setAlignment(Pos.CENTER);
+    iconLabel.setMinSize(44, 44);
+    iconLabel.setPrefSize(44, 44);
+    iconLabel.setStyle(
+            "-fx-background-color: " + color + ";" +
+            "-fx-background-radius: 12;"
+    );
 
-                iconLabel.setFont(Font.font(23));
+    Label titleLabel = new Label(title);
+    titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+    titleLabel.setTextFill(Color.web(KrushiNextTheme.DARK_GREEN));
 
-                Label titleLabel = new Label(title);
+    count.setFont(Font.font("Arial", FontWeight.BOLD, 25));
+    count.setTextFill(Color.web(KrushiNextTheme.DARK_GREEN));
 
-                titleLabel.setFont(Font.font(12));
-                titleLabel.setTextFill(Color.web("#5E6D61"));
+    VBox card = new VBox(12);
+    card.setPadding(new Insets(18));
+    card.setAlignment(Pos.CENTER_LEFT);
 
-                count.setFont(Font.font("Arial", FontWeight.BOLD, 25));
-                count.setTextFill(Color.web(DARK_GREEN));
+    card.getChildren().addAll(
+            iconLabel,
+            titleLabel,
+            count
+    );
 
-                VBox card = new VBox(12);
+    HBox.setHgrow(card, Priority.ALWAYS);
+    card.setMaxWidth(Double.MAX_VALUE);
 
-                card.setPadding(new Insets(18));
+    applyCardInteraction(card);
 
-                card.setAlignment(Pos.CENTER_LEFT);
+    return card;
+}
 
-                card.setStyle(
-                                "-fx-background-color:" + color + ";" +
-                                                "-fx-background-radius:14;" +
-                                                "-fx-effect:dropshadow(gaussian,rgba(0,0,0,0.09),10,0,0,3);");
 
-                card.getChildren().addAll(
-                                iconLabel,
-                                titleLabel,
-                                count);
-
-                HBox.setHgrow(card, Priority.ALWAYS);
-
-                card.setMaxWidth(Double.MAX_VALUE);
-
-                return card;
-        }
 
         // ================= FARMER DETAILS =================
 
@@ -397,25 +184,24 @@ public class FarmerManagementPage extends Application {
                 VBox section = new VBox(18);
 
                 section.setPadding(new Insets(22));
+                section.setStyle(KrushiNextTheme.CARD_HOVER_STYLE);
+applyPanelInteraction(section);
 
-                section.setStyle(
-                                "-fx-background-color:white;" +
-                                                "-fx-background-radius:15;" +
-                                                "-fx-effect:dropshadow(gaussian,rgba(0,0,0,0.08),10,0,0,3);");
+
 
                 Label title = new Label("Farmer Details");
-
-                title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
-                title.setTextFill(Color.web(DARK_GREEN));
+                KrushiNextTheme.applyHeading(title);
 
                 Label subtitle = new Label(
                                 "View and manage all registered farmers.");
 
-                subtitle.setTextFill(Color.GRAY);
+                KrushiNextTheme.applyMutedText(subtitle);
 
                 // Search
 
                 searchField = new TextField();
+                searchField.setPrefWidth(280);
+KrushiNextTheme.applyInput(searchField);
 
                 searchField.setPromptText(
                                 "Search by name, Farmer ID or mobile number...");
@@ -435,6 +221,7 @@ public class FarmerManagementPage extends Application {
 
                 statusFilter.setValue("All Status");
 
+
                 // Location Filter
 
                 locationFilter = new ComboBox<>();
@@ -448,17 +235,15 @@ public class FarmerManagementPage extends Application {
                                 "Sangli");
 
                 locationFilter.setValue("All Locations");
+                KrushiNextTheme.applyInput(statusFilter);
+                KrushiNextTheme.applyInput(locationFilter);
+                searchField.setPrefWidth(280);
+KrushiNextTheme.applyInput(searchField);
 
                 // Add Farmer Button
 
                 Button addButton = new Button("+ Add New Farmer");
-
-                addButton.setStyle(
-                                "-fx-background-color:" + GREEN + ";" +
-                                                "-fx-text-fill:white;" +
-                                                "-fx-font-weight:bold;" +
-                                                "-fx-padding:11 18;" +
-                                                "-fx-background-radius:8;");
+                KrushiNextTheme.applyPrimaryButton(addButton);
 
                 addButton.setOnAction(e -> showFarmerForm(null));
 
@@ -503,6 +288,18 @@ public class FarmerManagementPage extends Application {
 
                 farmerTable.setPrefHeight(480);
                 farmerTable.setMinHeight(400);
+                farmerTable.setFixedCellSize(45);
+                farmerTable.setStyle(
+                                "-fx-background-color: rgba(193,235,190,0.52);" +
+                                "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+                                "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+                                "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+                                "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+                                "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+                                "-fx-background-radius: 14;" +
+                                "-fx-border-color: rgba(255,255,255,0.82);" +
+                                "-fx-border-radius: 14;"
+                );
 
                 TableColumn<Farmer, String> idCol = new TableColumn<>("Farmer ID");
 
@@ -574,15 +371,15 @@ public class FarmerManagementPage extends Application {
 
                                                 case "Active":
                                                 case "Approved":
-                                                        color = "#176B45";
+                                                        color = KrushiNextTheme.SUCCESS_GREEN;
                                                         break;
 
                                                 case "Pending":
-                                                        color = "#C97891";
+                                                        color = KrushiNextTheme.WARNING_AMBER;
                                                         break;
 
                                                 default:
-                                                        color = "#D9534F";
+                                                        color = KrushiNextTheme.ERROR_RED;
                                         }
 
                                         setStyle(
@@ -603,13 +400,8 @@ public class FarmerManagementPage extends Application {
                         private final HBox box = new HBox(5, view, edit, more);
 
                         {
-                                view.setStyle(
-                                                "-fx-background-color:#E5F2E3;" +
-                                                                "-fx-text-fill:#176B45;");
-
-                                edit.setStyle(
-                                                "-fx-background-color:#F6E1E7;" +
-                                                                "-fx-text-fill:#A64D70;");
+                                KrushiNextTheme.applySecondaryButton(view);
+                                KrushiNextTheme.applyPrimaryButton(edit);
 
                                 more.setStyle(
                                                 "-fx-background-color:#EEEEEE;");
@@ -651,6 +443,8 @@ public class FarmerManagementPage extends Application {
                                 statusCol,
                                 actionCol);
 
+                applyFarmerTableTheme(farmerTable);
+
                 filteredFarmers = new FilteredList<>(farmers, p -> true);
 
                 farmerTable.setItems(filteredFarmers);
@@ -663,6 +457,56 @@ public class FarmerManagementPage extends Application {
 
                 locationFilter.valueProperty().addListener(
                                 (obs, oldValue, newValue) -> applyFilters());
+        }
+
+        private void applyFarmerTableTheme(TableView<?> table) {
+                Runnable styleTable = () -> javafx.application.Platform.runLater(() -> {
+                        for (javafx.scene.Node header :
+                                        table.lookupAll(".column-header-background")) {
+                                header.setStyle(
+                                                "-fx-background-color: linear-gradient(to right, " +
+                                                KrushiNextTheme.DARK_GREEN + ", " +
+                                                KrushiNextTheme.PRIMARY_GREEN + ");");
+                        }
+                        for (javafx.scene.Node header : table.lookupAll(".column-header")) {
+                                header.setStyle(
+                                                "-fx-background-color: transparent;" +
+                                                "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                                                "rgba(255,255,255,0.18) transparent;");
+                        }
+                        for (javafx.scene.Node node :
+                                        table.lookupAll(".column-header .label")) {
+                                if (node instanceof Label) {
+                                        ((Label) node).setTextFill(Color.WHITE);
+                                        ((Label) node).setFont(
+                                                        Font.font("Arial", FontWeight.BOLD, 12));
+                                }
+                        }
+                        for (javafx.scene.Node node : table.lookupAll(".scroll-bar")) {
+                                if (node instanceof ScrollBar) {
+                                        ScrollBar bar = (ScrollBar) node;
+                                        bar.setOpacity(0);
+                                        bar.setMouseTransparent(true);
+                                        bar.setMinWidth(0);
+                                        bar.setPrefWidth(0);
+                                        bar.setMaxWidth(0);
+                                        bar.setMinHeight(0);
+                                        bar.setPrefHeight(0);
+                                        bar.setMaxHeight(0);
+                                }
+                        }
+                });
+
+                table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                        if (newScene != null) {
+                                styleTable.run();
+                        }
+                });
+                table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+                        if (newSkin != null) {
+                                styleTable.run();
+                        }
+                });
         }
 
         // ================= FILTERS =================
@@ -1234,11 +1078,118 @@ public class FarmerManagementPage extends Application {
                         status.set(value);
                 }
         }
+        // ================= CARD HOVER AND CLICK EFFECT =================
+
+private void applyCardInteraction(Region card) {
+
+    String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+    String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+    String selectedStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.FRESH_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.8;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 16, 0.16, 0, 5);";
+
+    card.setStyle(normalStyle);
+
+    card.setOnMouseEntered(e -> {
+        if (!Boolean.TRUE.equals(card.getProperties().get("selected"))) {
+            card.setStyle(hoverStyle);
+        }
+        card.setTranslateY(-3);
+    });
+
+    card.setOnMouseExited(e -> {
+        card.setTranslateY(0);
+        if (Boolean.TRUE.equals(card.getProperties().get("selected"))) {
+            card.setStyle(selectedStyle);
+        } else {
+            card.setStyle(normalStyle);
+        }
+    });
+
+    card.setOnMouseClicked(e -> {
+        boolean selected =
+                Boolean.TRUE.equals(card.getProperties().get("selected"));
+
+        card.getProperties().put("selected", !selected);
+        card.setStyle(!selected ? selectedStyle : normalStyle);
+    });
+}
+
+
+// ================= PANEL HOVER AND CLICK EFFECT =================
+
+private void applyPanelInteraction(Region panel) {
+
+    String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+
+    String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+    String selectedStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.FRESH_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.8;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 16, 0.16, 0, 5);";
+
+    panel.setStyle(normalStyle);
+
+    panel.setOnMouseEntered(e -> {
+        if (!Boolean.TRUE.equals(panel.getProperties().get("selected"))) {
+            panel.setStyle(hoverStyle);
+        }
+        panel.setTranslateY(-3);
+    });
+
+    panel.setOnMouseExited(e -> {
+        panel.setTranslateY(0);
+        if (Boolean.TRUE.equals(panel.getProperties().get("selected"))) {
+            panel.setStyle(selectedStyle);
+        } else {
+            panel.setStyle(normalStyle);
+        }
+    });
+
+    panel.setOnMouseClicked(e -> {
+        boolean selected =
+                Boolean.TRUE.equals(panel.getProperties().get("selected"));
+
+        panel.getProperties().put("selected", !selected);
+        panel.setStyle(!selected ? selectedStyle : normalStyle);
+    });
+}
 
         // ================= MAIN =================
 
-        public static void main(String[] args) {
 
-                launch(args);
-        }
 }
