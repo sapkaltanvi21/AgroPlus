@@ -142,12 +142,20 @@ public class FarmerDataController {
     }
 
     public List<Map<String, Object>> loadAll(String collection) {
+        return loadAllFromUrl(collectionUrl(collection));
+    }
+
+    public List<Map<String, Object>> loadPublicLandListings() {
+        return loadAllFromUrl(DOCUMENTS_URL + "/landListings");
+    }
+
+    private List<Map<String, Object>> loadAllFromUrl(String collectionUrl) {
         List<Map<String, Object>> documents = new ArrayList<>();
         String nextPageToken = null;
 
         try {
             do {
-                String url = collectionUrl(collection);
+                String url = collectionUrl;
                 if (nextPageToken != null) {
                     url += "?pageToken=" + encode(nextPageToken);
                 }

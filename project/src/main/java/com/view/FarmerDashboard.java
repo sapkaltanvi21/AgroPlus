@@ -129,7 +129,9 @@ public class FarmerDashboard {
             String soil,
             String water,
             double price,
-            String description) {
+            String description,
+            String sourceName,
+            String verifiedAt) {
     }
 
     private record LandRecommendation(LandListing listing, double score) {
@@ -2155,11 +2157,9 @@ private void showLand() {
         budgetField
     );
 
-    // SAMPLE LAND LISTINGS
     Label resultHeading = heading("Smart Land Suggestions");
     Label resultSummary = subheading(
-        "Suggestions are ranked by affordability and acreage fit. " +
-        "These are sample listings; confirm availability and pricing."
+        "Search to load verified, available listings from Firestore."
     );
 
     GridPane resultsGrid = new GridPane();
@@ -2168,76 +2168,14 @@ private void showLand() {
     resultsGrid.setAlignment(Pos.CENTER);
     resultsGrid.setMaxWidth(Double.MAX_VALUE);
 
-    List<LandListing> allListings = new ArrayList<>();
-
-    // SAMPLE LAND 1
-    allListings.add(new LandListing(
-        "Fertile Agricultural Land",
-        "Dindori, Nashik",
-        "Buy",
-        5.0,
-        "Black Soil",
-        "High",
-        25.0,
-        "Fertile agricultural land with good water availability."
-    ));
-
-    // SAMPLE LAND 2
-    allListings.add(new LandListing(
-        "Green Farm Land",
-        "Baramati, Pune",
-        "Rent",
-        3.0,
-        "Black Soil",
-        "Moderate",
-        1.5,
-        "Agricultural land available for seasonal cultivation."
-    ));
-
-    // SAMPLE LAND 3
-    allListings.add(new LandListing(
-        "Organic Farming Land",
-        "Sangamner, Ahmednagar",
-        "Buy",
-        4.5,
-        "Loamy Soil",
-        "High",
-        18.0,
-        "Land suitable for different agricultural activities."
-    ));
-
-    // SAMPLE LAND 4
-    allListings.add(new LandListing(
-        "Open Farm Plot",
-        "Niphad, Nashik",
-        "Rent",
-        2.0,
-        "Sandy Soil",
-        "Moderate",
-        0.8,
-        "Small agricultural plot available for rent."
-    ));
-
-    // SAMPLE LAND 5
-    allListings.add(new LandListing(
-        "Large Agricultural Estate",
-        "Indapur, Pune",
-        "Buy",
-        8.0,
-        "Black Soil",
-        "High",
-        35.0,
-        "Large farmland with irrigation facilities."
-    ));
-
-    // DISPLAY ALL LISTINGS INITIALLY
-    for (int i = 0; i < allListings.size(); i++) {
-        resultsGrid.add(
-            createLandCard(allListings.get(i), null),
-            i % 3,
-            i / 3
-        );
-    }
+    Label initialResults = new Label(
+        "Your search will show matching verified listings from Firestore."
+    );
+    initialResults.setStyle(
+        "-fx-font-size: 15px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
+    );
+    resultsGrid.add(initialResults, 0, 0);
 
     // SEARCH BUTTON
     Button searchButton = new Button("🔍 Search Land");
@@ -2300,72 +2238,151 @@ private void showLand() {
             return;
         }
 
-        resultsGrid.getChildren().clear();
-        List<LandRecommendation> recommendations = new ArrayList<>();
-
-        for (LandListing listing : allListings) {
-
-            boolean matches =
-                (deal.equals("Any") || deal.equals(listing.deal()))
-                && (location.isEmpty()
-                    || listing.location().toLowerCase().contains(location))
-                && (soil.equals("Any") || soil.equals(listing.soil()))
-                && (water.equals("Any") || water.equals(listing.water()))
-                && listing.area() >= requiredArea
-                && listing.price() <= maxBudget;
-
-            if (matches) {
-                double budgetFit = 1 - listing.price() / maxBudget;
-                double areaFit = requiredArea == 0
-                    ? 1
-                    : Math.min(listing.area() / requiredArea, 1);
-                double score = (budgetFit * 60 + areaFit * 40);
-                recommendations.add(new LandRecommendation(listing, score));
-            }
-        }
-
-        recommendations.sort(
-            (first, second) -> Double.compare(second.score(), first.score())
-        );
-
-        if (recommendations.isEmpty()) {
-
-            Label noResults = new Label(
-                "No sample listings match your budget and selected filters. " +
-                "Try adjusting your search."
-            );
-
-            noResults.setStyle(
-                "-fx-font-size: 15px;" +
-                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
-            );
-
-            resultsGrid.add(noResults, 0, 0);
+        if (farmerDataController == null) {
             resultSummary.setText(
-                "No matches found within ₹" + maxBudget + " lakhs. " +
-                "Try adjusting your filters or budget."
+                "Sign in to search verified land listings."
             );
+            showWarning("Please login again to search land listings.");
             return;
         }
 
-        for (int i = 0; i < recommendations.size(); i++) {
-            LandRecommendation recommendation = recommendations.get(i);
-            resultsGrid.add(
-                createLandCard(
-                    recommendation.listing(),
-                    String.format("%.0f%% budget and area fit",
-                            recommendation.score())
-                ),
-                i % 3,
-                i / 3
-            );
-        }
+        resultsGrid.getChildren().clear();
+        resultSummary.setText("Loading verified land listings from Firestore...");
+        searchButton.setDisable(true);
 
-        resultSummary.setText(
-            recommendations.size() + " suggested option" +
-            (recommendations.size() == 1 ? "" : "s") +
-            " within your ₹" + maxBudget + " lakh budget, ranked by fit."
-        );
+        String selectedLocation = location;
+        String selectedDeal = deal;
+        String selectedSoil = soil;
+        String selectedWater = water;
+        double selectedArea = requiredArea;
+        double selectedBudget = maxBudget;
+
+        Task<List<Map<String, Object>>> task = new Task<>() {
+            @Override
+            protected List<Map<String, Object>> call() {
+                return farmerDataController.loadPublicLandListings();
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            searchButton.setDisable(false);
+            String loadError = farmerDataController.getErrorMessage();
+            if (loadError != null) {
+                resultSummary.setText("Unable to load land listings.");
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage("Firestore error: " + loadError)
+                );
+                return;
+            }
+
+            List<Map<String, Object>> records = task.getValue();
+            List<LandListing> availableListings = records.stream()
+                .map(this::toVerifiedLandListing)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+            int excludedCount = records.size() - availableListings.size();
+
+            if (availableListings.isEmpty()) {
+                resultSummary.setText("No verified, available listings found.");
+                String message = records.isEmpty()
+                    ? "No land listings have been published yet. " +
+                        "Ask an administrator to add verified listings."
+                    : excludedCount + " Firestore listing record(s) were " +
+                        "excluded because they are unavailable, unverified, " +
+                        "or missing required details.";
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage(message)
+                );
+                return;
+            }
+
+            List<LandRecommendation> recommendations = new ArrayList<>();
+            for (LandListing listing : availableListings) {
+                boolean matches =
+                    (selectedDeal.equals("Any")
+                        || selectedDeal.equals(listing.deal()))
+                    && (selectedLocation.isEmpty()
+                        || listing.location().toLowerCase()
+                            .contains(selectedLocation))
+                    && (selectedSoil.equals("Any")
+                        || selectedSoil.equals(listing.soil()))
+                    && (selectedWater.equals("Any")
+                        || selectedWater.equals(listing.water()))
+                    && listing.area() >= selectedArea
+                    && listing.price() <= selectedBudget;
+
+                if (matches) {
+                    double budgetFit =
+                        1 - listing.price() / selectedBudget;
+                    double areaFit = selectedArea == 0
+                        ? 1
+                        : Math.min(listing.area() / selectedArea, 1);
+                    double score = budgetFit * 60 + areaFit * 40;
+                    recommendations.add(
+                        new LandRecommendation(listing, score)
+                    );
+                }
+            }
+
+            recommendations.sort(
+                (first, second) ->
+                    Double.compare(second.score(), first.score())
+            );
+
+            if (recommendations.isEmpty()) {
+                resultSummary.setText(
+                    "No verified listings match your budget and filters."
+                );
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage(
+                        "No verified, available listings match this search. " +
+                        "Try changing your location, filters, or budget."
+                    )
+                );
+                return;
+            }
+
+            for (int i = 0; i < recommendations.size(); i++) {
+                LandRecommendation recommendation = recommendations.get(i);
+                resultsGrid.add(
+                    createLandCard(
+                        recommendation.listing(),
+                        String.format(
+                            "%.0f%% budget and area fit",
+                            recommendation.score()
+                        )
+                    ),
+                    i % 3,
+                    i / 3
+                );
+            }
+
+            resultSummary.setText(
+                recommendations.size() + " verified listing" +
+                (recommendations.size() == 1 ? "" : "s") +
+                " matched your ₹" + selectedBudget +
+                " lakh budget, ranked by fit." +
+                (excludedCount > 0
+                    ? " " + excludedCount +
+                        " unavailable, unverified, or incomplete record(s) omitted."
+                    : "")
+            );
+        });
+
+        task.setOnFailed(event -> {
+            searchButton.setDisable(false);
+            resultSummary.setText("Unable to load land listings.");
+            resultsGrid.getChildren().setAll(
+                landResultsMessage(
+                    "Unable to load land listings: " +
+                    task.getException().getMessage()
+                )
+            );
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
     });
 
     searchPanel.getChildren().add(searchButton);
@@ -2381,6 +2398,69 @@ private void showLand() {
     );
 
     contentArea.getChildren().add(page);
+}
+
+private LandListing toVerifiedLandListing(Map<String, Object> record) {
+    if (!Boolean.TRUE.equals(record.get("verified"))
+            || !"available".equalsIgnoreCase(recordValue(record, "status"))) {
+        return null;
+    }
+
+    String name = recordValue(record, "name").trim();
+    String location = recordValue(record, "location").trim();
+    String deal = recordValue(record, "deal").trim();
+    String soil = recordValue(record, "soilType").trim();
+    String water = recordValue(record, "waterAvailability").trim();
+    String sourceName = recordValue(record, "sourceName").trim();
+    String verifiedAt = recordValue(record, "verifiedAt").trim();
+    Object areaValue = record.get("areaAcres");
+    Object priceValue = record.get("priceLakhs");
+
+    if (!(areaValue instanceof Number areaNumber)
+            || !(priceValue instanceof Number priceNumber)) {
+        return null;
+    }
+
+    double area = areaNumber.doubleValue();
+    double price = priceNumber.doubleValue();
+    if (name.isEmpty()
+            || location.isEmpty()
+            || !(deal.equalsIgnoreCase("buy")
+                    || deal.equalsIgnoreCase("rent"))
+            || soil.isEmpty()
+            || water.isEmpty()
+            || sourceName.isEmpty()
+            || verifiedAt.isEmpty()
+            || !Double.isFinite(area)
+            || area <= 0
+            || !Double.isFinite(price)
+            || price <= 0) {
+        return null;
+    }
+
+    return new LandListing(
+        name,
+        location,
+        deal.substring(0, 1).toUpperCase()
+            + deal.substring(1).toLowerCase(),
+        area,
+        soil,
+        water,
+        price,
+        recordValue(record, "description"),
+        sourceName,
+        verifiedAt
+    );
+}
+
+private Label landResultsMessage(String text) {
+    Label message = new Label(text);
+    message.setWrapText(true);
+    message.setStyle(
+        "-fx-font-size: 15px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
+    );
+    return message;
 }
 
 
@@ -2439,12 +2519,22 @@ private VBox createLandCard(
     );
 
     Label recommendationLabel = new Label(recommendation == null
-        ? "Sample listing"
+        ? "Verified land listing"
         : "✨ " + recommendation);
     recommendationLabel.setWrapText(true);
     recommendationLabel.setStyle(
         "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
         "-fx-font-weight: bold;"
+    );
+
+    Label sourceLabel = new Label(
+        "Source: " + listing.sourceName() +
+        "\nVerified: " + listing.verifiedAt()
+    );
+    sourceLabel.setWrapText(true);
+    sourceLabel.setStyle(
+        "-fx-font-size: 12px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
     );
 
     Button detailsButton = new Button("View Details");
@@ -2474,7 +2564,8 @@ private VBox createLandCard(
             "\nPrice: ₹" + price + " Lakhs" +
             (deal.equals("Rent") ? " / year" : "") +
             "\n\nDescription: " + description +
-            "\n\nNote: This is a sample listing."
+            "\n\nListing source: " + listing.sourceName() +
+            "\nVerified on: " + listing.verifiedAt()
         );
 
         alert.showAndWait();
@@ -2483,6 +2574,7 @@ private VBox createLandCard(
     card.getChildren().addAll(
         nameLabel,
         recommendationLabel,
+        sourceLabel,
         locationLabel,
         dealLabel,
         areaLabel,
