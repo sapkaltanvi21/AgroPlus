@@ -1,3 +1,8 @@
 ﻿project/target/
 project/.vscode/
 project/src/main/resources/*firebase-adminsdk*.json
+project/src/main/backend.json
+project/src/main/resources/*firebase-adminsdk*.json
+
+# Local Firebase service-account credentials
+/project/src/main/resources/backend.json

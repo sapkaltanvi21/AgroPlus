@@ -272,6 +272,7 @@ public class DeliveryPartnerDashboard {
         addMenuButton(menu, "Dashboard", "dashboard", true);
         addMenuButton(menu, "New Assignments", "assignments", false);
         addMenuButton(menu, "Active Deliveries", "active", false);
+        addMenuButton(menu, "Pickup Details", "pickup", false);
         addMenuButton(menu, "Delivery History", "history", false);
         addMenuButton(menu, "Earnings", "earnings", false);
         addMenuButton(menu, "Notifications", "notifications", false);
@@ -1059,6 +1060,192 @@ public class DeliveryPartnerDashboard {
         VBox box = new VBox(8); box.setPadding(new Insets(24)); applyCardStyle(box);
         Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
         box.getChildren().add(label); return box;
+private VBox createAssignmentsPage() {
+
+    VBox content = createPageContainer();
+
+    content.getChildren().add(
+        pageHeading(
+            "New Assignments",
+            "Review available nursery-to-farm delivery requests"
+        )
+    );
+
+    boolean hasAssignments = false;
+
+    for (String[] task : DeliveryData.deliveryBoyTasks) {
+
+        if (task == null || task.length < 10) {
+            continue;
+        }
+
+        // फक्त Assigned orders दाखवायच्या
+        if (task[4] != null &&
+            !task[4].equalsIgnoreCase("Not Assigned") &&
+            task[5] != null &&
+            task[5].equalsIgnoreCase("Assigned")) {
+
+            hasAssignments = true;
+
+            content.getChildren().add(
+                createAssignmentCard(
+                    "Order #" + task[0],
+                    "Nursery details not available",
+                    "Pickup details not available",
+                    task[1],
+                    task[6],
+                    task[3] + " " + task[2],
+                    "₹" + task[8],
+                    "Not specified", task
+                )
+            );
+        }
+    }
+
+    if (!hasAssignments) {
+
+        Label emptyLabel = new Label(
+            "No new assignments from nursery yet."
+        );
+
+        emptyLabel.setStyle(
+            "-fx-font-size: 16px;" +
+            "-fx-text-fill: #626B62;" +
+            "-fx-padding: 30px;"
+        );
+
+        content.getChildren().add(emptyLabel);
+    }
+
+    return content;
+}
+
+    private VBox createAssignmentCard(
+            String order,
+            String nursery,
+            String pickup,
+            String farmer,
+            String destination,
+            String cargo,
+            String payout,
+            String time, String[] task) {
+
+        VBox card = new VBox(12);
+        card.setPadding(new Insets(22));
+
+        applyCardStyle(card);
+
+        Label orderLabel = new Label(order);
+
+        orderLabel.setStyle(
+            "-fx-text-fill: " + DARK_GREEN + ";"
+            + "-fx-font-size: 18px;"
+            + "-fx-font-weight: bold;"
+        );
+
+        Label nurseryLabel = new Label(
+            "Pickup: " + nursery + " · " + pickup
+        );
+
+        Label farmerLabel = new Label(
+            "Delivery: " + farmer + " · " + destination
+        );
+
+        Label cargoLabel = new Label("Cargo: " + cargo);
+        Label payoutLabel = new Label("Delivery Payout: " + payout);
+        Label timeLabel = new Label("Preferred Pickup: " + time);
+
+        for (Label label : new Label[]{
+            nurseryLabel, farmerLabel, cargoLabel,
+            payoutLabel, timeLabel
+        }) {
+            label.setStyle(
+                "-fx-text-fill: " + TEXT + ";"
+                + "-fx-font-size: 13px;"
+            );
+            label.setWrapText(true);
+        }
+
+        Button accept = actionButton("Accept Assignment", true);
+
+        accept.setOnAction(e -> {
+
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+
+    alert.setTitle("Accept Assignment");
+    alert.setHeaderText("Accept " + order + "?");
+    alert.setContentText(
+        "Do you want to accept this delivery request?"
+    );
+
+    if (alert.showAndWait().orElse(ButtonType.CANCEL)
+            == ButtonType.OK) {
+
+        DeliveryData.deliveryBoyTasks.remove(task);
+
+       String[] activeTask = java.util.Arrays.copyOf(task, 10);
+       activeTask[9] = "Partner Assigned";
+       DeliveryData.activeDeliveries.add(activeTask);
+
+        showInfo(
+            "Assignment Accepted",
+            order + " has been accepted successfully."
+        );
+
+            showPage("assignments");
+        }
+    });
+
+        card.getChildren().addAll(
+            orderLabel,
+            nurseryLabel,
+            farmerLabel,
+            cargoLabel,
+            payoutLabel,
+            timeLabel,
+            accept
+        );
+
+        return card;
+    }
+    // private VBox createAssignmentsPage() {
+    //     VBox content = createPageContainer();
+    //     content.getChildren().add(pageHeading("New Assignments", "Review available nursery-to-farm delivery requests"));
+    //     boolean found = false;
+    //     for (DeliveryAssignmentModel a : assignments) {
+    //         boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
+    //         if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
+    //         found = true;
+    //         VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
+    //         Label order = new Label("Order #" + a.getOrderId());
+    //         order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
+    //         Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " Â· " + a.getPickupLocation());
+    //         Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " Â· " + a.getDeliveryLocation());
+    //         Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity());
+    //         Label payout = new Label("Delivery Payout: â‚¹30");
+    //         Label time = new Label("Assignment status: " + a.getAssignmentStatus());
+    //         for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
+    //         Button accept = actionButton("Accept Assignment", true);
+    //         accept.setOnAction(e -> {
+    //             if (!processingAssignments.add(a.getDocumentId())) return;
+    //             accept.setDisable(true);
+    //             assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
+    //                 processingAssignments.remove(a.getDocumentId());
+    //                 if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
+    //                 else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
+    //             }));
+    //         });
+    //         card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
+    //         content.getChildren().add(card);
+    //     }
+    //     if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
+    //     return content;
+    // }
+
+    private VBox emptyState(String message) {
+        VBox box = new VBox(8); box.setPadding(new Insets(24)); applyCardStyle(box);
+        Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
+        box.getChildren().add(label); return box;
     }
 
     // ACTIVE DELIVERIES PAGE
@@ -1083,10 +1270,99 @@ public class DeliveryPartnerDashboard {
         return content;
     }
 
+
+    VBox content = createPageContainer();
+
+    content.getChildren().add(
+        pageHeading(
+            "Active Deliveries",
+            "Track your currently assigned delivery"
+        )
+    );
+
+    if (DeliveryData.activeDeliveries.isEmpty()) {
+
+        Label empty = new Label("No active deliveries yet.");
+
+        empty.setStyle(
+            "-fx-text-fill: " + TEXT + ";"
+            + "-fx-font-size: 15px;"
+        );
+
+        content.getChildren().add(empty);
+    }
+
+    for (String[] task : DeliveryData.activeDeliveries) {
+
+        VBox card = new VBox(14);
+        card.setPadding(new Insets(24));
+
+        applyCardStyle(card);
+
+        Label order = new Label("Order #" + task[0]);
+
+        order.setStyle(
+            "-fx-text-fill: " + DARK_GREEN + ";"
+            + "-fx-font-size: 20px;"
+            + "-fx-font-weight: bold;"
+        );
+
+        Label customer = new Label("Farmer: " + task[1]);
+
+        Label cargo = new Label(
+            "Cargo: " + task[3] + " " + task[2]
+        );
+
+        Label location = new Label(
+            "Destination: " + task[6]
+        );
+
+        Label payout = new Label(
+            "Payout: ₹" + task[8]
+        );
+
+        Label status = new Label(
+            "Current Status: Accepted"
+        );
+
+        for (Label label : new Label[]{
+            customer, cargo, location, payout, status
+        }) {
+            label.setStyle(
+                "-fx-text-fill: " + TEXT + ";"
+                + "-fx-font-size: 14px;"
+            );
+            label.setWrapText(true);
+        }
+
+        card.getChildren().addAll(
+            order, customer, cargo, location, payout, status
+        );
+
+        content.getChildren().add(card);
+    }
+
+    return content;
+}
     private Label detailLabel(String text, boolean heading) {
         Label label = new Label(text); label.setWrapText(true);
         label.setStyle("-fx-text-fill: " + (heading ? DARK_GREEN : TEXT) + ";-fx-font-size: " + (heading ? "19px" : "14px") + ";" + (heading ? "-fx-font-weight: bold;" : ""));
         return label;
+    }
+    // PICKUP DETAILS PAGE
+
+    private VBox createPickupPage() {
+        VBox content = createPageContainer();
+        content.getChildren().add(pageHeading("Pickup & Delivery Details", "Nursery pickup and farmer delivery information"));
+        DeliveryAssignmentModel a = activeAssignment;
+        if (a == null || partnerId == null || !partnerId.equals(a.getDeliveryPartnerId())) {
+            content.getChildren().add(emptyState("Accept an assignment to view its pickup and delivery details."));
+            return content;
+        }
+        VBox pickup = createDetailsCard("PICKUP LOCATION - NURSERY", blankFallback(a.getNurseryName(), "Nursery details unavailable"), a.getPickupLocation(), "Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity(), "Status: " + a.getDeliveryStatus());
+        VBox delivery = createDetailsCard("DELIVERY LOCATION - FARMER", blankFallback(a.getFarmerName(), "Farmer details unavailable"), a.getDeliveryLocation(), "Delivery payout: â‚¹30", "Status: " + a.getDeliveryStatus());
+        content.getChildren().addAll(pickup, delivery);
+        return content;
     }
 
     // DELIVERY HISTORY PAGE
@@ -1099,6 +1375,7 @@ public class DeliveryPartnerDashboard {
             if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || !"Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
             found = true;
             content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "\u20B930", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
+            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "â‚¹30", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
         }
         if (!found) content.getChildren().add(emptyState("No completed deliveries yet."));
         return content;
@@ -1165,6 +1442,7 @@ public class DeliveryPartnerDashboard {
         HBox cards = new HBox(16);
         cards.getChildren().addAll(
             createKpiCard("Total Earnings", "\u20B9" + String.format("%,d", completed * 30), GREEN),
+            createKpiCard("Total Earnings", "â‚¹" + String.format("%,d", completed * 30), GREEN),
             createKpiCard("Today's Earnings", "\u20B9" + String.format("%,d", completedToday * 30), GREEN),
             createKpiCard("Completed Deliveries", String.valueOf(completed), GREEN));
         for (Node node : cards.getChildren()) HBox.setHgrow(node, Priority.ALWAYS);
@@ -1174,6 +1452,11 @@ public class DeliveryPartnerDashboard {
         for (DeliveryAssignmentModel a : assignments) {
             if (partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) {
                 details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), "\u20B930")); found = true;
+        details.getChildren().add(pageHeading("Recent Delivery Payments", "Fixed payment of â‚¹30 per completed delivery"));
+        boolean found = false;
+        for (DeliveryAssignmentModel a : assignments) {
+            if (partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) {
+                details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), "â‚¹30")); found = true;
             }
         }
         if (!found) details.getChildren().add(new Label("No completed delivery payments yet."));
@@ -1229,16 +1512,19 @@ public class DeliveryPartnerDashboard {
                 "New Delivery Assignment",
                 "You have received a new delivery assignment: Order #KN-4824.",
                 "Today | 10:00 AM"
+                "Today Ã‚Â· 10:00 AM"
             ),
             createNotificationCard(
                 "Nursery Confirmation",
                 "Sahyadri Agro Nursery has confirmed the order.",
                 "Today | 09:30 AM"
+                "Today Ã‚Â· 09:30 AM"
             ),
             createNotificationCard(
                 "Route Information",
                 "Your assigned delivery route is Pune-Nashik.",
                 "Today | 09:00 AM"
+                "Today Ã‚Â· 09:00 AM"
             ),
             createNotificationCard(
                 "Payment Update",
@@ -1261,6 +1547,7 @@ public class DeliveryPartnerDashboard {
         applyCardStyle(card);
 
         Label title = new Label(heading);
+        Label title = new Label("Ã¢â€”Â  " + heading);
 
         title.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
@@ -1474,6 +1761,7 @@ public class DeliveryPartnerDashboard {
         for (String detail : details) {
 
             Label line = new Label("- " + detail);
+            Label line = new Label("Ã¢â‚¬Â¢  " + detail);
             line.setWrapText(true);
 
             line.setStyle(
@@ -1604,6 +1892,7 @@ public class DeliveryPartnerDashboard {
         pane.setPrefSize(560, 390);
 
         Label icon = new Label("->");
+        Label icon = new Label("Ã¢â€ Âª");
 
         icon.setStyle(
             "-fx-text-fill: #A8D96B;"
@@ -1643,6 +1932,7 @@ public class DeliveryPartnerDashboard {
         };
 
         Button closeButton = new Button("X");
+        Button closeButton = new Button("Ãƒâ€”");
 
         closeButton.setStyle(
             "-fx-background-color: transparent;"

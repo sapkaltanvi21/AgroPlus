@@ -52,7 +52,7 @@ public class FarmerAccessPage {
         );
 
         backButton.setOnAction(e ->
-                new HomePage().show(primaryStage)
+                new FarmerAccessPage().show(primaryStage)
         );
 
         // BACKGROUND IMAGE
@@ -692,6 +692,7 @@ public class FarmerAccessPage {
 
                         FarmerDashboard dashboard =
                                 new FarmerDashboard(authController.getLocalId());
+                                new FarmerDashboard(authController);
 
                         dashboard.show(primaryStage);
 
