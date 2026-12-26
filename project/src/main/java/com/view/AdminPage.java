@@ -16,7 +16,9 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 
 public class AdminPage extends Application {
 
@@ -46,6 +48,11 @@ public class AdminPage extends Application {
         // =========================================
         @Override
         public void start(Stage stage) {
+
+                show(stage);
+        }
+
+        public void show(Stage stage) {
 
                 root = new BorderPane();
 
@@ -356,52 +363,22 @@ else if (item.getText().contains("Settings")) {
 
 }else if (item.getText().contains("Logout")) {
 
-    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-
-    alert.setTitle("Logout Confirmation");
-    alert.setHeaderText("Are you sure you want to logout?");
-    alert.setContentText("Do you want to return to Home Page?");
-
-    ButtonType yesButton = new ButtonType("Yes");
-    ButtonType noButton = new ButtonType("No");
-
-    alert.getButtonTypes().setAll(yesButton, noButton);
-
-    alert.showAndWait().ifPresent(response -> {
-
-        if (response == yesButton) {
-
-            Stage currentStage = (Stage) item.getScene().getWindow();
-
-            new HomePage().show(currentStage);
-        }
-
-    });
+    Stage currentStage = (Stage) item.getScene().getWindow();
+    showLogoutConfirmation(currentStage);
 }
-
-
 
 });
 
-    
-
     item.setStyle(item.getStyle() + "-fx-cursor: hand;");
-
     sidebar.getChildren().add(item);
 }
 
-               
-
                 // Space before Logout button
                 Region spacer = new Region();
-
                 VBox.setVgrow(spacer, Priority.ALWAYS);
 
-                // Remove Logout from its current position
                 Label logout = (Label) sidebar.getChildren()
                                 .remove(sidebar.getChildren().size() - 1);
-
-                // Add flexible space and Logout
                 sidebar.getChildren().add(spacer);
                 sidebar.getChildren().add(logout);
 
@@ -412,6 +389,95 @@ else if (item.getText().contains("Settings")) {
 
                 return sidebar;
         }
+
+        private void showLogoutConfirmation(Stage currentStage) {
+    Stage popupStage = new Stage();
+    popupStage.initStyle(StageStyle.TRANSPARENT);
+    popupStage.initOwner(currentStage);
+    popupStage.initModality(Modality.APPLICATION_MODAL);
+    popupStage.setResizable(false);
+
+    VBox content = new VBox(18);
+    content.setAlignment(Pos.CENTER);
+    content.setPadding(new Insets(30));
+    content.setPrefSize(550, 400);
+    content.setStyle(
+        "-fx-background-color: " + KrushiNextTheme.DARK_GREEN + ";" +
+        "-fx-background-radius: 20;" +
+        "-fx-background-insets: 0;" +
+        "-fx-border-color: transparent;" +
+        "-fx-border-width: 0;"
+    );
+
+    Label icon = new Label("⇥");
+    icon.setStyle(
+        "-fx-font-size: 42px;" +
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
+    );
+
+    Label title = new Label("Are you sure?");
+    title.setStyle(
+        "-fx-font-size: 28px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
+    );
+
+    Label question = new Label("Do you want to log out?");
+    question.setStyle(
+        "-fx-font-size: 24px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
+    );
+
+    Label description = new Label(
+        "Your work with KrushiNext is important to us.\n" +
+        "Are you sure you want to leave your dashboard?"
+    );
+    description.setAlignment(Pos.CENTER);
+    description.setStyle(
+        "-fx-font-size: 16px;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
+        "-fx-text-alignment: center;"
+    );
+
+    Button confirmButton = new Button("Yes, Logout");
+    confirmButton.setPrefSize(145, 48);
+    confirmButton.setStyle(
+        "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
+        "-fx-font-size: 15px;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 25;"
+    );
+
+    Button cancelButton = new Button("Cancel");
+    cancelButton.setPrefSize(145, 48);
+    cancelButton.setStyle(
+        "-fx-background-color: transparent;" +
+        "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
+        "-fx-font-size: 15px;" +
+        "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
+        "-fx-border-radius: 20;" +
+        "-fx-background-radius: 25;"
+    );
+
+    HBox buttonBox = new HBox(15);
+    buttonBox.setAlignment(Pos.CENTER);
+    buttonBox.getChildren().addAll(confirmButton, cancelButton);
+    content.getChildren().addAll(icon, title, question, description, buttonBox);
+
+    Scene popupScene = new Scene(content);
+    popupScene.setFill(Color.TRANSPARENT);
+    popupStage.setScene(popupScene);
+
+    cancelButton.setOnAction(e -> popupStage.close());
+    confirmButton.setOnAction(e -> {
+        popupStage.close();
+        new HomePage().show(currentStage);
+    });
+
+    popupStage.showAndWait();
+}
 
         private Label createSidebarHeading(String text) {
                 Label heading = new Label(text);
