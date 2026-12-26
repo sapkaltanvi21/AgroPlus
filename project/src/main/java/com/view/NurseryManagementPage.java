@@ -1,4 +1,3 @@
-
 package com.view;
 
 import javafx.application.Application;
@@ -64,13 +63,15 @@ public class NurseryManagementPage extends Application {
     // ================= PAGE CONTENT =================
 
     public ScrollPane getPageContent() {
+        System.out.println("NURSERY MANAGEMENT PAGE LOADED");
 
         loadDummyData();
+        
+
 
         VBox mainContent = new VBox(22);
         mainContent.setPadding(new Insets(25, 30, 30, 30));
-        mainContent.setStyle("-fx-background-color: " + BACKGROUND + ";");
-
+        KrushiNextTheme.applyDashboardBackground(mainContent);
         mainContent.getChildren().addAll(
                 createPageHeading(),
                 createOverviewCards(),
@@ -84,33 +85,33 @@ public class NurseryManagementPage extends Application {
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
 
-        scrollPane.setStyle(
-                "-fx-background: " + BACKGROUND + ";" +
-                "-fx-background-color: " + BACKGROUND + ";" +
-                "-fx-border-color: transparent;"
-        );
+        KrushiNextTheme.applyScrollPane(scrollPane);
 
         return scrollPane;
     }
 
     // ================= PAGE HEADING =================
+     
+private VBox createPageHeading() {
 
-    private VBox createPageHeading() {
+    Label title = new Label("Nursery Management 🌱");
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    title.setTextFill(Color.web("#245C40"));
 
-        Label title = new Label("Nursery Management 🌱");
-        title.setFont(Font.font("Arial", FontWeight.BOLD, 27));
-        title.setTextFill(Color.web(DARK_GREEN));
+    Label subtitle = new Label(
+            "Manage nursery owners, registrations and nursery products."
+    );
 
-        Label subtitle = new Label(
-                "Manage nursery owners, registrations and nursery products."
-        );
+    subtitle.setFont(Font.font("Arial", 13));
+    subtitle.setTextFill(Color.web("#52665A"));
 
-        subtitle.setFont(Font.font("Arial", 13));
-        subtitle.setTextFill(Color.web(TEXT_COLOR));
+    VBox heading = new VBox(7, title, subtitle);
+    heading.setPadding(new Insets(5, 0, 8, 0));
 
-        return new VBox(7, title, subtitle);
-    }
+    return heading;
+}
 
+    
     // ================= OVERVIEW CARDS =================
 
     private HBox createOverviewCards() {
@@ -149,41 +150,44 @@ public class NurseryManagementPage extends Application {
         return cards;
     }
 
-    private VBox createStatCard(
-            String title,
-            String icon,
-            Label value,
-            String accentColor
-    ) {
+private VBox createStatCard(
+        String title,
+        String icon,
+        Label value,
+        String accentColor
+) {
 
-        Label iconLabel = new Label(icon);
-        iconLabel.setFont(Font.font(23));
+    Label iconLabel = new Label(icon);
+    iconLabel.setFont(Font.font(23));
 
-        value.setFont(Font.font("Arial", FontWeight.BOLD, 25));
-        value.setTextFill(Color.web(DARK_GREEN));
+    value.setFont(Font.font("Arial", FontWeight.BOLD, 26));
+    value.setTextFill(Color.web("#245C40"));
 
-        Label titleLabel = new Label(title);
-        titleLabel.setFont(Font.font("Arial", 12));
-        titleLabel.setTextFill(Color.web(TEXT_COLOR));
+    Label titleLabel = new Label(title);
+    titleLabel.setFont(Font.font("Arial", 12));
+    titleLabel.setTextFill(Color.web("#52665A"));
 
-        VBox card = new VBox(9, iconLabel, value, titleLabel);
+    VBox card = new VBox(9, iconLabel, value, titleLabel);
 
-        card.setPadding(new Insets(17));
-        card.setMinHeight(125);
-        card.setAlignment(Pos.CENTER_LEFT);
+    card.setPadding(new Insets(18));
+    card.setMinHeight(130);
+    card.setAlignment(Pos.CENTER_LEFT);
 
-        card.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 12;" +
-                "-fx-border-color: " + BORDER + ";" +
-                "-fx-border-radius: 12;" +
-                "-fx-border-width: 1;" +
-                "-fx-border-left-color: " + accentColor + ";" +
-                "-fx-border-left-width: 4;"
-        );
+    card.setStyle(
+            "-fx-background-color: #FFFFFF;" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: #DCE9D8;" +
+            "-fx-border-radius: 14;" +
+            "-fx-border-width: 1;" +
+            "-fx-border-left-color: " + accentColor + ";" +
+            "-fx-border-left-width: 4;"
+    );
 
-        return card;
-    }
+    return card;
+}
+
+
+    
 
     private void updateOverviewCards() {
 
@@ -220,8 +224,7 @@ public class NurseryManagementPage extends Application {
 
         Label heading = new Label("Nursery Records");
         heading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
-        heading.setTextFill(Color.web(DARK_GREEN));
-
+        heading.setTextFill(Color.web("#245C40"));
         Label description = new Label(
                 "View and manage all registered nurseries."
         );
@@ -238,14 +241,17 @@ public class NurseryManagementPage extends Application {
                 filters,
                 nurseryTable
         );
+        section.setPadding(new Insets(24));
 
-        section.setPadding(new Insets(22));
-        section.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 14;" +
-                "-fx-border-color: " + BORDER + ";" +
-                "-fx-border-radius: 14;"
-        );
+section.setStyle(
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-background-radius: 16;" +
+        "-fx-border-color: #DCE9D8;" +
+        "-fx-border-radius: 16;" +
+        "-fx-border-width: 1;"
+);
+
+        
 
         return section;
     }
@@ -281,15 +287,19 @@ public class NurseryManagementPage extends Application {
                 "Sangli"
         );
         locationFilter.setValue("All Locations");
+        statusFilter.setStyle(inputStyle());
+locationFilter.setStyle(inputStyle());
 
         Button resetButton = new Button("Reset Filters");
         resetButton.setStyle(
-                "-fx-background-color: " + LIGHT_GREEN + ";" +
-                "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-weight: bold;" +
-                "-fx-padding: 9 15;" +
-                "-fx-background-radius: 7;"
-        );
+        "-fx-background-color: #DCE9D8;" +
+        "-fx-text-fill: #245C40;" +
+        "-fx-font-weight: bold;" +
+        "-fx-padding: 9 15;" +
+        "-fx-background-radius: 8;" +
+        "-fx-cursor: hand;"
+);
+        
 
         searchField.textProperty().addListener(
                 (obs, oldValue, newValue) -> applyNurseryFilters()
@@ -351,6 +361,21 @@ public class NurseryManagementPage extends Application {
 
         nurseryTable = new TableView<>();
         nurseryTable.setItems(filteredNurseries);
+        nurseryTable.setStyle(
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-control-inner-background: #F3F5EF;" +
+        "-fx-control-inner-background-alt: #DCE9D8;" +
+        "-fx-table-cell-border-color: #DCE9D8;" +
+        "-fx-selection-bar: #367B50;" +
+        "-fx-selection-bar-non-focused: #DCE9D8;" +
+        "-fx-table-header-border-color: #245C40;" +
+        "-fx-background-radius: 12;" +
+        "-fx-border-color: #DCE9D8;" +
+        "-fx-border-radius: 12;"
+);
+
+nurseryTable.setFixedCellSize(45);
+
 
         nurseryTable.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY
@@ -410,20 +435,37 @@ public class NurseryManagementPage extends Application {
                 } else {
                     Label badge = new Label(status);
                     badge.setPadding(new Insets(5, 10, 5, 10));
+                    String bgColor;
+String textColor;
 
-                    String color = switch (status) {
-                        case "Approved", "Active" -> "#DDF3E5";
-                        case "Pending" -> "#FFF0D6";
-                        case "Rejected", "Blocked" -> "#FCE2E2";
-                        default -> "#E8EEF5";
-                    };
+switch (status) {
+    case "Approved", "Active" -> {
+        bgColor = "#DCE9D8";
+        textColor = "#245C40";
+    }
+    case "Pending" -> {
+        bgColor = "#FFF0D6";
+        textColor = "#A66A12";
+    }
+    case "Rejected", "Blocked" -> {
+        bgColor = "#FCE2E2";
+        textColor = "#C0392B";
+    }
+    default -> {
+        bgColor = "#E8EEF5";
+        textColor = "#52665A";
+    }
+}
 
-                    badge.setStyle(
-                            "-fx-background-color: " + color + ";" +
-                            "-fx-background-radius: 12;" +
-                            "-fx-font-size: 11px;" +
-                            "-fx-font-weight: bold;"
-                    );
+badge.setStyle(
+        "-fx-background-color: " + bgColor + ";" +
+        "-fx-text-fill: " + textColor + ";" +
+        "-fx-background-radius: 12;" +
+        "-fx-font-size: 11px;" +
+        "-fx-font-weight: bold;"
+);
+
+                   
 
                     setGraphic(badge);
                 }
@@ -469,6 +511,37 @@ public class NurseryManagementPage extends Application {
                 locationCol, productsCol, dateCol,
                 statusCol, actionCol
         );
+        javafx.application.Platform.runLater(() -> {
+
+    for (javafx.scene.Node header :
+            nurseryTable.lookupAll(".column-header-background")) {
+
+        header.setStyle(
+                "-fx-background-color: #245C40;"
+        );
+    }
+
+    for (javafx.scene.Node header :
+            nurseryTable.lookupAll(".column-header")) {
+
+        header.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-border-color: transparent #367B50 #367B50 transparent;"
+        );
+    }
+
+    for (javafx.scene.Node node :
+            nurseryTable.lookupAll(".column-header .label")) {
+
+        if (node instanceof Label) {
+            ((Label) node).setTextFill(Color.WHITE);
+            ((Label) node).setFont(
+                    Font.font("Arial", FontWeight.BOLD, 13)
+            );
+        }
+    }
+});
+
 
         nurseryTable.setPlaceholder(
                 new Label("No nursery records found.")
@@ -512,6 +585,9 @@ public class NurseryManagementPage extends Application {
         scroll.setPrefHeight(480);
 
         dialog.getDialogPane().setContent(scroll);
+        dialog.getDialogPane().setStyle(
+        "-fx-background-color: #F3F5EF;"
+);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
 
         dialog.showAndWait();
@@ -519,13 +595,24 @@ public class NurseryManagementPage extends Application {
 
     private Label detailLabel(String title, String value) {
 
-        Label label = new Label(title + " : " + value);
-        label.setWrapText(true);
-        label.setFont(Font.font("Arial", 13));
-        label.setTextFill(Color.web(TEXT_COLOR));
+    Label label = new Label(title + " : " + value);
 
-        return label;
-    }
+    label.setWrapText(true);
+    label.setMaxWidth(Double.MAX_VALUE);
+    label.setFont(Font.font("Arial", 13));
+    label.setTextFill(Color.web("#52665A"));
+
+    label.setPadding(new Insets(12));
+
+    label.setStyle(
+            "-fx-background-color: #FFFFFF;" +
+            "-fx-background-radius: 9;" +
+            "-fx-border-color: #DCE9D8;" +
+            "-fx-border-radius: 9;"
+    );
+
+    return label;
+}
 
     // ================= EDIT NURSERY =================
 
@@ -562,6 +649,34 @@ public class NurseryManagementPage extends Application {
         grid.addRow(6, new Label("Description"), descriptionField);
 
         dialog.getDialogPane().setContent(grid);
+        dialog.getDialogPane().setStyle(
+        "-fx-background-color: #F3F5EF;"
+);
+
+String fieldStyle =
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-border-color: #DCE9D8;" +
+        "-fx-border-radius: 8;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 9;" +
+        "-fx-text-fill: #245C40;";
+
+nameField.setStyle(fieldStyle);
+ownerField.setStyle(fieldStyle);
+mobileField.setStyle(fieldStyle);
+emailField.setStyle(fieldStyle);
+locationField.setStyle(fieldStyle);
+addressField.setStyle(fieldStyle);
+descriptionField.setStyle(fieldStyle);
+
+for (javafx.scene.Node node : grid.getChildren()) {
+    if (node instanceof Label) {
+        ((Label) node).setTextFill(Color.web("#245C40"));
+        ((Label) node).setFont(
+                Font.font("Arial", FontWeight.BOLD, 12)
+        );
+    }
+}
 
         ButtonType saveButton =
                 new ButtonType("Save Changes", ButtonBar.ButtonData.OK_DONE);
@@ -569,6 +684,29 @@ public class NurseryManagementPage extends Application {
         dialog.getDialogPane().getButtonTypes().addAll(
                 saveButton, ButtonType.CANCEL
         );
+        Button save = (Button) dialog.getDialogPane()
+        .lookupButton(saveButton);
+
+Button cancel = (Button) dialog.getDialogPane()
+        .lookupButton(ButtonType.CANCEL);
+
+save.setStyle(
+        "-fx-background-color: #245C40;" +
+        "-fx-text-fill: white;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 8 16;" +
+        "-fx-cursor: hand;"
+);
+
+cancel.setStyle(
+        "-fx-background-color: #DCE9D8;" +
+        "-fx-text-fill: #245C40;" +
+        "-fx-font-weight: bold;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 8 16;" +
+        "-fx-cursor: hand;"
+);
 
         dialog.setResultConverter(button -> button);
 
@@ -604,7 +742,7 @@ public class NurseryManagementPage extends Application {
 
         Label heading = new Label("Product Management");
         heading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
-        heading.setTextFill(Color.web(DARK_GREEN));
+        heading.setTextFill(Color.web("#245C40"));
 
         Label description = new Label(
                 "Monitor nursery products, stock and product approvals."
@@ -618,14 +756,17 @@ public class NurseryManagementPage extends Application {
                 description,
                 productTable
         );
+        section.setPadding(new Insets(24));
 
-        section.setPadding(new Insets(22));
-        section.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-background-radius: 14;" +
-                "-fx-border-color: " + BORDER + ";" +
-                "-fx-border-radius: 14;"
-        );
+section.setStyle(
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-background-radius: 16;" +
+        "-fx-border-color: #DCE9D8;" +
+        "-fx-border-radius: 16;" +
+        "-fx-border-width: 1;"
+);
+
+        
 
         return section;
     }
@@ -638,6 +779,20 @@ public class NurseryManagementPage extends Application {
 
         productTable = new TableView<>();
         productTable.setItems(filteredProducts);
+        productTable.setStyle(
+        "-fx-background-color: #FFFFFF;" +
+        "-fx-control-inner-background: #F3F5EF;" +
+        "-fx-control-inner-background-alt: #DCE9D8;" +
+        "-fx-table-cell-border-color: #DCE9D8;" +
+        "-fx-selection-bar: #367B50;" +
+        "-fx-selection-bar-non-focused: #DCE9D8;" +
+        "-fx-table-header-border-color: #245C40;" +
+        "-fx-background-radius: 12;" +
+        "-fx-border-color: #DCE9D8;" +
+        "-fx-border-radius: 12;"
+);
+
+productTable.setFixedCellSize(45);
 
         productTable.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY
@@ -680,6 +835,58 @@ public class NurseryManagementPage extends Application {
                 new TableColumn<>("Status");
         statusCol.setCellValueFactory(data ->
                 data.getValue().statusProperty());
+                statusCol.setCellFactory(column -> new TableCell<>() {
+
+    @Override
+    protected void updateItem(String status, boolean empty) {
+        super.updateItem(status, empty);
+
+        if (empty || status == null) {
+            setGraphic(null);
+        } else {
+
+            Label badge = new Label(status);
+            badge.setPadding(new Insets(5, 10, 5, 10));
+
+            String bgColor;
+            String textColor;
+
+            switch (status) {
+                case "Available" -> {
+                    bgColor = "#DCE9D8";
+                    textColor = "#245C40";
+                }
+                case "Pending" -> {
+                    bgColor = "#FFF0D6";
+                    textColor = "#A66A12";
+                }
+                case "Rejected" -> {
+                    bgColor = "#FCE2E2";
+                    textColor = "#C0392B";
+                }
+                case "Out of Stock" -> {
+                    bgColor = "#E8EEF5";
+                    textColor = "#52665A";
+                }
+                default -> {
+                    bgColor = "#DCE9D8";
+                    textColor = "#245C40";
+                }
+            }
+
+            badge.setStyle(
+                    "-fx-background-color: " + bgColor + ";" +
+                    "-fx-text-fill: " + textColor + ";" +
+                    "-fx-background-radius: 12;" +
+                    "-fx-font-size: 11px;" +
+                    "-fx-font-weight: bold;"
+            );
+
+            setGraphic(badge);
+        }
+    }
+});
+                
 
         TableColumn<Product, String> dateCol =
                 new TableColumn<>("Listed Date");
@@ -741,6 +948,37 @@ public class NurseryManagementPage extends Application {
                 idCol, nameCol, nurseryCol, categoryCol,
                 priceCol, stockCol, statusCol, dateCol, actionCol
         );
+        javafx.application.Platform.runLater(() -> {
+
+    for (javafx.scene.Node header :
+            productTable.lookupAll(".column-header-background")) {
+
+        header.setStyle(
+                "-fx-background-color: #245C40;"
+        );
+    }
+
+    for (javafx.scene.Node header :
+            productTable.lookupAll(".column-header")) {
+
+        header.setStyle(
+                "-fx-background-color: transparent;" +
+                "-fx-border-color: transparent #367B50 #367B50 transparent;"
+        );
+    }
+
+    for (javafx.scene.Node node :
+            productTable.lookupAll(".column-header .label")) {
+
+        if (node instanceof Label) {
+            ((Label) node).setTextFill(Color.WHITE);
+            ((Label) node).setFont(
+                    Font.font("Arial", FontWeight.BOLD, 13)
+            );
+        }
+    }
+});
+
 
         productTable.setPlaceholder(
                 new Label("No products available.")
@@ -755,6 +993,12 @@ public class NurseryManagementPage extends Application {
 
         alert.setTitle("Product Details");
         alert.setHeaderText(product.getName());
+        alert.getDialogPane().lookup(".header-panel .label")
+        .setStyle(
+                "-fx-text-fill: #245C40;" +
+                "-fx-font-weight: bold;" +
+                "-fx-font-size: 16px;"
+        );
 
         alert.setContentText(
                 "Product ID : " + product.getId() +
@@ -766,28 +1010,43 @@ public class NurseryManagementPage extends Application {
                 "\nListed Date : " + product.getListedDate() +
                 "\n\nNote: Product price is managed by the Nursery Owner."
         );
+        alert.getDialogPane().setStyle(
+        "-fx-background-color: #F3F5EF;"
+);
+
+alert.getDialogPane().lookup(".content.label")
+        .setStyle(
+                "-fx-text-fill: #52665A;" +
+                "-fx-font-size: 13px;"
+        );
+
+alert.getDialogPane().lookup(".header-panel")
+        .setStyle(
+                "-fx-background-color: #DCE9D8;"
+        );
+
 
         alert.showAndWait();
     }
 
     // ================= COMMON BUTTON =================
+private Button smallButton(String text, String color) {
 
-    private Button smallButton(String text, String color) {
+    Button button = new Button(text);
 
-        Button button = new Button(text);
+    button.setStyle(
+            "-fx-background-color: " + color + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 7;" +
+            "-fx-padding: 7 10;" +
+            "-fx-cursor: hand;"
+    );
 
-        button.setStyle(
-                "-fx-background-color: " + color + ";" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 10px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 5;" +
-                "-fx-padding: 6 8;"
-        );
-
-        return button;
-    }
-
+    return button;
+}
+    
     private String inputStyle() {
 
         return "-fx-background-color: white;" +
@@ -801,14 +1060,18 @@ public class NurseryManagementPage extends Application {
 
     private void showAlert(String title, String message) {
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+    Alert alert = new Alert(Alert.AlertType.INFORMATION);
 
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
 
-        alert.showAndWait();
-    }
+    alert.getDialogPane().setStyle(
+            "-fx-background-color: #F3F5EF;"
+    );
+
+    alert.showAndWait();
+}
 
     private boolean confirmAction(String title, String message) {
 
@@ -817,6 +1080,9 @@ public class NurseryManagementPage extends Application {
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);
+        alert.getDialogPane().setStyle(
+        "-fx-background-color: #F3F5EF;"
+);
 
         Optional<ButtonType> result = alert.showAndWait();
 

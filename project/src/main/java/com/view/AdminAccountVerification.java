@@ -23,12 +23,7 @@ public class AdminAccountVerification {
     // COLOR THEME
     // ===============================
 
-    private final String DARK_GREEN = "#10452F";
-    private final String GREEN = "#176B45";
-    private final String OLIVE_GREEN = "#64764B";
-
-    private final String CREAM = "#F5EBD7";
-    private final String BORDER_COLOR = "#E8DFC8";
+    private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
 
     // ===============================
     // MAIN PAGE
@@ -98,13 +93,11 @@ public class AdminAccountVerification {
 
 private ScrollPane createMainContent() {
 
-    mainContent = new VBox(22);
-
-    mainContent.setPadding(new Insets(28, 30, 25, 30));
-
-    mainContent.setStyle(
-            "-fx-background-color: " + CREAM + ";"
-    );
+    mainContent = new VBox(18);
+    mainContent.setPadding(new Insets(18, 24, 24, 24));
+    mainContent.setFillWidth(true);
+    mainContent.setMinWidth(0);
+    KrushiNextTheme.applyDashboardBackground(mainContent);
 
     // Page Header
     HBox header = createPageHeader();
@@ -127,14 +120,8 @@ private ScrollPane createMainContent() {
 
     ScrollPane scrollPane = new ScrollPane(mainContent);
 
-    scrollPane.setFitToWidth(true);
-    scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-    scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-
-    scrollPane.setStyle(
-            "-fx-background-color: transparent;" +
-            "-fx-background: " + CREAM + ";"
-    );
+    KrushiNextTheme.applyScrollPane(scrollPane);
+    scrollPane.setPannable(true);
 
     return scrollPane;
 }
@@ -148,18 +135,13 @@ private HBox createPageHeader() {
 
     Label title = new Label("Account Verification");
 
-    title.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 27
-    ));
-
-    title.setTextFill(Color.web(DARK_GREEN));
+    title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
     Label subtitle = new Label(
             "Review and verify farmer and nursery applications."
     );
 
-    subtitle.setFont(Font.font("Arial", 13));
-    subtitle.setTextFill(Color.web("#777777"));
+    KrushiNextTheme.applySubheading(subtitle);
 
     VBox titleBox = new VBox(6, title, subtitle);
 
@@ -237,7 +219,15 @@ private VBox createSummaryCard(
     Label icon = new Label(iconText);
 
     icon.setFont(Font.font("Arial", FontWeight.BOLD, 22));
-    icon.setTextFill(Color.web(accentColor));
+    icon.setTextFill(Color.BLACK);
+    icon.setAlignment(Pos.CENTER);
+    icon.setMinSize(44, 44);
+    icon.setPrefSize(44, 44);
+    icon.setStyle(
+            "-fx-text-fill: black;" +
+            "-fx-background-color: rgba(255,255,255,0.62);" +
+            "-fx-background-radius: 12;"
+    );
 
     valueLabel.setFont(Font.font(
             "Arial", FontWeight.BOLD, 28
@@ -247,8 +237,7 @@ private VBox createSummaryCard(
 
     Label title = new Label(heading);
 
-    title.setFont(Font.font("Arial", 13));
-    title.setTextFill(Color.web("#666666"));
+    KrushiNextTheme.applyMutedText(title);
 
     VBox card = new VBox(12);
 
@@ -259,14 +248,7 @@ private VBox createSummaryCard(
 
     card.setAlignment(Pos.CENTER_LEFT);
 
-    card.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 14;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 14;" +
-            "-fx-border-width: 1;" +
-            "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.07), 8, 0, 0, 3);"
-    );
+    applyVerificationCard(card);
 
     Region spacer = new Region();
 
@@ -320,20 +302,14 @@ private HBox createSearchFilter() {
 
     Label searchIcon = new Label("⌕");
     searchIcon.setFont(Font.font(22));
-    searchIcon.setTextFill(Color.web(DARK_GREEN));
+    searchIcon.setTextFill(Color.BLACK);
 
     searchField = new TextField();
     searchField.setPromptText("Search by Name or Application ID...");
     searchField.setPrefWidth(300);
     searchField.setPrefHeight(40);
 
-    searchField.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 8;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 8;" +
-            "-fx-font-size: 12px;"
-    );
+    KrushiNextTheme.applyInput(searchField);
 
     statusFilter = new ComboBox<>();
 
@@ -348,12 +324,7 @@ private HBox createSearchFilter() {
     statusFilter.setPrefWidth(150);
     statusFilter.setPrefHeight(40);
 
-    statusFilter.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 8;" +
-            "-fx-background-radius: 8;"
-    );
+    KrushiNextTheme.applyInput(statusFilter);
 
     searchField.textProperty().addListener(
             (obs, oldValue, newValue) -> applyFilters()
@@ -377,6 +348,8 @@ private HBox createSearchFilter() {
     );
 
     container.setAlignment(Pos.CENTER_LEFT);
+    container.setPadding(new Insets(16, 18, 16, 18));
+    applyVerificationCard(container);
 
     return container;
 }
@@ -424,11 +397,7 @@ private VBox createApplicationTable() {
 
     Label tableTitle = new Label("Application Details");
 
-    tableTitle.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 18
-    ));
-
-    tableTitle.setTextFill(Color.web(DARK_GREEN));
+    KrushiNextTheme.applyHeading(tableTitle);
 
     applicationTable = new TableView<>();
 
@@ -445,11 +414,17 @@ private VBox createApplicationTable() {
             new Label("No applications found.")
     );
 
+    applicationTable.setFixedCellSize(45);
     applicationTable.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 10;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 10;" +
+            "-fx-background-color: rgba(193,235,190,0.52);" +
+            "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+            "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+            "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+            "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+            "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+            "-fx-background-radius: 14;" +
+            "-fx-border-color: rgba(255,255,255,0.82);" +
+            "-fx-border-radius: 14;" +
             "-fx-font-size: 12px;"
     );
 
@@ -512,21 +487,21 @@ private VBox createApplicationTable() {
             if (status.equals("Pending")) {
 
                 setStyle(
-                        "-fx-text-fill: #C58B28;" +
+                        "-fx-text-fill: " + KrushiNextTheme.WARNING_AMBER + ";" +
                         "-fx-font-weight: bold;"
                 );
 
             } else if (status.equals("Approved")) {
 
                 setStyle(
-                        "-fx-text-fill: #27804A;" +
+                        "-fx-text-fill: " + KrushiNextTheme.SUCCESS_GREEN + ";" +
                         "-fx-font-weight: bold;"
                 );
 
             } else if (status.equals("Rejected")) {
 
                 setStyle(
-                        "-fx-text-fill: #C0392B;" +
+                        "-fx-text-fill: " + KrushiNextTheme.ERROR_RED + ";" +
                         "-fx-font-weight: bold;"
                 );
             }
@@ -543,15 +518,7 @@ private VBox createApplicationTable() {
         private final Button viewButton = new Button("View");
 
         {
-            viewButton.setStyle(
-                    "-fx-background-color: #176B45;" +
-                    "-fx-text-fill: white;" +
-                    "-fx-font-size: 11px;" +
-                    "-fx-font-weight: bold;" +
-                    "-fx-background-radius: 6;" +
-                    "-fx-padding: 6 15 6 15;" +
-                    "-fx-cursor: hand;"
-            );
+            KrushiNextTheme.applyPrimaryButton(viewButton);
 
             viewButton.setOnAction(event -> {
 
@@ -585,16 +552,13 @@ private VBox createApplicationTable() {
             actionColumn
     );
 
+    applyVerificationTableTheme(applicationTable);
+
     VBox tableBox = new VBox(15);
 
     tableBox.setPadding(new Insets(20));
 
-    tableBox.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 14;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 14;"
-    );
+    applyVerificationCard(tableBox);
 
     tableBox.getChildren().addAll(
             tableTitle,
@@ -603,6 +567,85 @@ private VBox createApplicationTable() {
 
     return tableBox;
 }
+
+private void applyVerificationCard(Region panel) {
+    String normalStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: rgba(54,123,80,0.22);" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
+    String hoverStyle =
+            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.6;" +
+            "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.18, 0, 6);";
+
+    panel.setStyle(normalStyle);
+    panel.setOnMouseEntered(e -> {
+        panel.setTranslateY(-3);
+        panel.setStyle(hoverStyle);
+    });
+    panel.setOnMouseExited(e -> {
+        panel.setTranslateY(0);
+        panel.setStyle(normalStyle);
+    });
+}
+
+private void applyVerificationTableTheme(TableView<?> table) {
+    Runnable styleTable = () -> javafx.application.Platform.runLater(() -> {
+        for (Node header : table.lookupAll(".column-header-background")) {
+            header.setStyle(
+                    "-fx-background-color: linear-gradient(to right, " +
+                    KrushiNextTheme.DARK_GREEN + ", " +
+                    KrushiNextTheme.PRIMARY_GREEN + ");"
+            );
+        }
+        for (Node header : table.lookupAll(".column-header")) {
+            header.setStyle(
+                    "-fx-background-color: transparent;" +
+                    "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                    "rgba(255,255,255,0.18) transparent;"
+            );
+        }
+        for (Node node : table.lookupAll(".column-header .label")) {
+            if (node instanceof Label) {
+                ((Label) node).setTextFill(Color.WHITE);
+                ((Label) node).setFont(
+                        Font.font("Arial", FontWeight.BOLD, 12)
+                );
+            }
+        }
+        for (Node node : table.lookupAll(".scroll-bar")) {
+            if (node instanceof ScrollBar) {
+                ScrollBar bar = (ScrollBar) node;
+                bar.setOpacity(0);
+                bar.setMouseTransparent(true);
+                bar.setMinWidth(0);
+                bar.setPrefWidth(0);
+                bar.setMaxWidth(0);
+                bar.setMinHeight(0);
+                bar.setPrefHeight(0);
+                bar.setMaxHeight(0);
+            }
+        }
+    });
+
+    table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+        if (newScene != null) {
+            styleTable.run();
+        }
+    });
+    table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+        if (newSkin != null) {
+            styleTable.run();
+        }
+    });
+}
+
 // ==========================================
 // VIEW APPLICATION DETAILS
 // ==========================================
@@ -669,6 +712,8 @@ private void showApplicationDetails(ApplicationData application) {
     }
 
     dialog.getDialogPane().setContent(details);
+    details.setStyle(KrushiNextTheme.SECTION_STYLE);
+    dialog.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
 
     dialog.getDialogPane().setPrefWidth(480);
 
@@ -678,6 +723,19 @@ private void showApplicationDetails(ApplicationData application) {
 
     Node rejectNode = dialog.getDialogPane()
             .lookupButton(rejectButton);
+
+    if (approveNode instanceof Button) {
+        KrushiNextTheme.applyPrimaryButton((Button) approveNode);
+    }
+    if (rejectNode instanceof Button) {
+        ((Button) rejectNode).setStyle(
+                "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+                "-fx-text-fill: white;" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 22;" +
+                "-fx-padding: 10 20;"
+        );
+    }
 
     boolean isPending = application.getStatus().equals("Pending");
 
@@ -773,10 +831,7 @@ private void showRejectDialog(ApplicationData application) {
     );
 
     Label reasonLabel = new Label("Rejection Reason");
-
-    reasonLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 13)
-    );
+    KrushiNextTheme.applyFieldLabel(reasonLabel);
 
     TextArea reasonArea = new TextArea();
 
@@ -788,11 +843,7 @@ private void showRejectDialog(ApplicationData application) {
 
     reasonArea.setWrapText(true);
 
-    reasonArea.setStyle(
-            "-fx-font-size: 12px;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
-            "-fx-border-radius: 8;"
-    );
+    KrushiNextTheme.applyInput(reasonArea);
 
     VBox content = new VBox(12);
 
@@ -804,6 +855,8 @@ private void showRejectDialog(ApplicationData application) {
     );
 
     dialog.getDialogPane().setContent(content);
+    content.setStyle(KrushiNextTheme.SECTION_STYLE);
+    dialog.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
 
     dialog.getDialogPane().setPrefWidth(420);
 
@@ -860,6 +913,7 @@ private void showMessage(String title, String message) {
     alert.setTitle(title);
     alert.setHeaderText(null);
     alert.setContentText(message);
+    alert.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
 
     alert.showAndWait();
 }

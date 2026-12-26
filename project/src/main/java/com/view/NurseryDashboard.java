@@ -5,6 +5,28 @@ package com.view;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.io.File;
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.NumberFormat;
+import java.util.Locale;
+import java.util.List;
+
+import com.controller.OrderController;
+import com.controller.NurseryProductController;
+import com.controller.CropGuideController;
+import com.model.CropGuideModel;
+import com.model.NurseryProductModel;
+import com.model.OrderModel;
+import com.model.OrderStatsModel;
+import com.service.CloudinaryService;
+import com.google.cloud.firestore.ListenerRegistration;
+
+//import java.util.ArrayList;
+// import java.util.List;
+// import com.view.NurseryDashboard.OrderData;
+// import com.view.NurseryDashboard.ReservationData;
+// import javafx.application.Platform;
 
 import com.view.NurseryManagementPage.Product;
 
@@ -14,6 +36,7 @@ import javafx.scene.image.ImageView;
 import java.io.File;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -41,15 +64,26 @@ import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.stage.FileChooser;
+import javafx.stage.Window;
+import javafx.stage.WindowEvent;
 import javafx.util.Duration;
+//import com.controller.NurseryProductController;
 
 public class NurseryDashboard {
+
+    private final NurseryProductController productController =
+        new NurseryProductController();
+    private final CropGuideController cropGuideController =
+        new CropGuideController();
+    private final OrderController orderController = new OrderController();
 
     // ================= THEME =================
 
     private final String darkGreen = "#0e3d29";
     private final String natureGreen = "#246B45";
     private final String lightGreen = "#A8D76A";
+    
     private final String background = "#E8F5E9";
     private final String cardColor = "#FEFCF7";
     private final String muted = "#626B62";
@@ -78,6 +112,23 @@ public class NurseryDashboard {
     private Timeline clock;
     private Stage primaryStage;
     private VBox mainArea;
+    private Label totalProductsValue;
+    private Label reportTotalProductsValue;
+    private String productCountText = "Loading…";
+    private ListenerRegistration productCountRegistration;
+    private ListenerRegistration orderStatsRegistration;
+    private ListenerRegistration ordersPageRegistration;
+    private boolean orderStatsListenerActive;
+    private boolean ordersPageActive;
+    private Label totalOrdersValue;
+    private Label monthlySalesValue;
+    private Label pendingRequestsValue;
+    private Label totalRevenueValue;
+    private Label ordersPageTotalValue;
+    private Label ordersPagePendingValue;
+    private Label ordersPageConfirmedValue;
+    private Label ordersPageDispatchedValue;
+    private Label ordersPageCancelledValue;
 
     private final ObservableList<BuyerLot> buyerLots =
         FXCollections.observableArrayList();
@@ -192,6 +243,7 @@ public class NurseryDashboard {
 
     public void show(Stage stage) {
     this.primaryStage = stage;
+    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopDashboardListeners());
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("KrushiNext - Nursery Dashboard");
@@ -380,13 +432,18 @@ addProductButton.setStyle(
 
 addProductButton.setOnAction(e -> showAddProductDialog());
 
+Button addCropGuideButton = new Button("Manage Crop Guides");
+addCropGuideButton.setStyle(addProductButton.getStyle());
+addCropGuideButton.setOnAction(e -> showCropGuideDialog());
+
 HBox buttonBar = new HBox(12);
 
 buttonBar.setAlignment(Pos.CENTER_LEFT);
 
 buttonBar.getChildren().addAll(
     backButton,
-    addProductButton
+    addProductButton,
+    addCropGuideButton
 );
 
 
@@ -401,88 +458,59 @@ buttonBar.getChildren().addAll(
 
     grid.setPadding(new Insets(10));
 
-
-    // PRODUCT INFORMATION
-
-    String[] names = {
-        "Oyster Mushroom",
-        "Aeroponic Saffron",
-        "Bourbon Vanilla",
-        "Dragon Fruit",
-        "Ashwagandha & Tulsi",
-        "Hydroponic Microgreens"
-    };
-
-    String[] images = {
-        "/assets/image/oyster_mushroom.png",
-        "/assets/image/saffron.png",
-        "/assets/image/vanilla.png",
-        "/assets/image/dragon_fruit.png",
-        "/assets/image/ashwagandha_tulsi.png",
-        "/assets/image/microgreens.png"
-    };
-
-    String[] seasons = {
-        "All Season",
-        "October - December",
-        "Warm and humid season",
-        "June - November",
-        "Kharif / Rabi",
-        "All Season with controlled conditions"
-    };
-
-    String[] temperatures = {
-        "Temperature: 18°C–26°C",
-        "Temperature: 15°C–22°C",
-        "Temperature: 21°C–30°C",
-        "Temperature: 20°C–35°C",
-        "Temperature: 20°C–32°C",
-        "Temperature: 18°C–24°C"
-    };
-
-    String[] prices = {
-        "Market Price: ₹240/kg",
-        "Market Price: ₹2.4L/kg",
-        "Market Price: ₹28,000/kg",
-        "Market Price: ₹180/kg",
-        "Market Price: ₹320/kg",
-        "Market Price: ₹1,100/kg"
-    };
-
-    String[] investments = {
-        "Investment: ₹45,000",
-        "Investment: ₹2.2L",
-        "Investment: ₹1.6L",
-        "Investment: ₹1.8L/acre",
-        "Investment: ₹35,000",
-        "Investment: ₹28,000"
-    };
-
-    String[] cycles = {
-        "Cycle: 45 Days",
-        "Cycle: 90 Days",
-        "Cycle: Perennial",
-        "Cycle: 15 Years",
-        "Cycle: 150 Days",
-        "Cycle: 14 Days"
-    };
-
-
-    // CREATE SIX CARDS
-
-    for (int i = 0; i < names.length; i++) {
-
-        VBox card = createCatalogueCard(
-            names[i],
-            images[i],
-            seasons[i],
-            temperatures[i],
-            prices[i],
-            investments[i],
-            cycles[i]
+    // Add products saved by this nursery in Firestore to the catalogue.
+    try {
+        for (NurseryProductModel product : productController.getAllProducts()) {
+            String productPrice = String.format("Market Price: ₹%.2f / unit", product.getPrice());
+            String productImage = product.getImageUrl();
+            if (productImage == null || productImage.isBlank()) {
+                productImage = "";
+            }
+            String season = product.isGuideVerified()
+                ? "Suitable season: " + product.getSuitableSeason()
+                : "Growing guidance: Not yet verified";
+            if (product.isGuideVerified() && product.getSowingWindow() != null
+                    && !product.getSowingWindow().isBlank()) {
+                season += " | Sowing: " + product.getSowingWindow();
+            }
+            String temperature = product.isGuideVerified()
+                ? "Temperature: " + product.getTemperatureRange()
+                : "Check a local KVK or agriculture advisory";
+            String conditions = product.isGuideVerified()
+                ? product.getGrowingConditions()
+                : "No verified crop guide selected";
+            String source = product.isGuideVerified()
+                ? "Guide area: " + product.getGuideDistrict() + " | Source: " + product.getGuideSource()
+                : "Add a reviewed guide to show growing advice";
+            VBox card = createCatalogueCard(
+                product.getName(),
+                productImage,
+                season,
+                temperature,
+                productPrice,
+                "Available quantity: " + product.getQuantity(),
+                conditions + "\n" + source
+            );
+            grid.add(card, grid.getChildren().size() % 3, grid.getChildren().size() / 3);
+        }
+    } catch (RuntimeException ex) {
+        showMessage(
+            "Catalogue Load Failed",
+            "Could not load nursery products from Firestore. Please check your Firebase connection."
         );
+    }
 
-        grid.add(card, i % 3, i / 3);
+    if (grid.getChildren().isEmpty()) {
+        Label emptyMessage = new Label(
+            "No products added yet. Click + Add Product to add your first product."
+        );
+        emptyMessage.setWrapText(true);
+        emptyMessage.setStyle(
+            "-fx-text-fill: #626B62;" +
+            "-fx-font-size: 16px;" +
+            "-fx-padding: 24;"
+        );
+        grid.add(emptyMessage, 0, 0, 3, 1);
     }
     
     // ================= NEWLY ADDED PRODUCTS =================
@@ -521,6 +549,13 @@ for (Product p : customProducts) {
 
     Label productName = new Label(p.emoji + " " + p.name);
 
+    VBox catalogueBody = new VBox(14);
+    catalogueBody.getChildren().addAll(
+        sectionHeading("My Nursery Products"),
+        grid
+    );
+
+    ScrollPane scrollPane = new ScrollPane(catalogueBody);
     productName.setFont(
         Font.font("Arial", FontWeight.BOLD, 18)
     );
@@ -559,6 +594,129 @@ for (Product p : customProducts) {
     );
     }
 
+    private void showCropGuideDialog() {
+        Dialog<CropGuideModel> dialog = new Dialog<>();
+        dialog.setTitle("Add Crop Growing Guide");
+        dialog.setHeaderText("Enter guidance from a trusted local source");
+        dialog.initOwner(root.getScene().getWindow());
+
+        ButtonType saveButton = new ButtonType("Save Guide", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
+
+        TextField cropName = new TextField();
+        cropName.setPromptText("Crop name");
+        TextField variety = new TextField();
+        variety.setPromptText("Variety (optional)");
+        TextField district = new TextField();
+        district.setPromptText("District or region");
+        TextField season = new TextField();
+        season.setPromptText("Kharif, Rabi, Summer, etc.");
+        TextField sowingWindow = new TextField();
+        sowingWindow.setPromptText("Months or sowing window");
+        TextField temperature = new TextField();
+        temperature.setPromptText("Suitable temperature range");
+        TextArea conditions = new TextArea();
+        conditions.setPromptText("Soil, water and other growing conditions");
+        conditions.setPrefRowCount(3);
+        TextField source = new TextField();
+        source.setPromptText("Official source URL or reference");
+        CheckBox verified = new CheckBox("Reviewed by a KVK or agriculture expert");
+
+        ComboBox<CropGuideModel> existingGuideBox = new ComboBox<>();
+        existingGuideBox.setMaxWidth(Double.MAX_VALUE);
+        existingGuideBox.setPromptText("Select a saved guide to edit or review");
+        try {
+            existingGuideBox.setItems(
+                FXCollections.observableArrayList(cropGuideController.getAll())
+            );
+        } catch (RuntimeException ex) {
+            showMessage("Guides Not Loaded", "Could not load saved crop guides.");
+        }
+        existingGuideBox.valueProperty().addListener((observable, oldGuide, guide) -> {
+            if (guide == null) return;
+            cropName.setText(guide.getCropName());
+            variety.setText(guide.getVariety());
+            district.setText(guide.getDistrict());
+            season.setText(guide.getSeason());
+            sowingWindow.setText(guide.getSowingWindow());
+            temperature.setText(guide.getTemperatureRange());
+            conditions.setText(guide.getGrowingConditions());
+            source.setText(guide.getSource());
+            verified.setSelected(guide.isVerified());
+        });
+
+        GridPane form = new GridPane();
+        form.setHgap(10);
+        form.setVgap(10);
+        form.setPadding(new Insets(12));
+        form.addRow(0, new Label("Saved guides:"), existingGuideBox);
+        form.addRow(1, new Label("Crop:"), cropName);
+        form.addRow(2, new Label("Variety:"), variety);
+        form.addRow(3, new Label("District:"), district);
+        form.addRow(4, new Label("Season:"), season);
+        form.addRow(5, new Label("Sowing window:"), sowingWindow);
+        form.addRow(6, new Label("Temperature:"), temperature);
+        form.addRow(7, new Label("Growing conditions:"), conditions);
+        form.addRow(8, new Label("Source:"), source);
+        form.add(verified, 1, 9);
+        ColumnConstraints labelColumn = new ColumnConstraints();
+        labelColumn.setMinWidth(110);
+        ColumnConstraints inputColumn = new ColumnConstraints();
+        inputColumn.setHgrow(Priority.ALWAYS);
+        form.getColumnConstraints().addAll(labelColumn, inputColumn);
+        dialog.getDialogPane().setContent(form);
+
+        Button saveGuideButton = (Button) dialog.getDialogPane().lookupButton(saveButton);
+        saveGuideButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            if (cropName.getText().isBlank() || district.getText().isBlank()
+                    || season.getText().isBlank() || sowingWindow.getText().isBlank()
+                    || temperature.getText().isBlank() || conditions.getText().isBlank()
+                    || source.getText().isBlank()) {
+                showMessage("Missing Guide Details", "Fill the crop, location, season, conditions and source fields.");
+                event.consume();
+            }
+        });
+
+        dialog.setResultConverter(button -> {
+            if (button != saveButton) return null;
+            if (cropName.getText().isBlank() || district.getText().isBlank()
+                    || season.getText().isBlank() || sowingWindow.getText().isBlank()
+                    || temperature.getText().isBlank() || conditions.getText().isBlank()
+                    || source.getText().isBlank()) {
+                showMessage("Missing Guide Details", "Fill the crop, location, season, conditions and source fields.");
+                return null;
+            }
+            CropGuideModel guide = new CropGuideModel();
+            if (existingGuideBox.getValue() != null) {
+                guide.setId(existingGuideBox.getValue().getId());
+            }
+            guide.setCropName(cropName.getText().trim());
+            guide.setVariety(variety.getText().trim());
+            guide.setDistrict(district.getText().trim());
+            guide.setSeason(season.getText().trim());
+            guide.setSowingWindow(sowingWindow.getText().trim());
+            guide.setTemperatureRange(temperature.getText().trim());
+            guide.setGrowingConditions(conditions.getText().trim());
+            guide.setSource(source.getText().trim());
+            guide.setVerified(verified.isSelected());
+            return guide;
+        });
+
+        dialog.showAndWait().ifPresent(guide -> {
+            try {
+                cropGuideController.save(guide);
+                showMessage(
+                    guide.isVerified() ? "Verified Guide Saved" : "Guide Saved for Review",
+                    guide.isVerified()
+                        ? "This guide can now be selected while adding a product."
+                        : "Farmers will not see this guidance until it has been reviewed."
+                );
+            } catch (RuntimeException ex) {
+                showMessage("Guide Not Saved", "Could not save the crop guide to Firestore.");
+            }
+        });
+    }
+
     // =============================================
 // BUYER MARKETPLACE PAGE
 // =============================================
@@ -593,20 +751,19 @@ private VBox createCatalogueCard(
 
     ImageView imageView;
 
-    java.net.URL imageURL =
-        getClass().getResource(imagePath);
-
-    if (imageURL != null) {
-
-        Image image = new Image(imageURL.toExternalForm());
-
-        imageView = new ImageView(image);
-
-    } else {
-
+    if (imagePath == null || imagePath.isBlank()) {
         imageView = new ImageView();
-
-        System.out.println("Image not found: " + imagePath);
+    } else if (
+            (imagePath.startsWith("https://") || imagePath.startsWith("http://"))) {
+        imageView = new ImageView(new Image(imagePath, true));
+    } else {
+        java.net.URL imageURL = getClass().getResource(imagePath);
+        if (imageURL != null) {
+            imageView = new ImageView(new Image(imageURL.toExternalForm()));
+        } else {
+            imageView = new ImageView();
+            System.out.println("Image not found: " + imagePath);
+        }
     }
 
     imageView.setFitWidth(235);
@@ -3386,9 +3543,10 @@ private void showRatingAndReportPage() {
     // TOTAL PRODUCTS
     VBox productCard = createReportCard(
         "🌱 Total Products",
-        "500",
+        productCountText,
         "Products listed in catalogue"
     );
+    reportTotalProductsValue = (Label) productCard.getChildren().get(1);
 
 
     // TOTAL ORDERS
@@ -3407,7 +3565,7 @@ private void showRatingAndReportPage() {
     );
 
 
-    // AVAILABLE STOCK
+   // AVAILABLE STOCK
     VBox stockCard = createReportCard(
         "🌿 Available Stock",
         "18,450",
@@ -3435,7 +3593,7 @@ private void showRatingAndReportPage() {
     reportGrid.add(orderCard, 1, 0);
     reportGrid.add(revenueCard, 2, 0);
 
-    reportGrid.add(stockCard, 0, 1);
+   // reportGrid.add(stockCard, 0, 1);
     reportGrid.add(pendingCard, 1, 1);
     reportGrid.add(salesCard, 2, 1);
 
@@ -4026,24 +4184,24 @@ private void addNavButton(
             stats.getColumnConstraints().add(column);
         }
 
-        addStatCard(stats, "Total Products",
-            String.valueOf(products.size()), 0, 0);
+        totalProductsValue = addStatCard(stats, "Available Product",
+            productCountText, 0, 0);
+        startProductCountListener();
 
-        addStatCard(stats, "Available Stock",
-            "18,450", 1, 0);
+        addStatCard(stats, "Total Product",
+            "5000", 1, 0);
 
-        addStatCard(stats, "Total Orders",
-            "342", 2, 0);
+        totalOrdersValue = addStatCard(stats, "Total Orders", "Loading…", 2, 0);
 
-        addStatCard(stats, "Monthly Sales",
-            "₹6.84L", 0, 1);
+        monthlySalesValue = addStatCard(stats, "Monthly Sales",
+            "Loading…", 0, 1);
 
-        addStatCard(stats, "Pending Requests",
-            "14", 1, 1);
+        pendingRequestsValue = addStatCard(stats, "Pending Requests", "Loading…", 1, 1);
 
-        addStatCard(stats, "Total Revenue",
-            "₹42.5L", 2, 1);
+        totalRevenueValue = addStatCard(stats, "Total Revenue",
+            "Loading…", 2, 1);
 
+        startOrderStatsListener();
         content.getChildren().add(stats);
 
         Label productHeading =
@@ -4108,7 +4266,7 @@ content.getChildren().addAll(
 
     // ================= STATISTICS CARD =================
 
-    private void addStatCard(
+    private Label addStatCard(
         GridPane grid,
         String title,
         String value,
@@ -4141,6 +4299,126 @@ card.setPadding(new Insets(12));
         card.getChildren().addAll(name, number);
 
         grid.add(card, column, row);
+        return number;
+    }
+
+    private void startProductCountListener() {
+        if (productCountRegistration != null) {
+            return;
+        }
+
+        try {
+            productCountRegistration = productController.listenToProductCount((count, error) -> {
+                Platform.runLater(() -> {
+                    if (totalProductsValue == null) {
+                        return;
+                    }
+                    if (error != null) {
+                        setProductCountError(error);
+                    } else if (count != null) {
+                        productCountText = String.valueOf(count);
+                        updateProductCountLabels();
+                    }
+                });
+            });
+        } catch (RuntimeException error) {
+            setProductCountError(error);
+        }
+    }
+
+    private void setProductCountError(Throwable error) {
+        productCountText = "Unavailable";
+        updateProductCountLabels();
+        Tooltip tooltip = new Tooltip("Could not load product count from Firebase: " + error.getMessage());
+        if (totalProductsValue != null) totalProductsValue.setTooltip(tooltip);
+        if (reportTotalProductsValue != null) reportTotalProductsValue.setTooltip(tooltip);
+    }
+
+    private void updateProductCountLabels() {
+        if (totalProductsValue != null) {
+            totalProductsValue.setText(productCountText);
+            totalProductsValue.setTooltip(null);
+        }
+        if (reportTotalProductsValue != null) {
+            reportTotalProductsValue.setText(productCountText);
+            reportTotalProductsValue.setTooltip(null);
+        }
+    }
+
+    private void startOrderStatsListener() {
+        if (orderStatsRegistration != null || orderStatsListenerActive) return;
+        orderStatsListenerActive = true;
+        try {
+            orderStatsRegistration = orderController.listenToOrderStats(
+                stats -> Platform.runLater(() -> {
+                    if (!orderStatsListenerActive) return;
+                    totalOrdersValue.setText(String.valueOf(stats.getTotalOrders()));
+                    pendingRequestsValue.setText(String.valueOf(stats.getPendingOrders()));
+                    totalRevenueValue.setText(formatRupees(stats.getTotalRevenue()));
+                    monthlySalesValue.setText(formatRupees(stats.getMonthlySales()));
+                    clearOrderStatsTooltips();
+                }),
+                error -> Platform.runLater(() -> {
+                    if (orderStatsListenerActive) setOrderStatsUnavailable(error);
+                })
+            );
+        } catch (RuntimeException error) {
+            orderStatsListenerActive = false;
+            setOrderStatsUnavailable(error);
+        }
+    }
+
+    private void setOrderStatsUnavailable(Throwable error) {
+        String message = "Order statistics could not be loaded from Firebase: " + error.getMessage();
+        for (Label value : List.of(totalOrdersValue, pendingRequestsValue,
+                totalRevenueValue, monthlySalesValue)) {
+            if (value != null) {
+                value.setText("Unavailable");
+                value.setTooltip(new Tooltip(message));
+            }
+        }
+    }
+
+    private void clearOrderStatsTooltips() {
+        totalOrdersValue.setTooltip(null);
+        pendingRequestsValue.setTooltip(null);
+        totalRevenueValue.setTooltip(null);
+        monthlySalesValue.setTooltip(null);
+    }
+
+    private String formatRupees(BigDecimal amount) {
+        BigDecimal value = amount == null ? BigDecimal.ZERO : amount;
+        BigDecimal abs = value.abs();
+        DecimalFormat compact = new DecimalFormat("0.#");
+        if (abs.compareTo(new BigDecimal("10000000")) >= 0) {
+            return "₹" + compact.format(value.divide(new BigDecimal("10000000"), 1,
+                java.math.RoundingMode.HALF_UP)) + "Cr";
+        }
+        if (abs.compareTo(new BigDecimal("100000")) >= 0) {
+            return "₹" + compact.format(value.divide(new BigDecimal("100000"), 1,
+                java.math.RoundingMode.HALF_UP)) + "L";
+        }
+        if (abs.compareTo(new BigDecimal("10000")) >= 0) {
+            return "₹" + compact.format(value.divide(new BigDecimal("1000"), 1,
+                java.math.RoundingMode.HALF_UP)) + "K";
+        }
+        NumberFormat rupees = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"));
+        rupees.setMaximumFractionDigits(2);
+        rupees.setMinimumFractionDigits(value.stripTrailingZeros().scale() > 0 ? 2 : 0);
+        return "₹" + rupees.format(value);
+    }
+
+    private void stopDashboardListeners() {
+        orderStatsListenerActive = false;
+        if (orderStatsRegistration != null) {
+            orderStatsRegistration.remove();
+            orderStatsRegistration = null;
+        }
+        if (productCountRegistration != null) {
+            productCountRegistration.remove();
+            productCountRegistration = null;
+        }
+        stopOrdersPageListener();
     }
 
     // ================= PRODUCT CARD =================
@@ -4156,11 +4434,21 @@ card.setPadding(new Insets(12));
         card.setStyle(cardStyle());
         applyCardHover(card);
 
-        Label image = new Label(product.emoji);
-
-        image.setFont(Font.font("Arial", 38));
-        image.setMaxWidth(Double.MAX_VALUE);
-        image.setAlignment(Pos.CENTER);
+        Node image;
+        if (product.imageUrl != null && !product.imageUrl.isBlank()) {
+            ImageView imageView = new ImageView(new Image(product.imageUrl, true));
+            imageView.setFitWidth(100);
+            imageView.setFitHeight(80);
+            imageView.setPreserveRatio(true);
+            imageView.setSmooth(true);
+            image = imageView;
+        } else {
+            Label emojiImage = new Label(product.emoji);
+            emojiImage.setFont(Font.font("Arial", 38));
+            emojiImage.setMaxWidth(Double.MAX_VALUE);
+            emojiImage.setAlignment(Pos.CENTER);
+            image = emojiImage;
+        }
 
         Label name = new Label(product.name);
 
@@ -4210,6 +4498,33 @@ card.setPadding(new Insets(12));
 
 private static class Product {
 
+        String emoji;
+        String name;
+        String variety;
+        int quantity;
+        double price;
+        String imageUrl;
+
+        Product(
+            String emoji,
+            String name,
+            String variety,
+            int quantity,
+            double price,
+            String imageUrl
+        ) {
+
+            this.emoji = emoji;
+            this.name = name;
+            this.variety = variety;
+            this.quantity = quantity;
+            this.price = price;
+            this.imageUrl = imageUrl;
+        }
+
+        Product(String emoji, String name, String variety, int quantity, double price) {
+            this(emoji, name, variety, quantity, price, null);
+        }
     String emoji;
     String name;
     String variety;
@@ -4353,6 +4668,7 @@ private static class Product {
 
 private void showOrders() {
 
+    stopOrdersPageListener();
     content.getChildren().clear();
 
     content.setPadding(new Insets(25));
@@ -4383,16 +4699,18 @@ private void showOrders() {
     // SUMMARY CARDS
 
     HBox summaryCards = new HBox(15);
-
-    summaryCards.getChildren().addAll(
-
-            createOrderCard("📦 Total Orders", "125", "#E8F8D9"),
-            createOrderCard("⏳ Pending", "18", "#FFF3CD"),
-            createOrderCard("✅ Confirmed", "72", "#D4EDDA"),
-            createOrderCard("🚚 Dispatched", "25", "#D1ECF1"),
-            createOrderCard("❌ Cancelled", "10", "#F8D7DA")
-
-    );
+    VBox totalOrderCard = createOrderCard("📦 Total Orders", "Loading…", "#E8F8D9");
+    VBox pendingOrderCard = createOrderCard("⏳ Pending", "Loading…", "#FFF3CD");
+    VBox confirmedOrderCard = createOrderCard("✅ Confirmed", "Loading…", "#D4EDDA");
+    VBox dispatchedOrderCard = createOrderCard("🚚 Dispatched", "Loading…", "#D1ECF1");
+    VBox cancelledOrderCard = createOrderCard("❌ Cancelled", "Loading…", "#F8D7DA");
+    ordersPageTotalValue = (Label) totalOrderCard.getChildren().get(1);
+    ordersPagePendingValue = (Label) pendingOrderCard.getChildren().get(1);
+    ordersPageConfirmedValue = (Label) confirmedOrderCard.getChildren().get(1);
+    ordersPageDispatchedValue = (Label) dispatchedOrderCard.getChildren().get(1);
+    ordersPageCancelledValue = (Label) cancelledOrderCard.getChildren().get(1);
+    summaryCards.getChildren().addAll(totalOrderCard, pendingOrderCard,
+        confirmedOrderCard, dispatchedOrderCard, cancelledOrderCard);
 
     summaryCards.setAlignment(Pos.CENTER);
 
@@ -4414,7 +4732,8 @@ private void showOrders() {
             "Confirmed",
             "Dispatched",
             "Delivered",
-            "Cancelled"
+            "Cancelled",
+            "Rejected"
     );
 
     statusFilter.setValue("All Orders");
@@ -4424,31 +4743,7 @@ private void showOrders() {
 
     searchBox.setAlignment(Pos.CENTER_LEFT);
 
-    // SAMPLE ORDER DATA
-
-    ObservableList<OrderData> orderList =
-            FXCollections.observableArrayList(
-
-                    new OrderData("ORD001", "Rahul Patil",
-                            "Rose Plant", "20",
-                            "₹500", "Pending"),
-
-                    new OrderData("ORD002", "Priya Sharma",
-                            "Mango Plant", "10",
-                            "₹800", "Confirmed"),
-
-                    new OrderData("ORD003", "Amit Deshmukh",
-                            "Neem Plant", "15",
-                            "₹450", "Dispatched"),
-
-                    new OrderData("ORD004", "Sneha More",
-                            "Tulsi Plant", "25",
-                            "₹375", "Delivered"),
-
-                    new OrderData("ORD005", "Rohit Jadhav",
-                            "Jasmine Plant", "12",
-                            "₹600", "Cancelled")
-            );
+    ObservableList<OrderData> orderList = FXCollections.observableArrayList();
 
     FilteredList<OrderData> filteredOrders =
             new FilteredList<>(orderList, p -> true);
@@ -4580,10 +4875,7 @@ private void showOrders() {
                         .getItems().get(getIndex());
 
                 if (order.getStatus().equals("Pending")) {
-
-                    order.setStatus("Confirmed");
-
-                    orderTable.refresh();
+                    persistOrderStatus(order, "Confirmed", orderTable);
 
                 } else {
 
@@ -4599,10 +4891,7 @@ private void showOrders() {
                         .getItems().get(getIndex());
 
                 if (order.getStatus().equals("Pending")) {
-
-                    order.setStatus("Cancelled");
-
-                    orderTable.refresh();
+                    persistOrderStatus(order, "Rejected", orderTable);
 
                 } else {
 
@@ -4617,6 +4906,11 @@ private void showOrders() {
         protected void updateItem(Void item, boolean empty) {
 
             super.updateItem(item, empty);
+
+            OrderData order = empty ? null : getTableView().getItems().get(getIndex());
+            boolean pending = order != null && "Pending".equalsIgnoreCase(order.getStatus());
+            acceptBtn.setDisable(!pending || order.isUpdating());
+            rejectBtn.setDisable(!pending || order.isUpdating());
 
             setGraphic(empty ? null : buttons);
         }
@@ -4843,6 +5137,107 @@ private void showOrders() {
             reservationHeading,
             reservationTable
     );
+    startOrdersPageListener(orderList, orderTable);
+}
+
+private void startOrdersPageListener(ObservableList<OrderData> orderList,
+        TableView<OrderData> orderTable) {
+    ordersPageActive = true;
+    orderTable.sceneProperty().addListener((observable, oldScene, newScene) -> {
+        if (oldScene != null && newScene == null) stopOrdersPageListener();
+    });
+    try {
+        ordersPageRegistration = orderController.listenToOrders(orders -> Platform.runLater(() -> {
+            if (!ordersPageActive) return;
+            orderList.setAll(orders.stream().map(this::toOrderData).toList());
+            ordersPageTotalValue.setText(String.valueOf(orders.size()));
+            ordersPagePendingValue.setText(String.valueOf(countOrders(orders, "Pending")));
+            ordersPageConfirmedValue.setText(String.valueOf(countOrders(orders, "Confirmed")));
+            ordersPageDispatchedValue.setText(String.valueOf(countOrders(orders, "Dispatched")));
+            ordersPageCancelledValue.setText(String.valueOf(countOrders(orders, "Cancelled")));
+            clearOrdersPageTooltips();
+        }), error -> Platform.runLater(() -> {
+            if (!ordersPageActive) return;
+            String message = "Orders could not be loaded from Firebase: " + error.getMessage();
+            for (Label value : List.of(ordersPageTotalValue, ordersPagePendingValue,
+                    ordersPageConfirmedValue, ordersPageDispatchedValue, ordersPageCancelledValue)) {
+                value.setText("Unavailable");
+                value.setTooltip(new Tooltip(message));
+            }
+        }));
+    } catch (RuntimeException error) {
+        ordersPageActive = false;
+        String message = "Orders could not be loaded from Firebase: " + error.getMessage();
+        for (Label value : List.of(ordersPageTotalValue, ordersPagePendingValue,
+                ordersPageConfirmedValue, ordersPageDispatchedValue, ordersPageCancelledValue)) {
+            value.setText("Unavailable");
+            value.setTooltip(new Tooltip(message));
+        }
+    }
+}
+
+private OrderData toOrderData(OrderModel order) {
+    String id = order.getOrderId() == null ? "" : order.getOrderId();
+    String customer = order.getBuyerName() == null ? "" : order.getBuyerName();
+    String crop = order.getCropName() == null ? "" : order.getCropName();
+    String status = order.getOrderStatus() == null ? "Unknown" : order.getOrderStatus();
+    double price = order.getCropPrice();
+    BigDecimal amount = Double.isFinite(price) && price >= 0 ? BigDecimal.valueOf(price) : BigDecimal.ZERO;
+    return new OrderData(order.getDocumentId(), id, customer, crop,
+        String.valueOf(order.getQuantity()), formatRupees(amount), status);
+}
+
+private long countOrders(List<OrderModel> orders, String status) {
+    return orders.stream().filter(order -> order.getOrderStatus() != null
+        && status.equalsIgnoreCase(order.getOrderStatus().trim())).count();
+}
+
+private void clearOrdersPageTooltips() {
+    ordersPageTotalValue.setTooltip(null);
+    ordersPagePendingValue.setTooltip(null);
+    ordersPageConfirmedValue.setTooltip(null);
+    ordersPageDispatchedValue.setTooltip(null);
+    ordersPageCancelledValue.setTooltip(null);
+}
+
+private void persistOrderStatus(OrderData order, String status, TableView<OrderData> table) {
+    if (order.isUpdating()) return;
+    if (order.getDocumentId() == null || order.getDocumentId().isBlank()) {
+        showOrderAlert("This order has no Firestore document ID and cannot be updated.");
+        return;
+    }
+    order.setUpdating(true);
+    table.refresh();
+    try {
+        orderController.decideOrder(order.getDocumentId(), status, (saved, error) ->
+            Platform.runLater(() -> {
+                if (error != null || !Boolean.TRUE.equals(saved)) {
+                    order.setUpdating(false);
+                    table.refresh();
+                    showOrderAlert(error == null ? "The order status was not saved." : error.getMessage());
+                    return;
+                }
+                order.setStatus(status);
+                order.setUpdating(false);
+                table.refresh();
+                showOrderAlert("Order " + order.getOrderId() + " was "
+                    + ("Confirmed".equals(status) ? "accepted" : "rejected")
+                    + " and saved successfully.");
+            })
+        );
+    } catch (RuntimeException error) {
+        order.setUpdating(false);
+        table.refresh();
+        showOrderAlert(error.getMessage());
+    }
+}
+
+private void stopOrdersPageListener() {
+    ordersPageActive = false;
+    if (ordersPageRegistration != null) {
+        ordersPageRegistration.remove();
+        ordersPageRegistration = null;
+    }
 }
 
 
@@ -4921,14 +5316,17 @@ private void showOrderAlert(String message) {
 
 public static class OrderData {
 
+    private final String documentId;
     private final javafx.beans.property.SimpleStringProperty orderId;
     private final javafx.beans.property.SimpleStringProperty customer;
     private final javafx.beans.property.SimpleStringProperty plant;
     private final javafx.beans.property.SimpleStringProperty quantity;
     private final javafx.beans.property.SimpleStringProperty amount;
     private final javafx.beans.property.SimpleStringProperty status;
+    private boolean updating;
 
     public OrderData(
+            String documentId,
             String orderId,
             String customer,
             String plant,
@@ -4936,6 +5334,7 @@ public static class OrderData {
             String amount,
             String status) {
 
+        this.documentId = documentId;
         this.orderId = new javafx.beans.property.SimpleStringProperty(orderId);
         this.customer = new javafx.beans.property.SimpleStringProperty(customer);
         this.plant = new javafx.beans.property.SimpleStringProperty(plant);
@@ -4945,6 +5344,7 @@ public static class OrderData {
     }
 
     public String getOrderId() { return orderId.get(); }
+    public String getDocumentId() { return documentId; }
 
     public String getCustomer() { return customer.get(); }
 
@@ -4959,6 +5359,9 @@ public static class OrderData {
     public void setStatus(String value) {
         status.set(value);
     }
+
+    public boolean isUpdating() { return updating; }
+    public void setUpdating(boolean updating) { this.updating = updating; }
 }
 
 
@@ -5258,6 +5661,57 @@ header.setStyle(
     TextField variety = new TextField();
     variety.setPromptText("Variety & Grade");
 
+    ComboBox<CropGuideModel> cropGuideBox = new ComboBox<>();
+    cropGuideBox.setMaxWidth(Double.MAX_VALUE);
+    cropGuideBox.setPromptText("Select an expert-reviewed crop guide (optional)");
+    Label guideDetailsLabel = new Label(
+        "No guide selected. Growing advice will be marked as unverified."
+    );
+    guideDetailsLabel.setWrapText(true);
+    guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 12px;");
+    try {
+        cropGuideBox.setItems(
+            FXCollections.observableArrayList(cropGuideController.getVerified())
+        );
+        if (cropGuideBox.getItems().isEmpty()) {
+            guideDetailsLabel.setText(
+                "No reviewed guide is available yet. Add one from Product Catalogue after checking a trusted source."
+            );
+        }
+    } catch (RuntimeException ex) {
+        guideDetailsLabel.setText("Crop guides could not be loaded. Check Firebase and try again.");
+    }
+    cropGuideBox.valueProperty().addListener((observable, oldGuide, guide) -> {
+        if (guide == null) {
+            guideDetailsLabel.setText("No guide selected. Growing advice will be marked as unverified.");
+            return;
+        }
+        if (name.getText().isBlank()) name.setText(guide.getCropName());
+        if (variety.getText().isBlank() && guide.getVariety() != null) {
+            variety.setText(guide.getVariety());
+        }
+        guideDetailsLabel.setText(
+            "Season: " + guide.getSeason() + " | Sowing: " + guide.getSowingWindow()
+                + " | Temperature: " + guide.getTemperatureRange()
+                + " | District: " + guide.getDistrict()
+                + "\nConditions: " + guide.getGrowingConditions()
+                + "\nSource: " + guide.getSource()
+        );
+    });
+    name.textProperty().addListener((observable, oldName, newName) -> {
+        String enteredName = newName == null ? "" : newName.trim().toLowerCase();
+        CropGuideModel match = cropGuideBox.getItems().stream()
+            .filter(guide -> enteredName.equals(guide.getCropName().toLowerCase())
+                || enteredName.startsWith(guide.getCropName().toLowerCase() + " "))
+            .findFirst()
+            .orElse(null);
+        if (match != null && cropGuideBox.getValue() != match) {
+            cropGuideBox.setValue(match);
+        } else if (match == null && cropGuideBox.getValue() != null) {
+            cropGuideBox.setValue(null);
+        }
+    });
+
     TextField quantity = new TextField();
     quantity.setPromptText("Available Qty");
 
@@ -5307,6 +5761,33 @@ header.setStyle(
         }
     });
     TextField emoji = new TextField("🌱");
+
+    ImageView propertyImageView = new ImageView();
+    propertyImageView.setFitWidth(90);
+    propertyImageView.setFitHeight(75);
+    propertyImageView.setPreserveRatio(true);
+    Label selectedImageLabel = new Label("No image selected");
+    Button chooseFile = new Button("Choose File");
+    final String[] imageUrl = {null};
+    chooseFile.setOnAction(e -> {
+        FileChooser fileChooser = new FileChooser();
+        fileChooser.setTitle("Select Product Photo");
+        fileChooser.getExtensionFilters().add(
+            new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg")
+        );
+        File file = fileChooser.showOpenDialog(popup);
+        if (file == null) return;
+        try {
+            String uploadedUrl = new CloudinaryService().uploadImage(file);
+            imageUrl[0] = uploadedUrl;
+            propertyImageView.setImage(new Image(uploadedUrl, true));
+            selectedImageLabel.setText(file.getName());
+        } catch (Exception ex) {
+            showMessage("Image Upload Failed", "Could not upload the selected image. Please try again.");
+        }
+    });
+    HBox imagePicker = new HBox(10, chooseFile, propertyImageView, selectedImageLabel);
+    imagePicker.setAlignment(Pos.CENTER_LEFT);
 
     String inputStyle =
     "-fx-background-color: #FBFDF8;" +
@@ -5413,11 +5894,37 @@ header.setStyle(
 
                 return;
             }
-
+             productController.addProduct(
+        emoji.getText().isBlank() ? "🌱" : emoji.getText().trim(),
+        name.getText().trim(),
+        "Variety: " + variety.getText().trim(),
+        qty,
+        rate,
+        imageUrl[0],
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getId(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getDistrict(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getSeason(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getSowingWindow(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getTemperatureRange(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getGrowingConditions(),
+        cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getSource(),
+        cropGuideBox.getValue() != null && cropGuideBox.getValue().isVerified()
+);
             // Add product to existing product list
         // Save product name before closing popup
         String productName = name.getText().trim();
 
+            products.add(
+                new Product(
+                    emoji.getText().isBlank()
+                        ? "🌱" : emoji.getText(),
+                    name.getText().trim(),
+                    "Variety: " + variety.getText().trim(),
+                    qty,
+                    rate,
+                    imageUrl[0]
+                )
+            );
        // Create New Product
 
             Product newProduct = new Product(
@@ -5457,6 +5964,11 @@ header.setStyle(
                 "Invalid Input",
                 "Enter valid numbers for quantity and price."
             );
+        } catch (RuntimeException ex) {
+            showMessage(
+                "Product Not Saved",
+                "Firestore save failed. Check the Firebase service account and connection, then try again."
+            );
         }
     });
 
@@ -5472,6 +5984,10 @@ body.setAlignment(Pos.CENTER);
 body.getChildren().addAll(
     name,
     variety,
+    cropGuideBox,
+    guideDetailsLabel,
+    imagePicker,
+    inputRow,
     quantity,
     price,
     imageBox,
@@ -5620,6 +6136,19 @@ private void showLogoutConfirmation() {
     cancel.setOnAction(e -> popup.close());
 
     // Logout action: return to the main HomePage using the same Stage.
+    logout.setOnAction(e -> {
+        stopDashboardListeners();
+        popup.close();
+        try {
+            Stage currentStage = primaryStage;
+            if (currentStage == null && root != null && root.getScene() != null
+                    && root.getScene().getWindow() instanceof Stage) {
+                currentStage = (Stage) root.getScene().getWindow();
+            }
+            if (currentStage != null) {
+                new HomePage().show(currentStage);
+            } else {
+                showMessage("Navigation Error", "Dashboard window was not found.");
 
 
         logout.setOnAction(e -> {
