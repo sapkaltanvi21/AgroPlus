@@ -34,9 +34,7 @@ public class AdminPage extends Application {
         private Label activeNavItem;
         private FarmerManagementPage farmerManagementPage;
         private AdminNurseryManagement nurseryManagementPage;
-        private AdminAccountVerification accountVerificationPage;
         private AdminCropProgress cropProgressPage;
-        private AdminBuybackAgreements buybackPage;
         private AdminOrderPayments orderPaymentsPage;
         private AdminNotifications notificationsPage;
         private AdminSettings settingsPage;
@@ -186,9 +184,7 @@ KrushiNextTheme.applySidebar(sidebar);
                                 "⌂   Dashboard",
                                 "🚜   Farmer Management",
                                 "🌱   Nursery Management",
-                                "✓   Account Verification",
                                 "▥   Crop Progress",
-                                "🤝   Buyback Agreements",
                                 "🛒   Orders & Payments",
                                 "♧   Notifications",
                                 "⚙   Settings",
@@ -198,7 +194,7 @@ KrushiNextTheme.applySidebar(sidebar);
 
     if (i == 0) sidebar.getChildren().add(createSidebarHeading("OVERVIEW"));
     if (i == 1) sidebar.getChildren().add(createSidebarHeading("MANAGEMENT"));
-    if (i == 7) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
+    if (i == 5) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
 
     Label item = new Label(menuItems[i]);
 
@@ -280,15 +276,7 @@ item.setOnMouseClicked(e -> {
         );
 
     }
-    else if (item.getText().contains("Account Verification")) {
-
-    if (accountVerificationPage == null) {
-        accountVerificationPage = new AdminAccountVerification();
-    }
-
-    showPage(accountVerificationPage.getPageContent());
-}
-else if (item.getText().contains("Crop Progress")) {
+    else if (item.getText().contains("Crop Progress")) {
 
     if (cropProgressPage == null) {
 
@@ -297,32 +285,6 @@ else if (item.getText().contains("Crop Progress")) {
     }
 
     showPage(cropProgressPage.getPageContent());
-
-}
-else if (item.getText().contains("Buyback Agreements")) {
-
-    System.out.println("Buyback Clicked!");
-
-    try {
-
-
-        if (buybackPage == null) {
-
-            buybackPage = new AdminBuybackAgreements();
-
-        }
-
-        showPage(
-                buybackPage.getPageContent()
-        );
-
-        System.out.println("Buyback Page Opened!");
-
-    } catch (Exception ex) {
-
-        ex.printStackTrace();
-
-    }
 
 }
 else if (item.getText().contains("Orders & Payments")) {
@@ -599,9 +561,7 @@ else if (item.getText().contains("Settings")) {
                                 createStatisticsCards(),
                                 createLineChart(),
                                 createUserDistribution(),
-                                createQuickActions(),
-                                createRecentRegistrations(),
-                                createUpcomingFarmVisits());
+                                createRecentRegistrations());
 
                 Label footer = new Label(
                                 "© 2026 KrushiNext | Grow Smarter, Farm Greener.");
@@ -684,117 +644,6 @@ else if (item.getText().contains("Settings")) {
         }
 
         // =========================================
-        // UPCOMING FARM VISITS
-        // =========================================
-
-        private VBox createUpcomingFarmVisits() {
-
-                VBox section = new VBox(9);
-
-                section.setPadding(new Insets(12));
-
-                section.setMaxWidth(Double.MAX_VALUE);
-
-                KrushiNextTheme.applyGlassCard(section);
-                applyCardInteraction(section);
-
-                Label title = new Label("UPCOMING FARM VISITS");
-
-                title.setStyle(
-                                "-fx-font-size: 17px;" +
-                                                "-fx-font-weight: bold;" +
-                                                "-fx-text-fill: #10452F;");
-                title.setOpacity(1.0);
-                title.setVisible(true);
-                title.setManaged(true);
-
-                TableView<String[]> table = new TableView<>();
-
-                TableColumn<String[], String> farmerColumn = new TableColumn<>("Farmer Name");
-
-                farmerColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                                data.getValue()[0]));
-
-                TableColumn<String[], String> locationColumn = new TableColumn<>("Location");
-
-                locationColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                                data.getValue()[1]));
-
-                TableColumn<String[], String> dateColumn = new TableColumn<>("Visit Date");
-
-                dateColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                                data.getValue()[2]));
-
-                TableColumn<String[], String> purposeColumn = new TableColumn<>("Purpose");
-
-                purposeColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                                data.getValue()[3]));
-
-                TableColumn<String[], String> statusColumn = new TableColumn<>("Status");
-
-                statusColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
-                                data.getValue()[4]));
-
-                table.getColumns().addAll(
-                                farmerColumn,
-                                locationColumn,
-                                dateColumn,
-                                purposeColumn,
-                                statusColumn);
-
-                table.setItems(FXCollections.observableArrayList(
-                                new String[] {
-                                                "Rahul Patil",
-                                                "Pune",
-                                                "20 Dec 2026",
-                                                "Crop Inspection",
-                                                "Scheduled"
-                                },
-
-                                new String[] {
-                                                "Amit Shinde",
-                                                "Satara",
-                                                "22 Dec 2026",
-                                                "Soil Checking",
-                                                "Pending"
-                                },
-
-                                new String[] {
-                                                "Sneha Jadhav",
-                                                "Nashik",
-                                                "24 Dec 2026",
-                                                "Farm Monitoring",
-                                                "Scheduled"
-                                },
-
-                                new String[] {
-                                                "Rohit Pawar",
-                                                "Baramati",
-                                                "26 Dec 2026",
-                                                "Crop Progress",
-                                                "Pending"
-                                }));
-
-                table.setColumnResizePolicy(
-        TableView.CONSTRAINED_RESIZE_POLICY);
-
-table.setPrefHeight(190);
-table.setMinHeight(190);
-table.setMaxHeight(190);
-
-table.setMinWidth(0);
-table.setMaxWidth(Double.MAX_VALUE);
-
-hideTableScrollBars(table);
-
-                section.getChildren().addAll(
-                                title,
-                                table);
-
-                return section;
-        }
-
-        // =========================================
         // STATISTICS GRID
         // =========================================
 
@@ -812,15 +661,12 @@ hideTableScrollBars(table);
 
                                 { "👥", "1,248", "Total Users", "+5%", "#E5F6E5" },
 
-                                { "◷", "124", "Pending Approvals", "+12%", "#FFF5D9" },
 
                                 { "🌱", "36", "Total Crops", "+1%", "#E5F6E5" },
 
-                                { "▦", "42", "Scheduled Visits", "+8%", "#E5F0FF" },
 
                                 { "🛒", "820", "Completed Transactions", "+12%", "#F0E9FC" },
 
-                                { "🤝", "18", "Buyback Agreements", "+3%", "#E5F6EF" }
                 };
 
                 for (int i = 0; i < cardData.length; i++) {
@@ -1119,117 +965,6 @@ hideTableScrollBars(table);
                 box.setMaxWidth(Double.MAX_VALUE);
 
                 box.setMinWidth(0);
-
-                return box;
-        }
-
-        // =========================================
-        // QUICK ACTIONS
-        // =========================================
-
-        private VBox createQuickActions() {
-
-                VBox box = createPanel();
-                applyCardInteraction(box);
-
-                Label heading = new Label(
-                                "⚡ Quick Actions");
-
-                applySectionHeadingStyle(heading);
-
-                GridPane grid = new GridPane();
-
-                grid.setHgap(10);
-
-                grid.setVgap(10);
-
-                grid.setMaxWidth(Double.MAX_VALUE);
-
-                String[][] actions = {
-
-                                { "🌱", "Add Crop" },
-                                { "✓", "Verify Users" },
-                                { "▦", "Schedule Visit" },
-                                { "🛒", "View Orders" },
-                                { "🤝", "Manage Buyers" },
-                                { "!", "Check Complaints" }
-                };
-
-                for (int i = 0; i < actions.length; i++) {
-
-                        VBox button = new VBox(6);
-
-                        button.setAlignment(Pos.CENTER);
-
-                        button.setPadding(
-                                        new Insets(7, 5, 7, 5));
-
-                        button.setMinHeight(56);
-
-                        button.setMaxWidth(Double.MAX_VALUE);
-
-                        button.setStyle(
-                                        "-fx-background-color: #E6F5E4;" +
-                                                        "-fx-background-radius: 10;" +
-                                                        "-fx-border-color: #D9EBD7;" +
-                                                        "-fx-border-radius: 10;");
-
-                        Label icon = new Label(actions[i][0]);
-
-                        icon.setFont(Font.font(17));
-                        icon.setTextFill(Color.BLACK);
-
-                        Label name = new Label(actions[i][1]);
-
-                        name.setFont(Font.font("Arial", FontWeight.BOLD, 11));
-                        name.setTextFill(Color.web(DARK_GREEN));
-                        name.setOpacity(1.0);
-                        name.setVisible(true);
-                        name.setManaged(true);
-
-                        name.setWrapText(true);
-
-                        name.setAlignment(Pos.CENTER);
-
-                        button.getChildren().addAll(
-                                        icon,
-                                        name);
-
-                        // Farmer Dashboard-style hover + selected click effect.
-                        applyCardInteraction(button);
-
-                        button.setMinWidth(0);
-
-                        button.setMaxWidth(Double.MAX_VALUE);
-
-                        GridPane.setHgrow(button, Priority.ALWAYS);
-
-                        grid.add(
-                                        button,
-                                        i % 2,
-                                        i / 2);
-
-                        grid.setMinWidth(0);
-
-                        grid.setMaxWidth(Double.MAX_VALUE);
-                }
-
-                for (int i = 0; i < 2; i++) {
-
-                        ColumnConstraints column = new ColumnConstraints();
-
-                        column.setPercentWidth(50);
-
-                        column.setHgrow(Priority.ALWAYS);
-
-                        column.setMinWidth(0);
-
-                        grid.getColumnConstraints().add(column);
-                }
-
-                box.getChildren().addAll(
-                                heading,
-                                grid);
 
                 return box;
         }

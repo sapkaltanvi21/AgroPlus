@@ -40,10 +40,8 @@ public class NurseryLoginPage {
     private Button loginButton;
     private Button registerButton;
 
-    // ==================================
-    // SHOW PAGE
-    // ==================================
-
+    // ===========================    // SHOW PAGE
+    // ===========================
     public void show(Stage stage) {
 
         primaryStage = stage;
@@ -331,10 +329,8 @@ public class NurseryLoginPage {
         primaryStage.show();
     }
 
-    // ==================================
-    // LOGIN FORM
-    // ==================================
-
+    // ===========================    // LOGIN FORM
+    // ===========================
     private void showLoginForm() {
 
         formContent.getChildren().clear();
@@ -388,10 +384,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // REGISTER FORM
-    // ==================================
-
+    // ===========================    // REGISTER FORM
+    // ===========================
     private void showRegisterForm() {
 
         formContent.getChildren().clear();
@@ -487,10 +481,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // NURSERY REGISTRATION
-    // ==================================
-
+    // ===========================    // NURSERY REGISTRATION
+    // ===========================
     private void registerNursery() {
 
         String name = fullName.getText().trim();
@@ -643,10 +635,8 @@ public class NurseryLoginPage {
         thread.start();
     }
 
-    // ==================================
-    // NURSERY LOGIN
-    // ==================================
-
+    // ===========================    // NURSERY LOGIN
+    // ===========================
     private void loginNursery() {
 
         String email = loginEmail.getText().trim();
@@ -714,7 +704,7 @@ public class NurseryLoginPage {
             }
         };
 
-        task.setOnSucceeded(e -> {
+            task.setOnSucceeded(e -> {
 
             loginButton.setDisable(false);
 
@@ -768,10 +758,8 @@ public class NurseryLoginPage {
         thread.start();
     }
 
-    // ==================================
-    // FIELD LABEL
-    // ==================================
-
+    // ===========================    // FIELD LABEL
+    // ===========================
     private Label fieldLabel(String text) {
 
         Label label = new Label(text);
@@ -791,10 +779,8 @@ public class NurseryLoginPage {
         return label;
     }
 
-    // ==================================
-    // FIELD STYLE
-    // ==================================
-
+    // ===========================    // FIELD STYLE
+    // ===========================
     private void styleField(TextField field) {
 
         field.setPrefHeight(42);
@@ -815,10 +801,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // GREEN BUTTON
-    // ==================================
-
+    // ===========================    // GREEN BUTTON
+    // ===========================
     private Button greenButton(String text) {
 
         Button button = new Button(text);
@@ -843,10 +827,8 @@ public class NurseryLoginPage {
         return button;
     }
 
-    // ==================================
-    // ACTIVE TAB
-    // ==================================
-
+    // ===========================    // ACTIVE TAB
+    // ===========================
     private String activeTabStyle() {
 
         return
@@ -857,10 +839,8 @@ public class NurseryLoginPage {
             + "-fx-padding: 10 25;";
     }
 
-    // ==================================
-    // INACTIVE TAB
-    // ==================================
-
+    // ===========================    // INACTIVE TAB
+    // ===========================
     private String inactiveTabStyle() {
 
         return
@@ -871,10 +851,8 @@ public class NurseryLoginPage {
             + "-fx-padding: 10 25;";
     }
 
-    // ==================================
-    // ALERT
-    // ==================================
-
+    // ===========================    // ALERT
+    // ===========================
     private void showAlert(
             String title,
             String message) {
