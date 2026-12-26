@@ -121,6 +121,20 @@ public class FarmerDashboard {
         }
     }
 
+    private record LandListing(
+            String name,
+            String location,
+            String deal,
+            double area,
+            String soil,
+            String water,
+            double price,
+            String description) {
+    }
+
+    private record LandRecommendation(LandListing listing, double score) {
+    }
+
     private final List<CropInfo> crops = Arrays.asList(
 
         new CropInfo(
@@ -2078,7 +2092,7 @@ private void showLand() {
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
-        "Find suitable agricultural land for buying or renting."
+        "Find and compare land options that fit your budget and farm needs."
     );
 
     Button back = actionButton(
@@ -2141,8 +2155,12 @@ private void showLand() {
         budgetField
     );
 
-    // AVAILABLE LAND LISTINGS
-    Label resultHeading = heading("Available Agricultural Lands");
+    // SAMPLE LAND LISTINGS
+    Label resultHeading = heading("Smart Land Suggestions");
+    Label resultSummary = subheading(
+        "Suggestions are ranked by affordability and acreage fit. " +
+        "These are sample listings; confirm availability and pricing."
+    );
 
     GridPane resultsGrid = new GridPane();
     resultsGrid.setHgap(18);
@@ -2150,10 +2168,10 @@ private void showLand() {
     resultsGrid.setAlignment(Pos.CENTER);
     resultsGrid.setMaxWidth(Double.MAX_VALUE);
 
-    List<VBox> allListings = new ArrayList<>();
+    List<LandListing> allListings = new ArrayList<>();
 
     // SAMPLE LAND 1
-    allListings.add(createLandCard(
+    allListings.add(new LandListing(
         "Fertile Agricultural Land",
         "Dindori, Nashik",
         "Buy",
@@ -2165,7 +2183,7 @@ private void showLand() {
     ));
 
     // SAMPLE LAND 2
-    allListings.add(createLandCard(
+    allListings.add(new LandListing(
         "Green Farm Land",
         "Baramati, Pune",
         "Rent",
@@ -2177,7 +2195,7 @@ private void showLand() {
     ));
 
     // SAMPLE LAND 3
-    allListings.add(createLandCard(
+    allListings.add(new LandListing(
         "Organic Farming Land",
         "Sangamner, Ahmednagar",
         "Buy",
@@ -2189,7 +2207,7 @@ private void showLand() {
     ));
 
     // SAMPLE LAND 4
-    allListings.add(createLandCard(
+    allListings.add(new LandListing(
         "Open Farm Plot",
         "Niphad, Nashik",
         "Rent",
@@ -2201,7 +2219,7 @@ private void showLand() {
     ));
 
     // SAMPLE LAND 5
-    allListings.add(createLandCard(
+    allListings.add(new LandListing(
         "Large Agricultural Estate",
         "Indapur, Pune",
         "Buy",
@@ -2214,7 +2232,11 @@ private void showLand() {
 
     // DISPLAY ALL LISTINGS INITIALLY
     for (int i = 0; i < allListings.size(); i++) {
-        resultsGrid.add(allListings.get(i), i % 3, i / 3);
+        resultsGrid.add(
+            createLandCard(allListings.get(i), null),
+            i % 3,
+            i / 3
+        );
     }
 
     // SEARCH BUTTON
@@ -2239,7 +2261,7 @@ private void showLand() {
         String water = waterBox.getValue();
 
         double requiredArea = 0;
-        double maxBudget = Double.MAX_VALUE;
+        double maxBudget;
 
         try {
 
@@ -2249,16 +2271,18 @@ private void showLand() {
                 );
             }
 
-            if (!budgetField.getText().trim().isEmpty()) {
-                maxBudget = Double.parseDouble(
-                    budgetField.getText().trim()
-                );
+            if (budgetField.getText().trim().isEmpty()) {
+                throw new NumberFormatException();
             }
+
+            maxBudget = Double.parseDouble(
+                budgetField.getText().trim()
+            );
 
             if (!Double.isFinite(requiredArea)
                     || !Double.isFinite(maxBudget)
                     || requiredArea < 0
-                    || maxBudget < 0) {
+                    || maxBudget <= 0) {
 
                 throw new NumberFormatException();
             }
@@ -2267,55 +2291,48 @@ private void showLand() {
 
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Invalid Input");
-            alert.setHeaderText("Please enter valid numbers.");
+            alert.setHeaderText("Enter a valid land area and budget.");
             alert.setContentText(
-                "Land area and budget must be positive numbers."
+                "Maximum budget is required and must be greater than zero. " +
+                "Land area, when provided, must be zero or greater."
             );
             alert.showAndWait();
             return;
         }
 
         resultsGrid.getChildren().clear();
+        List<LandRecommendation> recommendations = new ArrayList<>();
 
-        int count = 0;
-
-        for (VBox card : allListings) {
-
-            String[] data = card.getUserData().toString().split("#");
-
-            String cardDeal = data[0];
-            String cardLocation = data[1].toLowerCase();
-            String cardSoil = data[2];
-            String cardWater = data[3];
-
-            double cardArea = Double.parseDouble(data[4]);
-            double cardPrice = Double.parseDouble(data[5]);
+        for (LandListing listing : allListings) {
 
             boolean matches =
-                (deal.equals("Any") || deal.equals(cardDeal))
+                (deal.equals("Any") || deal.equals(listing.deal()))
                 && (location.isEmpty()
-                    || cardLocation.contains(location))
-                && (soil.equals("Any") || soil.equals(cardSoil))
-                && (water.equals("Any") || water.equals(cardWater))
-                && cardArea >= requiredArea
-                && cardPrice <= maxBudget;
+                    || listing.location().toLowerCase().contains(location))
+                && (soil.equals("Any") || soil.equals(listing.soil()))
+                && (water.equals("Any") || water.equals(listing.water()))
+                && listing.area() >= requiredArea
+                && listing.price() <= maxBudget;
 
             if (matches) {
-
-                resultsGrid.add(
-                    card,
-                    count % 3,
-                    count / 3
-                );
-
-                count++;
+                double budgetFit = 1 - listing.price() / maxBudget;
+                double areaFit = requiredArea == 0
+                    ? 1
+                    : Math.min(listing.area() / requiredArea, 1);
+                double score = (budgetFit * 60 + areaFit * 40);
+                recommendations.add(new LandRecommendation(listing, score));
             }
         }
 
-        if (count == 0) {
+        recommendations.sort(
+            (first, second) -> Double.compare(second.score(), first.score())
+        );
+
+        if (recommendations.isEmpty()) {
 
             Label noResults = new Label(
-                "No matching land found. Try changing your filters."
+                "No sample listings match your budget and selected filters. " +
+                "Try adjusting your search."
             );
 
             noResults.setStyle(
@@ -2324,7 +2341,31 @@ private void showLand() {
             );
 
             resultsGrid.add(noResults, 0, 0);
+            resultSummary.setText(
+                "No matches found within ₹" + maxBudget + " lakhs. " +
+                "Try adjusting your filters or budget."
+            );
+            return;
         }
+
+        for (int i = 0; i < recommendations.size(); i++) {
+            LandRecommendation recommendation = recommendations.get(i);
+            resultsGrid.add(
+                createLandCard(
+                    recommendation.listing(),
+                    String.format("%.0f%% budget and area fit",
+                            recommendation.score())
+                ),
+                i % 3,
+                i / 3
+            );
+        }
+
+        resultSummary.setText(
+            recommendations.size() + " suggested option" +
+            (recommendations.size() == 1 ? "" : "s") +
+            " within your ₹" + maxBudget + " lakh budget, ranked by fit."
+        );
     });
 
     searchPanel.getChildren().add(searchButton);
@@ -2335,6 +2376,7 @@ private void showLand() {
         back,
         searchPanel,
         resultHeading,
+        resultSummary,
         resultsGrid
     );
 
@@ -2344,14 +2386,17 @@ private void showLand() {
 
 // METHOD TO CREATE EACH LAND CARD
 private VBox createLandCard(
-        String name,
-        String location,
-        String deal,
-        double area,
-        String soil,
-        String water,
-        double price,
-        String description) {
+        LandListing listing,
+        String recommendation) {
+
+    String name = listing.name();
+    String location = listing.location();
+    String deal = listing.deal();
+    double area = listing.area();
+    String soil = listing.soil();
+    String water = listing.water();
+    double price = listing.price();
+    String description = listing.description();
 
     VBox card = new VBox(10);
 
@@ -2360,12 +2405,6 @@ private VBox createLandCard(
     card.setMinWidth(250);
     applyGlassCard(card);
     card.setCursor(javafx.scene.Cursor.HAND);
-
-    // Store information for search filtering
-    card.setUserData(
-        deal + "#" + location + "#" + soil + "#" +
-        water + "#" + area + "#" + price
-    );
 
     Label nameLabel = new Label(name);
     nameLabel.setStyle(
@@ -2397,6 +2436,15 @@ private VBox createLandCard(
         "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
+    );
+
+    Label recommendationLabel = new Label(recommendation == null
+        ? "Sample listing"
+        : "✨ " + recommendation);
+    recommendationLabel.setWrapText(true);
+    recommendationLabel.setStyle(
+        "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-font-weight: bold;"
     );
 
     Button detailsButton = new Button("View Details");
@@ -2434,6 +2482,7 @@ private VBox createLandCard(
 
     card.getChildren().addAll(
         nameLabel,
+        recommendationLabel,
         locationLabel,
         dealLabel,
         areaLabel,
