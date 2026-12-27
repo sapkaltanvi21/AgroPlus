@@ -23,4 +23,4 @@
 project/src/main/resources/*firebase-adminsdk*.json
 project/src/main/resources/backend.json
 project/src/main/resources/krushinext.json
-project/src/main/backend.json
+project/src/main/resources/krushinext.json
