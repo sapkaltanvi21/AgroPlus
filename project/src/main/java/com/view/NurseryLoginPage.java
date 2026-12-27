@@ -555,27 +555,18 @@ public class NurseryLoginPage {
 
                 AuthController auth = new AuthController();
 
-                // STEP 1: CREATE FIREBASE ACCOUNT
-
-                boolean registered = auth.signUp(
-                    email,
-                    password
-                );
-
-                if (!registered) {
-
-                    throw new RuntimeException(
-                        auth.getErrorMessage()
-                    );
+                // Creates a new Auth account, or signs in to the existing one
+                // so a previously failed Firestore profile write can be retried.
+                if (!auth.authenticateForRegistration(email, password)) {
+                    throw new RuntimeException(auth.getErrorMessage());
                 }
 
-                // STEP 2: SAVE NURSERY PROFILE
-
-                boolean saved = auth.saveNurseryProfile(
+                boolean saved = auth.saveRegistrationProfile(
                     name,
                     nursery,
                     mobile,
-                    email
+                    email,
+                    "nursery"
                 );
 
                 if (!saved) {
@@ -659,10 +650,10 @@ public class NurseryLoginPage {
             "Please Wait..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<String> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected String call() {
 
                 AuthController auth = new AuthController();
 
@@ -700,7 +691,11 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                String nurseryUid = auth.getLocalId();
+                if (nurseryUid == null || nurseryUid.isBlank()) {
+                    throw new RuntimeException("Firebase did not return a nursery owner UID.");
+                }
+                return nurseryUid;
             }
         };
 
@@ -725,8 +720,14 @@ public class NurseryLoginPage {
                 "Welcome to KrushiNext Nursery Dashboard!"
             );
 
+            String nurseryUid = task.getValue();
+            if (nurseryUid == null || nurseryUid.isBlank()) {
+                showAlert("Login Failed", "Firebase did not return a nursery owner UID.");
+                return;
+            }
+
             NurseryDashboard dashboard =
-                new NurseryDashboard();
+                new NurseryDashboard(nurseryUid);
 
             dashboard.show(primaryStage);
 

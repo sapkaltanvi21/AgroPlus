@@ -242,6 +242,11 @@ public class AdminAccessPage {
             // Admin Login Successful
             try {
                 AdminPage adminPage = new AdminPage();
+                String adminIdentifier = authController.getLocalId();
+                if (adminIdentifier == null || adminIdentifier.isBlank()) {
+                    adminIdentifier = authController.getUserEmail();
+                }
+                adminPage.setAdminIdentifier(adminIdentifier);
                 adminPage.show(primaryStage);
             } catch (Exception ex) {
                 ex.printStackTrace();

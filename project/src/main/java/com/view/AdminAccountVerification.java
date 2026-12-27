@@ -16,6 +16,10 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import java.util.Optional;
+import java.util.Locale;
+import javafx.concurrent.Task;
+import com.controller.UserController;
+import com.model.UserModel;
 
 public class AdminAccountVerification {
 
@@ -57,6 +61,11 @@ public class AdminAccountVerification {
     private TextField searchField;
 
     private ComboBox<String> statusFilter;
+    private ComboBox<String> roleFilter;
+    private Button refreshButton;
+    private Label stateLabel;
+    private boolean loading;
+    private final String adminIdentifier;
 
     // ===============================
     // TABLE
@@ -69,14 +78,23 @@ public class AdminAccountVerification {
     // ===============================
 
     public AdminAccountVerification() {
+        this("admin");
+    }
 
-        loadSampleData();
+    public AdminAccountVerification(String adminIdentifier) {
+        this.adminIdentifier = adminIdentifier == null || adminIdentifier.isBlank()
+                ? "admin" : adminIdentifier.trim();
 
         filteredApplications = new FilteredList<>(
                 applications, p -> true
         );
 
         pageContent = createMainContent();
+    }
+
+    /** Refreshes the shared users collection. Call on entry or when the Refresh button is used. */
+    public void refreshData() {
+        loadAccountsFromFirestore();
     }
 
     // ===============================
@@ -110,11 +128,14 @@ private ScrollPane createMainContent() {
 
     // Application Table
     VBox tableSection = createApplicationTable();
+    stateLabel = new Label("Waiting to load registered accounts...");
+    KrushiNextTheme.applyMutedText(stateLabel);
 
     mainContent.getChildren().addAll(
             header,
             summaryCards,
             searchFilter,
+            stateLabel,
             tableSection
     );
 
@@ -138,7 +159,7 @@ private HBox createPageHeader() {
     title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
     Label subtitle = new Label(
-            "Review and verify farmer and nursery applications."
+            "Review Farmer, Nursery, and Delivery Partner registrations."
     );
 
     KrushiNextTheme.applySubheading(subtitle);
@@ -147,7 +168,12 @@ private HBox createPageHeader() {
 
     titleBox.setAlignment(Pos.CENTER_LEFT);
 
-    HBox header = new HBox(titleBox);
+    refreshButton = new Button("Refresh");
+    KrushiNextTheme.applySecondaryButton(refreshButton);
+    refreshButton.setOnAction(event -> refreshData());
+    Region spacer = new Region();
+    HBox.setHgrow(spacer, Priority.ALWAYS);
+    HBox header = new HBox(12, titleBox, spacer, refreshButton);
 
     header.setAlignment(Pos.CENTER_LEFT);
 
@@ -283,11 +309,11 @@ private void updateSummaryCards() {
     );
 
     long pending = applications.stream()
-            .filter(a -> a.getStatus().equals("Pending"))
+            .filter(a -> "Pending".equalsIgnoreCase(a.getStatus()))
             .count();
 
     long approved = applications.stream()
-            .filter(a -> a.getStatus().equals("Approved"))
+            .filter(a -> "Approved".equalsIgnoreCase(a.getStatus()))
             .count();
 
     pendingLabel.setText(String.valueOf(pending));
@@ -305,7 +331,7 @@ private HBox createSearchFilter() {
     searchIcon.setTextFill(Color.BLACK);
 
     searchField = new TextField();
-    searchField.setPromptText("Search by Name or Application ID...");
+    searchField.setPromptText("Search by name, mobile, or email...");
     searchField.setPrefWidth(300);
     searchField.setPrefHeight(40);
 
@@ -326,11 +352,22 @@ private HBox createSearchFilter() {
 
     KrushiNextTheme.applyInput(statusFilter);
 
+    roleFilter = new ComboBox<>();
+    roleFilter.getItems().addAll(
+            "All Roles", "Farmer", "Nursery", "Delivery Partner");
+    roleFilter.setValue("All Roles");
+    roleFilter.setPrefWidth(170);
+    roleFilter.setPrefHeight(40);
+    KrushiNextTheme.applyInput(roleFilter);
+
     searchField.textProperty().addListener(
             (obs, oldValue, newValue) -> applyFilters()
     );
 
     statusFilter.valueProperty().addListener(
+            (obs, oldValue, newValue) -> applyFilters()
+    );
+    roleFilter.valueProperty().addListener(
             (obs, oldValue, newValue) -> applyFilters()
     );
 
@@ -340,12 +377,12 @@ private HBox createSearchFilter() {
     HBox searchBox = new HBox(8, searchIcon, searchField);
     searchBox.setAlignment(Pos.CENTER_LEFT);
 
-    HBox filterBox = new HBox(10, new Label("Status:"), statusFilter);
+    HBox filterBox = new HBox(10,
+            new Label("Role:"), roleFilter,
+            new Label("Status:"), statusFilter);
     filterBox.setAlignment(Pos.CENTER_RIGHT);
 
-    HBox container = new HBox(
-            15, searchBox, spacer, filterBox
-    );
+    HBox container = new HBox(15, searchBox, spacer, filterBox);
 
     container.setAlignment(Pos.CENTER_LEFT);
     container.setPadding(new Insets(16, 18, 16, 18));
@@ -366,26 +403,28 @@ private void applyFilters() {
             .toLowerCase();
 
     String selectedStatus = statusFilter.getValue();
+    String selectedRole = roleFilter.getValue();
 
     filteredApplications.setPredicate(application -> {
 
         boolean matchesSearch =
-                application.getApplicantName()
-                        .toLowerCase()
-                        .contains(searchText)
-                ||
-                application.getApplicationId()
-                        .toLowerCase()
-                        .contains(searchText);
+                contains(application.getApplicantName(), searchText)
+                || contains(application.getMobile(), searchText)
+                || contains(application.getEmail(), searchText);
 
         boolean matchesStatus =
                 selectedStatus.equals("All Status")
-                ||
-                application.getStatus()
-                        .equals(selectedStatus);
+                || application.getStatus().equalsIgnoreCase(selectedStatus);
 
-        return matchesSearch && matchesStatus;
+        boolean matchesRole = selectedRole.equals("All Roles")
+                || application.getAccountType().equalsIgnoreCase(selectedRole);
+
+        return matchesSearch && matchesStatus && matchesRole;
     });
+}
+
+private boolean contains(String value, String searchText) {
+    return value != null && value.toLowerCase(Locale.ROOT).contains(searchText);
 }
 
 
@@ -411,7 +450,7 @@ private VBox createApplicationTable() {
     applicationTable.setMinHeight(350);
 
     applicationTable.setPlaceholder(
-            new Label("No applications found.")
+            new Label("Loading registered accounts from Firestore...")
     );
 
     applicationTable.setFixedCellSize(45);
@@ -430,7 +469,7 @@ private VBox createApplicationTable() {
 
     // Application ID
     TableColumn<ApplicationData, String> idColumn =
-            new TableColumn<>("Application ID");
+            new TableColumn<>("Firebase UID");
 
     idColumn.setCellValueFactory(
             data -> data.getValue().applicationIdProperty()
@@ -459,6 +498,15 @@ private VBox createApplicationTable() {
     mobileColumn.setCellValueFactory(
             data -> data.getValue().mobileProperty()
     );
+
+    TableColumn<ApplicationData, String> emailColumn =
+            new TableColumn<>("Email");
+    emailColumn.setCellValueFactory(data -> data.getValue().emailProperty());
+
+    TableColumn<ApplicationData, String> registrationDateColumn =
+            new TableColumn<>("Registration Date");
+    registrationDateColumn.setCellValueFactory(
+            data -> data.getValue().registrationDateProperty());
 
     // Status
     TableColumn<ApplicationData, String> statusColumn =
@@ -548,6 +596,8 @@ private VBox createApplicationTable() {
             nameColumn,
             typeColumn,
             mobileColumn,
+            emailColumn,
+            registrationDateColumn,
             statusColumn,
             actionColumn
     );
@@ -684,7 +734,7 @@ private void showApplicationDetails(ApplicationData application) {
     details.setVgap(15);
     details.setPadding(new Insets(20));
 
-    addDetailRow(details, 0, "Application ID:",
+    addDetailRow(details, 0, "User ID / Firebase UID:",
             application.getApplicationId());
 
     addDetailRow(details, 1, "Applicant Name:",
@@ -705,9 +755,12 @@ private void showApplicationDetails(ApplicationData application) {
     addDetailRow(details, 6, "Status:",
             application.getStatus());
 
+    addDetailRow(details, 7, "Registration Date:",
+            application.getRegistrationDate());
+
     if (!application.getRejectionReason().isEmpty()) {
 
-        addDetailRow(details, 7, "Rejection Reason:",
+        addDetailRow(details, 8, "Rejection Reason:",
                 application.getRejectionReason());
     }
 
@@ -747,19 +800,7 @@ private void showApplicationDetails(ApplicationData application) {
     if (result.isPresent()) {
 
         if (result.get() == approveButton) {
-
-            application.setStatus("Approved");
-
-            application.setRejectionReason("");
-
-            applicationTable.refresh();
-
-            updateSummaryCards();
-
-            showMessage(
-                    "Success",
-                    "Application approved successfully."
-            );
+            persistStatus(application, "Approved", "");
 
         } else if (result.get() == rejectButton) {
 
@@ -886,19 +927,50 @@ private void showRejectDialog(ApplicationData application) {
 
         String reason = reasonArea.getText().trim();
 
-        application.setStatus("Rejected");
-
-        application.setRejectionReason(reason);
-
-        applicationTable.refresh();
-
-        updateSummaryCards();
-
-        showMessage(
-                "Application Rejected",
-                "The application has been rejected successfully."
-        );
+        persistStatus(application, "Rejected", reason);
     }
+}
+
+private void persistStatus(ApplicationData application, String status, String rejectionReason) {
+    applicationTable.setDisable(true);
+    refreshButton.setDisable(true);
+    stateLabel.setText("Saving " + status.toLowerCase(Locale.ROOT) + " status to Firestore...");
+
+    UserModel account = new UserModel(
+            application.getApplicationId(),
+            application.getApplicantName(),
+            application.getEmail(),
+            application.getMobile(),
+            application.getAccountType(),
+            "");
+    Task<Void> task = new Task<>() {
+        @Override
+        protected Void call() {
+            new UserController().updateAccountStatusAndNotify(account, status, adminIdentifier);
+            return null;
+        }
+    };
+    task.setOnSucceeded(event -> {
+        applicationTable.setDisable(false);
+        refreshButton.setDisable(false);
+        application.setRejectionReason(rejectionReason);
+        showMessage("Success", "Account status saved as " + status
+                + ". The Admin notification was saved to Firestore.");
+        loadAccountsFromFirestore();
+    });
+    task.setOnFailed(event -> {
+        applicationTable.setDisable(false);
+        refreshButton.setDisable(false);
+        Throwable error = task.getException();
+        String message = error == null || error.getMessage() == null
+                ? "The account status could not be saved." : error.getMessage();
+        stateLabel.setText("Account update failed. Refreshing saved data...");
+        loadAccountsFromFirestore();
+        showError("Account Update Failed", message);
+    });
+    Thread worker = new Thread(task, "admin-account-status-update");
+    worker.setDaemon(true);
+    worker.start();
 }
 
 
@@ -917,82 +989,96 @@ private void showMessage(String title, String message) {
 
     alert.showAndWait();
 }
+
+private void showError(String title, String message) {
+    Alert alert = new Alert(Alert.AlertType.ERROR);
+    alert.setTitle(title);
+    alert.setHeaderText(null);
+    alert.setContentText(message);
+    alert.getDialogPane().setStyle(KrushiNextTheme.DIALOG_PANE_STYLE);
+    alert.showAndWait();
+}
 // ==========================================
-// LOAD SAMPLE DATA
+// FIRESTORE ACCOUNT READ
 // ==========================================
 
-private void loadSampleData() {
-
-    applications.addAll(
-
-            new ApplicationData(
-                    "AV001",
-                    "Rahul Patil",
-                    "Farmer",
-                    "9876543210",
-                    "rahul@gmail.com",
-                    "Pune, Maharashtra",
-                    "Pending",
-                    ""
-            ),
-
-            new ApplicationData(
-                    "AV002",
-                    "Sneha Jadhav",
-                    "Nursery",
-                    "9876543211",
-                    "sneha@gmail.com",
-                    "Satara, Maharashtra",
-                    "Approved",
-                    ""
-            ),
-
-            new ApplicationData(
-                    "AV003",
-                    "Amit Shinde",
-                    "Farmer",
-                    "9876543212",
-                    "amit@gmail.com",
-                    "Nashik, Maharashtra",
-                    "Pending",
-                    ""
-            ),
-
-            new ApplicationData(
-                    "AV004",
-                    "Priya Pawar",
-                    "Nursery",
-                    "9876543213",
-                    "priya@gmail.com",
-                    "Kolhapur, Maharashtra",
-                    "Rejected",
-                    "Incomplete registration information."
-            ),
-
-            new ApplicationData(
-                    "AV005",
-                    "Sagar More",
-                    "Farmer",
-                    "9876543214",
-                    "sagar@gmail.com",
-                    "Pune, Maharashtra",
-                    "Approved",
-                    ""
-            ),
-
-            new ApplicationData(
-                    "AV006",
-                    "Pooja Deshmukh",
-                    "Nursery",
-                    "9876543215",
-                    "pooja@gmail.com",
-                    "Sangli, Maharashtra",
-                    "Pending",
-                    ""
-            )
-    );
+private void loadAccountsFromFirestore() {
+    if (loading) return;
+    loading = true;
+    if (refreshButton != null) refreshButton.setDisable(true);
+    if (stateLabel != null) stateLabel.setText("Loading registrations from Firestore...");
+    Task<java.util.List<UserModel>> task = new Task<>() {
+        @Override
+        protected java.util.List<UserModel> call() {
+            return new UserController().getAllUsers();
+        }
+    };
+    task.setOnSucceeded(event -> {
+        loading = false;
+        if (refreshButton != null) refreshButton.setDisable(false);
+        applications.clear();
+        java.util.List<UserModel> users = task.getValue();
+        if (users != null) for (UserModel user : users) {
+            String role = displayRole(user.getRole());
+            if (role == null) continue;
+            String status = displayStatus(user.getAccountStatus());
+            applications.add(new ApplicationData(
+                    valueOrFallback(user.getUid(), "Not provided"),
+                    valueOrFallback(user.getName(), "Not provided"),
+                    role,
+                    valueOrFallback(user.getMobile(), "Not provided"),
+                    valueOrFallback(user.getEmail(), "Not provided"),
+                    valueOrFallback(user.getLocation(), "Not provided"),
+                    status,
+                    "",
+                    valueOrFallback(user.getRegistrationDate(), "Not provided")));
+        }
+        updateSummaryCards();
+        applicationTable.setPlaceholder(new Label(applications.isEmpty()
+                ? "No Farmer, Nursery, or Delivery Partner registrations found."
+                : "No accounts match the current filters."));
+        stateLabel.setText(applications.isEmpty()
+                ? "No registrations are available."
+                : "Loaded " + applications.size() + " registrations from Firestore.");
+    });
+    task.setOnFailed(event -> {
+        loading = false;
+        if (refreshButton != null) refreshButton.setDisable(false);
+        updateSummaryCards();
+        applicationTable.setPlaceholder(new Label("Registered accounts could not be loaded from Firestore. Use Refresh to try again."));
+        stateLabel.setText("Firebase error: " + safeError(task.getException()));
+    });
+    Thread loader = new Thread(task, "admin-account-verification-loader");
+    loader.setDaemon(true);
+    loader.start();
 }
 
+private String displayRole(String role) {
+    if (role == null) return null;
+    String normalized = role.trim().toLowerCase(Locale.ROOT);
+    if ("farmer".equals(normalized)) return "Farmer";
+    if ("nursery".equals(normalized)) return "Nursery";
+    if ("delivery".equals(normalized) || "delivery partner".equals(normalized)
+            || "delivery_partner".equals(normalized)) return "Delivery Partner";
+    return null;
+}
+
+private String displayStatus(String status) {
+    if (status == null || status.isBlank()) return "Not provided";
+    if ("pending".equalsIgnoreCase(status)) return "Pending";
+    if ("approved".equalsIgnoreCase(status)) return "Approved";
+    if ("rejected".equalsIgnoreCase(status)) return "Rejected";
+    return status.trim();
+}
+
+private String safeError(Throwable error) {
+    return error == null || error.getMessage() == null
+            ? "Could not load registrations." : error.getMessage();
+}
+
+private String valueOrFallback(String value, String fallback) {
+    return value == null || value.isBlank() ? fallback : value;
+}
 
 // ==========================================
 // APPLICATION DATA MODEL
@@ -1015,6 +1101,7 @@ public static class ApplicationData {
     private final javafx.beans.property.SimpleStringProperty status;
 
     private final javafx.beans.property.SimpleStringProperty rejectionReason;
+    private final javafx.beans.property.SimpleStringProperty registrationDate;
 
 
     public ApplicationData(
@@ -1025,7 +1112,8 @@ public static class ApplicationData {
             String email,
             String address,
             String status,
-            String rejectionReason) {
+            String rejectionReason,
+            String registrationDate) {
 
         this.applicationId =
                 new javafx.beans.property.SimpleStringProperty(applicationId);
@@ -1050,6 +1138,8 @@ public static class ApplicationData {
 
         this.rejectionReason =
                 new javafx.beans.property.SimpleStringProperty(rejectionReason);
+        this.registrationDate =
+                new javafx.beans.property.SimpleStringProperty(registrationDate);
     }
 
 
@@ -1087,6 +1177,10 @@ public static class ApplicationData {
         return rejectionReason.get();
     }
 
+    public String getRegistrationDate() {
+        return registrationDate.get();
+    }
+
 
     // SETTERS
 
@@ -1119,6 +1213,14 @@ public static class ApplicationData {
 
     public javafx.beans.property.SimpleStringProperty statusProperty() {
         return status;
+    }
+
+    public javafx.beans.property.SimpleStringProperty emailProperty() {
+        return email;
+    }
+
+    public javafx.beans.property.SimpleStringProperty registrationDateProperty() {
+        return registrationDate;
     }
 }
 

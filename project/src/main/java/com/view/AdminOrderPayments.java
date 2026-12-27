@@ -11,6 +11,8 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import com.controller.OrderController;
+import com.model.OrderModel;
 
 public class AdminOrderPayments {
 
@@ -34,6 +36,7 @@ private javafx.collections.ObservableList<Order> orderList =
 
 // Filtered Orders
 private javafx.collections.transformation.FilteredList<Order> filteredOrders;
+private TableView<Order> orderTable;
 
     // Theme Colors
     public VBox getPageContent() {
@@ -49,7 +52,7 @@ private javafx.collections.transformation.FilteredList<Order> filteredOrders;
         title.setStyle(KrushiNextTheme.PAGE_TITLE_STYLE);
 
         Label subtitle = new Label(
-                "Manage crop orders and monitor payment transactions.");
+                "Read-only Firestore orders and payment information (up to 500 records).");
         KrushiNextTheme.applySubheading(subtitle);
 
         VBox heading = new VBox(7, title, subtitle);
@@ -73,6 +76,8 @@ private javafx.collections.transformation.FilteredList<Order> filteredOrders;
         tableSection
 );
 
+        loadOrdersFromFirestore();
+
         ScrollPane scrollPane = new ScrollPane(contentArea);
         KrushiNextTheme.applyScrollPane(scrollPane);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
@@ -90,16 +95,16 @@ private HBox createSummaryCards() {
     cards.setAlignment(Pos.CENTER_LEFT);
 
     VBox totalOrders = createCard(
-            "📦", "Total Orders", "120", "#E8F1FF", "#2864B0");
+            "📦", "Total Orders", "Loading...", "#E8F1FF", "#2864B0");
 
     VBox pendingOrders = createCard(
-            "⏳", "Pending Orders", "25", "#FFF3DD", "#D58A18");
+            "⏳", "Pending Orders", "Loading...", "#FFF3DD", "#D58A18");
 
     VBox confirmedOrders = createCard(
-            "✓", "Confirmed Orders", "65", "#E5F6EB", "#25834A");
+            "✓", "Confirmed Orders", "Loading...", "#E5F6EB", "#25834A");
 
     VBox completedOrders = createCard(
-            "✔", "Completed Orders", "30", "#F0EAFE", "#7952B3");
+            "✔", "Completed Orders", "Loading...", "#F0EAFE", "#7952B3");
 
     cards.getChildren().addAll(
             totalOrders,
@@ -120,19 +125,19 @@ private HBox createPaymentCards() {
     cards.setAlignment(Pos.CENTER_LEFT);
 
     VBox totalRevenue = createCard(
-            "₹", "Total Revenue", "₹0",
+            "₹", "Total Revenue", "Loading...",
             "#E5F6EB", "#176B45");
 
     VBox paidAmount = createCard(
-            "✓", "Paid Amount", "₹0",
+            "✓", "Paid Amount", "Loading...",
             "#E8F1FF", "#2864B0");
 
     VBox pendingAmount = createCard(
-            "⏳", "Pending Amount", "₹0",
+            "⏳", "Pending Amount", "Loading...",
             "#FFF3DD", "#D58A18");
 
     VBox failedPayments = createCard(
-            "!", "Failed Payments", "₹0",
+            "!", "Failed Payments", "Loading...",
             "#FCEAEA", "#C0392B");
 
     cards.getChildren().addAll(
@@ -365,7 +370,7 @@ private VBox createOrdersTableSection() {
     );
     KrushiNextTheme.applyMutedText(subtitle);
 
-    TableView<Order> orderTable = new TableView<>();
+    orderTable = new TableView<>();
 
     orderTable.setPrefHeight(350);
     orderTable.setColumnResizePolicy(
@@ -388,9 +393,7 @@ orderTable.setStyle(
 orderTable.setFixedCellSize(48);
 
 // Empty Table Message
-orderTable.setPlaceholder(
-        new Label("No Orders Found")
-);
+orderTable.setPlaceholder(new Label("Loading orders from Firestore..."));
 
     // Order ID Column
     TableColumn<Order, String> idCol =
@@ -507,25 +510,7 @@ orderTable.setPlaceholder(
             actionCol
     );
     applyOrderTableTheme(orderTable);
-
-    // Add Sample Orders
-orderList.addAll(
-        new Order("OR001", "Rahul Patil", "Green Agro",
-                "Wheat", "20 Qtl", "₹50,000",
-                "Delivered", "Paid"),
-
-        new Order("OR002", "Sneha Jadhav", "Fresh Farm",
-                "Rice", "30 Qtl", "₹66,000",
-                "Processing", "Pending"),
-
-        new Order("OR003", "Amit Shinde", "Agro Mart",
-                "Soybean", "15 Qtl", "₹67,500",
-                "Confirmed", "Paid"),
-
-        new Order("OR004", "Priya Pawar", "Nature Foods",
-                "Cotton", "25 Qtl", "₹1,75,000",
-                "Pending", "Pending")
-);
+    orderList.clear();
 updateSummaryCards();
 updatePaymentSummary();
 
@@ -547,6 +532,47 @@ orderTable.setItems(filteredOrders);
     );
 
     return tableBox;
+}
+
+private void loadOrdersFromFirestore() {
+    javafx.concurrent.Task<java.util.List<OrderModel>> task = new javafx.concurrent.Task<>() {
+        @Override
+        protected java.util.List<OrderModel> call() {
+            return new OrderController().getAllOrders();
+        }
+    };
+    task.setOnSucceeded(event -> {
+        orderList.clear();
+        for (OrderModel record : task.getValue()) {
+            double amount = record.getCropPrice() * Math.max(0, record.getQuantity());
+            orderList.add(new Order(
+                    valueOrFallback(record.getOrderId(), "Not provided"),
+                    valueOrFallback(record.getFarmerId(), "Not provided"),
+                    valueOrFallback(record.getBuyerName(), "Not provided"),
+                    valueOrFallback(record.getCropName(), "Not provided"),
+                    String.valueOf(record.getQuantity()),
+                    String.format(java.util.Locale.ROOT, "₹%,.2f", amount),
+                    valueOrFallback(record.getOrderStatus(), "Not provided"),
+                    valueOrFallback(record.getPaymentStatus(), "Not provided")));
+        }
+        updateSummaryCards();
+        updatePaymentSummary();
+        orderTable.setPlaceholder(new Label(orderList.isEmpty()
+                ? "No orders found in Firestore." : "No orders match the current filters."));
+    });
+    task.setOnFailed(event -> {
+        orderList.clear();
+        updateSummaryCards();
+        updatePaymentSummary();
+        orderTable.setPlaceholder(new Label("Orders could not be loaded from Firestore."));
+    });
+    Thread loader = new Thread(task, "admin-orders-firestore-loader");
+    loader.setDaemon(true);
+    loader.start();
+}
+
+private String valueOrFallback(String value, String fallback) {
+    return value == null || value.isBlank() ? fallback : value;
 }
 
 private void applyOrderTableTheme(TableView<?> table) {
@@ -731,14 +757,14 @@ private void updateSummaryCards() {
 
         String status = order.getOrderStatus();
 
-        if (status.equals("Pending")) {
+        if ("Pending".equalsIgnoreCase(status)) {
             pending++;
         }
-        else if (status.equals("Confirmed")
-                || status.equals("Processing")) {
+        else if ("Confirmed".equalsIgnoreCase(status)
+                || "Processing".equalsIgnoreCase(status)) {
             confirmed++;
         }
-        else if (status.equals("Delivered")) {
+        else if ("Delivered".equalsIgnoreCase(status)) {
             completed++;
         }
     }
@@ -758,22 +784,18 @@ private void updatePaymentSummary() {
 
     for (Order order : orderList) {
 
-        String amountText = order.getAmount()
-                .replace("₹", "")
-                .replace(",", "")
-                .trim();
-
-        double amount = Double.parseDouble(amountText);
+        String amountText = order.getAmount().replaceAll("[^0-9.\\-]", "");
+        double amount = amountText.isBlank() ? 0 : Double.parseDouble(amountText);
 
         String status = order.getPaymentStatus();
 
-        if (status.equals("Paid")) {
+        if ("Paid".equalsIgnoreCase(status)) {
             paidAmount += amount;
         }
-        else if (status.equals("Pending")) {
+        else if ("Pending".equalsIgnoreCase(status)) {
             pendingAmount += amount;
         }
-        else if (status.equals("Failed")) {
+        else if ("Failed".equalsIgnoreCase(status)) {
             failedAmount += amount;
         }
 

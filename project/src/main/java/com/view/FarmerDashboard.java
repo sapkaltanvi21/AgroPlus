@@ -22,6 +22,9 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Button;
 //import javafx.scene.control.ButtonBar;
 //import javafx.scene.control.ButtonType;
@@ -51,6 +54,7 @@ import javafx.scene.shape.SVGPath;
 import com.controller.WeatherController;
 import com.controller.NurseryProductController;
 import com.controller.OrderController;
+import com.controller.NurseryEnquiryController;
 import com.model.OrderModel;
 import com.model.NurseryProductModel;
 import com.model.WeatherModel;
@@ -73,6 +77,7 @@ public class FarmerDashboard {
     private final NurseryProductController nurseryProductController =
         new NurseryProductController();
     private final OrderController orderController = new OrderController();
+    private final NurseryEnquiryController enquiryController = new NurseryEnquiryController();
     private final String farmerId;
     private boolean confirmingOrder;
     private Label notificationBadge;
@@ -230,6 +235,8 @@ public class FarmerDashboard {
 
     private record LandRecommendation(LandListing listing, double score) {
     }
+
+    private record BuyerEnquiryForm(String name, String mobile, int quantity, String message) { }
 
     private final List<CropInfo> crops = Arrays.asList(
 
@@ -1719,7 +1726,104 @@ private VBox createNotification(
             () -> showCheckout(crop)
         );
 
-        contentArea.getChildren().add(buyNowButton);
+        Button sendEnquiryButton = actionButton(
+            "Send Enquiry",
+            () -> showBuyerEnquiryDialog(crop)
+        );
+        HBox actions = new HBox(12, buyNowButton, sendEnquiryButton);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        contentArea.getChildren().add(actions);
+    }
+
+    private void showBuyerEnquiryDialog(CropInfo crop) {
+        if (farmerId == null || farmerId.isBlank() || authController == null) {
+            showMessage("Sign In Required", "Sign in with a farmer account before sending an enquiry.");
+            return;
+        }
+        if (crop.productId == null || crop.productId.isBlank()) {
+            showMessage("Product Unavailable", "This crop is not linked to a Firestore nursery product.");
+            return;
+        }
+
+        Dialog<BuyerEnquiryForm> dialog = new Dialog<>();
+        dialog.setTitle("Send Product Enquiry");
+        dialog.setHeaderText("Ask the nursery about this product");
+        if (root != null && root.getScene() != null) dialog.initOwner(root.getScene().getWindow());
+        ButtonType sendButton = new ButtonType("Send Enquiry", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(sendButton, ButtonType.CANCEL);
+
+        TextField buyerName = new TextField();
+        buyerName.setPromptText("Your name");
+        TextField buyerMobile = new TextField();
+        buyerMobile.setPromptText("Mobile number (optional)");
+        TextField requestedQuantity = new TextField("1");
+        requestedQuantity.setPromptText("Requested quantity");
+        TextArea message = new TextArea();
+        message.setPromptText("Your question or request (optional)");
+        message.setPrefRowCount(3);
+        GridPane fields = new GridPane();
+        fields.setHgap(10);
+        fields.setVgap(10);
+        fields.addRow(0, new Label("Buyer name:"), buyerName);
+        fields.addRow(1, new Label("Mobile:"), buyerMobile);
+        fields.addRow(2, new Label("Quantity:"), requestedQuantity);
+        fields.addRow(3, new Label("Message:"), message);
+        dialog.getDialogPane().setContent(fields);
+        Button send = (Button) dialog.getDialogPane().lookupButton(sendButton);
+        send.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            if (buyerName.getText().isBlank()) {
+                showMessage("Missing Buyer Name", "Enter your name so the nursery can respond.");
+                event.consume();
+                return;
+            }
+            try {
+                if (Integer.parseInt(requestedQuantity.getText().trim()) <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException error) {
+                showMessage("Invalid Quantity", "Enter a whole quantity greater than zero.");
+                event.consume();
+            }
+        });
+        dialog.setResultConverter(button -> {
+            if (button != sendButton) return null;
+            if (buyerName.getText().isBlank()) {
+                showMessage("Missing Buyer Name", "Enter your name so the nursery can respond.");
+                return null;
+            }
+            try {
+                int quantity = Integer.parseInt(requestedQuantity.getText().trim());
+                if (quantity <= 0) throw new NumberFormatException();
+                return new BuyerEnquiryForm(buyerName.getText().trim(), buyerMobile.getText().trim(),
+                        quantity, message.getText().trim());
+            } catch (NumberFormatException error) {
+                showMessage("Invalid Quantity", "Enter a whole quantity greater than zero.");
+                return null;
+            }
+        });
+
+        dialog.showAndWait().ifPresent(form -> {
+            String buyerEmail = authController.getUserEmail();
+            javafx.concurrent.Task<String> submitTask = new javafx.concurrent.Task<>() {
+                @Override
+                protected String call() {
+                    if (!farmerId.equals(authController.getLocalId())
+                            || !authController.verifyUserRole("farmer")) {
+                        throw new SecurityException("Only the signed-in farmer account can send this enquiry.");
+                    }
+                    return enquiryController.submitForProduct(crop.productId, farmerId,
+                            form.name(), buyerEmail, form.mobile(), form.quantity(), form.message());
+                }
+            };
+            submitTask.setOnSucceeded(event -> showMessage(
+                    "Enquiry Sent", "Your request was sent to the nursery. Enquiry ID: " + submitTask.getValue()));
+            submitTask.setOnFailed(event -> {
+                Throwable error = submitTask.getException();
+                showMessage("Enquiry Not Sent", error == null || error.getMessage() == null
+                        ? "Could not send your enquiry to Firestore." : error.getMessage());
+            });
+            Thread worker = new Thread(submitTask, "farmer-enquiry-submit");
+            worker.setDaemon(true);
+            worker.start();
+        });
     }
 
     // ================= IMAGE LOADING =================
@@ -2083,7 +2187,7 @@ private void showCheckoutConfirm(
         try {
             orderController.confirmOrder(newOrder, (savedOrder, error) -> Platform.runLater(() -> {
                 confirmingOrder = false;
-                if (error != null || savedOrder == null) {
+                if (savedOrder == null) {
                     confirmButton.setDisable(false);
                     confirmButton.setText("Confirm Order");
                     showMessage("Order Not Saved", error == null ? "Firebase did not confirm the order." : error.getMessage());
@@ -2091,7 +2195,11 @@ private void showCheckoutConfirm(
                 }
                 myOrders.add(new OrderInfo(savedOrder.getOrderId(), crop, name, mobile,
                     address, city, payment));
-                showMessage("Order Confirmed", "Your order was saved to Firebase.\nOrder ID: " + savedOrder.getOrderId());
+                if (error != null) {
+                    showMessage("Order Saved", "Your order was saved to Firebase, but an Admin notification could not be saved.\nOrder ID: " + savedOrder.getOrderId());
+                } else {
+                    showMessage("Order Confirmed", "Your order was saved to Firebase.\nOrder ID: " + savedOrder.getOrderId());
+                }
                 showMyOrders();
             }));
         } catch (RuntimeException error) {

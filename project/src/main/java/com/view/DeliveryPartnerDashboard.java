@@ -696,8 +696,10 @@ public class DeliveryPartnerDashboard {
         java.util.function.BiConsumer<Boolean, Throwable> done = (ok, error) -> Platform.runLater(() -> {
             processingAssignments.remove(id);
             setActionButtonsDisabled(false);
-            if (error != null || !Boolean.TRUE.equals(ok)) {
+            if (!Boolean.TRUE.equals(ok)) {
                 showInfo("Delivery Status", error == null ? "The update could not be saved." : error.getMessage());
+            } else if (error != null) {
+                showInfo("Status Updated", "Delivery status was saved, but the Admin notification could not be saved.");
             } else showInfo("Status Updated", "Delivery status updated successfully.");
         });
         if (step == 3) assignmentController.accept(id, partnerId, done);
@@ -1045,7 +1047,8 @@ public class DeliveryPartnerDashboard {
                 accept.setDisable(true);
                 assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
                     processingAssignments.remove(a.getDocumentId());
-                    if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
+                    if (!Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
+                    else if (error != null) showInfo("Assignment Accepted", "The assignment was accepted, but its Admin notification could not be saved.");
                     else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
                 }));
             });
@@ -1102,8 +1105,8 @@ public class DeliveryPartnerDashboard {
             content.getChildren().add(emptyState("Accept an assignment to view its pickup and delivery details."));
             return content;
         }
-        VBox pickup = createDetailsCard("PICKUP LOCATION - NURSERY", blankFallback(a.getNurseryName(), "Nursery details unavailable"), a.getPickupLocation(), "Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity(), "Status: " + a.getDeliveryStatus());
-        VBox delivery = createDetailsCard("DELIVERY LOCATION - FARMER", blankFallback(a.getFarmerName(), "Farmer details unavailable"), a.getDeliveryLocation(), "Delivery payout: â‚¹30", "Status: " + a.getDeliveryStatus());
+        VBox pickup = createDetailsCard("PICKUP LOCATION - NURSERY", blankFallback(a.getNurseryName(), "Nursery details unavailable"), a.getPickupLocation(), "Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " × " + a.getQuantity(), "Status: " + a.getDeliveryStatus());
+        VBox delivery = createDetailsCard("DELIVERY LOCATION - FARMER", blankFallback(a.getFarmerName(), "Farmer details unavailable"), a.getDeliveryLocation(), "Delivery payout: ₹30", "Status: " + a.getDeliveryStatus());
         content.getChildren().addAll(pickup, delivery);
         return content;
     }
@@ -1118,7 +1121,7 @@ public class DeliveryPartnerDashboard {
             if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || !"Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
             found = true;
             content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "\u20B930", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
-            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "â‚¹30", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
+            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "₹30", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
         }
         if (!found) content.getChildren().add(emptyState("No completed deliveries yet."));
         return content;

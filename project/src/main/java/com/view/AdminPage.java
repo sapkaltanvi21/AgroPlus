@@ -19,6 +19,8 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import com.controller.AdminDashboardController;
+import com.model.AdminDashboardData;
 
 public class AdminPage extends Application {
 
@@ -34,10 +36,19 @@ public class AdminPage extends Application {
         private Label activeNavItem;
         private FarmerManagementPage farmerManagementPage;
         private AdminNurseryManagement nurseryManagementPage;
+        private AdminAccountVerification accountVerificationPage;
+        private String adminIdentifier = "admin";
         private AdminCropProgress cropProgressPage;
         private AdminOrderPayments orderPaymentsPage;
         private AdminNotifications notificationsPage;
         private AdminSettings settingsPage;
+        private final java.util.Map<String, Label> dashboardMetricLabels = new java.util.HashMap<>();
+        private PieChart userDistributionChart;
+        private Label userDistributionStatus;
+        private LineChart<String, Number> overallStatisticsChart;
+        private Label overallStatisticsStatus;
+        private TableView<String[]> recentRegistrationsTable;
+        private Label recentRegistrationsStatus;
 
 
 
@@ -142,6 +153,12 @@ public class AdminPage extends Application {
                 stage.setMaximized(true);
         }
 
+        public void setAdminIdentifier(String adminIdentifier) {
+                if (adminIdentifier != null && !adminIdentifier.isBlank()) {
+                        this.adminIdentifier = adminIdentifier.trim();
+                }
+        }
+
         // =========================================
         // SIDEBAR
         // =========================================
@@ -181,20 +198,21 @@ KrushiNextTheme.applySidebar(sidebar);
                 // Sidebar Menu
                 String[] menuItems = {
 
-                                "⌂   Dashboard",
-                                "🚜   Farmer Management",
-                                "🌱   Nursery Management",
-                                "▥   Crop Progress",
-                                "🛒   Orders & Payments",
-                                "♧   Notifications",
-                                "⚙   Settings",
-                                "⇥   Logout"
+                                "Dashboard",
+                                "Farmer Management",
+                                "Nursery Management",
+                                "Account Verification",
+                                "Crop Progress",
+                                "Orders & Payments",
+                                "Notifications",
+                                "Settings",
+                                "Logout"
                 };
                 for (int i = 0; i < menuItems.length; i++) {
 
     if (i == 0) sidebar.getChildren().add(createSidebarHeading("OVERVIEW"));
     if (i == 1) sidebar.getChildren().add(createSidebarHeading("MANAGEMENT"));
-    if (i == 5) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
+    if (i == 6) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
 
     Label item = new Label(menuItems[i]);
 
@@ -240,6 +258,7 @@ item.setOnMouseClicked(e -> {
     if (item.getText().contains("Dashboard")) {
 
         showPage(dashboardContent);
+        loadAdminDashboardData();
 
     }
 
@@ -287,6 +306,15 @@ item.setOnMouseClicked(e -> {
     showPage(cropProgressPage.getPageContent());
 
 }
+else if (item.getText().contains("Account Verification")) {
+
+    if (accountVerificationPage == null) {
+        accountVerificationPage = new AdminAccountVerification(adminIdentifier);
+    }
+    showPage(accountVerificationPage.getPageContent());
+    accountVerificationPage.refreshData();
+
+}
 else if (item.getText().contains("Orders & Payments")) {
 
     try {
@@ -303,6 +331,7 @@ else if (item.getText().contains("Orders & Payments")) {
 }
 else if (item.getText().contains("Notifications")) {
 
+    boolean notificationsPageAlreadyCreated = notificationsPage != null;
     if (notificationsPage == null) {
 
         notificationsPage = new AdminNotifications();
@@ -310,6 +339,7 @@ else if (item.getText().contains("Notifications")) {
     }
 
     showPage(notificationsPage.getPageContent());
+    if (notificationsPageAlreadyCreated) notificationsPage.refreshNotifications();
 
 }
 
@@ -371,7 +401,7 @@ else if (item.getText().contains("Settings")) {
         "-fx-border-width: 0;"
     );
 
-    Label icon = new Label("⇥");
+    Label icon = new Label("↪");
     icon.setStyle(
         "-fx-font-size: 42px;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
@@ -489,7 +519,7 @@ else if (item.getText().contains("Settings")) {
                 VBox welcome = new VBox(3);
 
                 Label heading = new Label(
-                                "Welcome Back, Admin! 🌱");
+                                "Welcome Back, Admin!");
 
                 heading.setFont(
                                 Font.font("Arial", FontWeight.BOLD, 23));
@@ -511,7 +541,7 @@ else if (item.getText().contains("Settings")) {
 
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
-                Label notification = new Label("🔔  3");
+                Label notification = new Label("Notifications  ·  3");
                 notification.setFont(Font.font(17));
                 notification.setTextFill(Color.WHITE);
                 notification.setStyle(
@@ -519,7 +549,7 @@ else if (item.getText().contains("Settings")) {
                                 "-fx-padding: 9 14;" +
                                 "-fx-background-radius: 22;");
 
-                Label admin = new Label("👤  Admin  ⌄");
+                Label admin = new Label("Admin");
                 admin.setTextFill(Color.WHITE);
                 admin.setStyle(
                                 "-fx-background-color: rgba(255,255,255,0.16);" +
@@ -563,6 +593,8 @@ else if (item.getText().contains("Settings")) {
                                 createUserDistribution(),
                                 createRecentRegistrations());
 
+                loadAdminDashboardData();
+
                 Label footer = new Label(
                                 "© 2026 KrushiNext | Grow Smarter, Farm Greener.");
 
@@ -578,6 +610,144 @@ else if (item.getText().contains("Settings")) {
                 dashboard.getChildren().add(footer);
 
                 return dashboard;
+        }
+
+        private void loadAdminDashboardData() {
+                javafx.concurrent.Task<AdminDashboardData> task = new javafx.concurrent.Task<>() {
+                        @Override
+                        protected AdminDashboardData call() {
+                                return new AdminDashboardController().load();
+                        }
+                };
+                task.setOnSucceeded(event -> showAdminDashboardData(task.getValue()));
+                task.setOnFailed(event -> showAdminDashboardError());
+                Thread loader = new Thread(task, "admin-dashboard-firestore-loader");
+                loader.setDaemon(true);
+                loader.start();
+        }
+
+        private void showAdminDashboardData(AdminDashboardData data) {
+                java.util.Map<String, Long> roles = data.getRoleCounts();
+                long totalUsers = roles.values().stream().mapToLong(Long::longValue).sum();
+                setDashboardMetric("Total Registered Users", String.valueOf(totalUsers));
+                setDashboardMetric("Total Farmers", String.valueOf(roleCount(roles, "farmer")));
+                setDashboardMetric("Total Nurseries", String.valueOf(roleCount(roles, "nursery")));
+                setDashboardMetric("Total Orders", String.valueOf(data.getTotalOrders()));
+
+                userDistributionChart.getData().clear();
+                if (roles.isEmpty()) {
+                        userDistributionStatus.setText("No users found.");
+                        userDistributionStatus.setVisible(true);
+                        userDistributionStatus.setManaged(true);
+                } else {
+                        String[] palette = { "#E53935", "#FBC02D", "#43A047", "#1E88E5" };
+                        String[] colors = new String[roles.size()];
+                        int index = 0;
+                        for (java.util.Map.Entry<String, Long> entry : roles.entrySet()) {
+                                userDistributionChart.getData().add(
+                                                new PieChart.Data(entry.getKey(), entry.getValue()));
+                                colors[index] = roleColor(entry.getKey(), palette, index);
+                                index++;
+                        }
+                        applyPieChartColors(userDistributionChart, colors);
+                        userDistributionStatus.setVisible(false);
+                        userDistributionStatus.setManaged(false);
+                }
+
+                populateRegistrationChart(data);
+                recentRegistrationsTable.getItems().clear();
+                for (AdminDashboardData.Registration registration : data.getRecentRegistrations()) {
+                        recentRegistrationsTable.getItems().add(new String[] {
+                                        registration.getName(), registration.getRole(),
+                                        registration.getMobile(),
+                                        formatRegistrationDate(registration.getRegisteredAt()),
+                                        registration.getRegistrationStatus()
+                        });
+                }
+                if (data.getRecentRegistrations().isEmpty()) {
+                        recentRegistrationsTable.setPlaceholder(
+                                        new Label("No registrations with valid timestamps."));
+                        recentRegistrationsStatus.setVisible(false);
+                        recentRegistrationsStatus.setManaged(false);
+                } else {
+                        recentRegistrationsStatus.setVisible(false);
+                        recentRegistrationsStatus.setManaged(false);
+                }
+        }
+
+        private String formatRegistrationDate(java.time.Instant registeredAt) {
+                if (registeredAt == null) return "Not provided";
+                return java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a")
+                                .withZone(java.time.ZoneId.systemDefault())
+                                .format(registeredAt);
+        }
+
+        private void populateRegistrationChart(AdminDashboardData data) {
+                overallStatisticsChart.getData().clear();
+                java.time.YearMonth current = java.time.YearMonth.now();
+                XYChart.Series<String, Number> users = new XYChart.Series<>();
+                users.setName("Registrations");
+                XYChart.Series<String, Number> orders = new XYChart.Series<>();
+                orders.setName("Orders");
+                boolean hasRegistrations = false;
+                boolean hasOrders = false;
+                java.time.format.DateTimeFormatter monthFormat =
+                                java.time.format.DateTimeFormatter.ofPattern("MMM yy");
+                for (int offset = 5; offset >= 0; offset--) {
+                        java.time.YearMonth month = current.minusMonths(offset);
+                        String label = month.format(monthFormat);
+                        long registrations = data.getMonthlyRegistrations().getOrDefault(month, 0L);
+                        long monthlyOrders = data.getMonthlyOrders().getOrDefault(month, 0L);
+                        users.getData().add(new XYChart.Data<>(label, registrations));
+                        orders.getData().add(new XYChart.Data<>(label, monthlyOrders));
+                        hasRegistrations |= registrations > 0;
+                        hasOrders |= monthlyOrders > 0;
+                }
+                if (hasRegistrations) overallStatisticsChart.getData().add(users);
+                if (hasOrders) overallStatisticsChart.getData().add(orders);
+                if (hasRegistrations || hasOrders) {
+                        overallStatisticsStatus.setVisible(false);
+                        overallStatisticsStatus.setManaged(false);
+                } else {
+                        overallStatisticsStatus.setText(
+                                        "No valid registration or order timestamps available.");
+                        overallStatisticsStatus.setVisible(true);
+                        overallStatisticsStatus.setManaged(true);
+                }
+        }
+
+        private void showAdminDashboardError() {
+                dashboardMetricLabels.values().forEach(label -> label.setText("N/A"));
+                userDistributionChart.getData().clear();
+                userDistributionStatus.setText("User distribution could not be loaded.");
+                userDistributionStatus.setVisible(true);
+                userDistributionStatus.setManaged(true);
+                overallStatisticsChart.getData().clear();
+                overallStatisticsStatus.setText("Dashboard statistics could not be loaded.");
+                overallStatisticsStatus.setVisible(true);
+                overallStatisticsStatus.setManaged(true);
+                recentRegistrationsTable.getItems().clear();
+                recentRegistrationsTable.setPlaceholder(
+                                new Label("Recent registrations could not be loaded."));
+                recentRegistrationsStatus.setVisible(false);
+                recentRegistrationsStatus.setManaged(false);
+        }
+
+        private void setDashboardMetric(String title, String value) {
+                Label label = dashboardMetricLabels.get(title);
+                if (label != null) label.setText(value);
+        }
+
+        private long roleCount(java.util.Map<String, Long> counts, String role) {
+                Long count = findRoleCount(counts, role);
+                return count == null ? 0 : count;
+        }
+
+        private Long findRoleCount(java.util.Map<String, Long> counts, String role) {
+                for (java.util.Map.Entry<String, Long> entry : counts.entrySet()) {
+                        if (role.equalsIgnoreCase(entry.getKey())) return entry.getValue();
+                }
+                return null;
         }
 
         // =========================================
@@ -606,12 +776,10 @@ else if (item.getText().contains("Settings")) {
                 title.setManaged(true);
 
                 PieChart chart = new PieChart();
-
-                chart.getData().addAll(
-                                new PieChart.Data("Farmers", 650),
-                                new PieChart.Data("Buyers", 280),
-                                new PieChart.Data("Nurseries", 180),
-                                new PieChart.Data("Other Users", 138));
+                userDistributionChart = chart;
+                Label loadStatus = new Label("Loading user distribution...");
+                userDistributionStatus = loadStatus;
+                loadStatus.setStyle("-fx-text-fill: " + OLIVE_GREEN + "; -fx-font-size: 12px;");
 
                 Label chartHeading = new Label("Registered Users");
                 applySectionHeadingStyle(chartHeading);
@@ -628,19 +796,29 @@ else if (item.getText().contains("Settings")) {
 
                 chart.setMaxWidth(Double.MAX_VALUE);
                 applyChartTextColor(chart, Color.web(DARK_GREEN));
-                applyPieChartColors(chart, new String[] {
-                                "#E53935", // Farmers
-                                "#FBC02D", // Buyers
-                                "#43A047", // Nurseries
-                                "#1E88E5"  // Other Users
-                });
-
                 section.getChildren().addAll(
                                 title,
                                 chartHeading,
-                                chart);
+                                chart,
+                                loadStatus);
 
                 return section;
+        }
+
+        private String roleColor(String role, String[] fallbackColors, int index) {
+                String normalizedRole = role == null ? "" : role.trim().toLowerCase(java.util.Locale.ROOT);
+                switch (normalizedRole) {
+                        case "farmer": return "#E53935";
+                        case "buyer": return "#FBC02D";
+                        case "delivery": return "#FBC02D";
+                        case "nursery": return "#43A047";
+                        case "admin": return "#1E88E5";
+                        default:
+                                if (fallbackColors == null || fallbackColors.length == 0) {
+                                        return "#1E88E5";
+                                }
+                                return fallbackColors[Math.floorMod(index, fallbackColors.length)];
+                }
         }
 
         // =========================================
@@ -658,15 +836,10 @@ else if (item.getText().contains("Settings")) {
                 stats.setMaxWidth(Double.MAX_VALUE);
 
                 String[][] cardData = {
-
-                                { "👥", "1,248", "Total Users", "+5%", "#E5F6E5" },
-
-
-                                { "🌱", "36", "Total Crops", "+1%", "#E5F6E5" },
-
-
-                                { "🛒", "820", "Completed Transactions", "+12%", "#F0E9FC" },
-
+                                { "👥", "Loading...", "Total Registered Users", "", "#E5F6E5" },
+                                { "🌾", "Loading...", "Total Farmers", "", "#E5F6E5" },
+                                { "🌱", "Loading...", "Total Nurseries", "", "#E5F6E5" },
+                                { "🛒", "Loading...", "Total Orders", "", "#F0E9FC" }
                 };
 
                 for (int i = 0; i < cardData.length; i++) {
@@ -686,15 +859,15 @@ else if (item.getText().contains("Settings")) {
 
                         stats.add(
                                         card,
-                                        i % 3,
-                                        i / 3);
+                                        i % 2,
+                                        i / 2);
                 }
 
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 2; i++) {
 
                         ColumnConstraints column = new ColumnConstraints();
 
-                        column.setPercentWidth(33.33);
+                        column.setPercentWidth(50);
 
                         column.setHgrow(Priority.ALWAYS);
 
@@ -812,6 +985,7 @@ else if (item.getText().contains("Settings")) {
 
                 // Number
                 Label count = new Label(number);
+                dashboardMetricLabels.put(title, count);
 
                 count.setFont(
                                 Font.font("Arial", FontWeight.BOLD, 21));
@@ -829,7 +1003,7 @@ else if (item.getText().contains("Settings")) {
                 name.setWrapText(true);
 
                 // Growth
-                Label percentage = new Label("↑ " + growth);
+                Label percentage = new Label(growth);
 
                 percentage.setTextFill(Color.web(GREEN));
 
@@ -841,10 +1015,10 @@ else if (item.getText().contains("Settings")) {
 
                 details.setAlignment(Pos.CENTER_LEFT);
 
-                details.getChildren().addAll(
-                                count,
-                                name,
-                                percentage);
+                details.getChildren().addAll(count, name);
+                if (growth != null && !growth.isBlank()) {
+                        details.getChildren().add(percentage);
+                }
 
                 // Main Card Layout
                 HBox content = new HBox(13);
@@ -871,7 +1045,7 @@ else if (item.getText().contains("Settings")) {
                 applyCardInteraction(box);
 
                 Label heading = new Label(
-                                "📊  Overall Statistics");
+                                "Overall Statistics");
 
                 applySectionHeadingStyle(heading);
 
@@ -929,39 +1103,11 @@ else if (item.getText().contains("Settings")) {
                         }
                 });
 
-                XYChart.Series<String, Number> users = new XYChart.Series<>();
-
-                users.setName("Users");
-
-                users.getData().addAll(
-                                new XYChart.Data<>("Jul", 420),
-                                new XYChart.Data<>("Aug", 650),
-                                new XYChart.Data<>("Sep", 750),
-                                new XYChart.Data<>("Oct", 790),
-                                new XYChart.Data<>("Nov", 830),
-                                new XYChart.Data<>("Dec", 950));
-
-                XYChart.Series<String, Number> transactions = new XYChart.Series<>();
-
-                transactions.setName("Transactions");
-
-                transactions.getData().addAll(
-                                new XYChart.Data<>("Jul", 250),
-                                new XYChart.Data<>("Aug", 430),
-                                new XYChart.Data<>("Sep", 510),
-                                new XYChart.Data<>("Oct", 570),
-                                new XYChart.Data<>("Nov", 610),
-                                new XYChart.Data<>("Dec", 720));
-
-                // Only Users and Transactions
-                chart.getData().addAll(
-                                users,
-                                transactions);
-
-                box.getChildren().addAll(
-                                heading,
-                                chart);
-
+                overallStatisticsChart = chart;
+                Label status = new Label("Loading registration and order statistics...");
+                overallStatisticsStatus = status;
+                status.setStyle("-fx-text-fill: " + OLIVE_GREEN + "; -fx-font-size: 12px;");
+                box.getChildren().addAll(heading, chart, status);
                 box.setMaxWidth(Double.MAX_VALUE);
 
                 box.setMinWidth(0);
@@ -979,7 +1125,7 @@ else if (item.getText().contains("Settings")) {
                 applyCardInteraction(box);
 
                 Label heading = new Label(
-                                "👥  Recent Registrations");
+                                "Recent Registrations");
 
                 applySectionHeadingStyle(heading);
 
@@ -987,16 +1133,16 @@ else if (item.getText().contains("Settings")) {
                                 Font.font("Arial", FontWeight.BOLD, 15));
 
                 TableView<String[]> table = new TableView<>();
-
-                table.setPlaceholder(
-                                new Label("No registrations available"));
+                recentRegistrationsTable = table;
+                table.setPlaceholder(new Label("Loading recent registrations..."));
 
                 String[] columns = {
 
                                 "Name",
                                 "Role",
-                                "Location",
-                                "Status"
+                                "Mobile Number",
+                                "Registration Date",
+                                "Registration Status"
                 };
 
                 for (int i = 0; i < columns.length; i++) {
@@ -1013,36 +1159,6 @@ else if (item.getText().contains("Settings")) {
                         table.getColumns().add(column);
                 }
 
-                table.getItems().addAll(
-
-                                new String[] {
-                                                "Rohit Patil",
-                                                "Farmer",
-                                                "Pune",
-                                                "Pending"
-                                },
-
-                                new String[] {
-                                                "Sneha Deshmukh",
-                                                "Nursery",
-                                                "Satara",
-                                                "Pending"
-                                },
-
-                                new String[] {
-                                                "Ajay Kale",
-                                                "Buyer",
-                                                "Solapur",
-                                                "Approved"
-                                },
-
-                                new String[] {
-                                                "Priya Pawar",
-                                                "Farmer",
-                                                "Nashik",
-                                                "Approved"
-                                });
-
                 table.setPrefHeight(190);
 table.setMinHeight(190);
 table.setMaxHeight(190);
@@ -1058,12 +1174,14 @@ hideTableScrollBars(table);
                 table.setColumnResizePolicy(
                                 TableView.CONSTRAINED_RESIZE_POLICY);
 
-                box.getChildren().addAll(
-                                heading,
-                                table);
+                Label status = new Label("Loading recent registrations...");
+                recentRegistrationsStatus = status;
+                status.setStyle("-fx-text-fill: " + OLIVE_GREEN + "; -fx-font-size: 12px;");
+                box.getChildren().addAll(heading, table, status);
 
                 return box;
         }
+
         // HIDE TABLE SCROLLBARS
 private void hideTableScrollBars(TableView<?> table) {
         Runnable hideBars = () -> {
@@ -1210,8 +1328,11 @@ private void hideTableScrollBars(TableView<?> table) {
 }
 
         private void applyPieChartColors(PieChart chart, String[] sliceColors) {
+                if (chart == null || sliceColors == null || sliceColors.length == 0) {
+                        return;
+                }
                 for (int i = 0; i < chart.getData().size(); i++) {
-                        final String sliceColor = sliceColors[i];
+                        final String sliceColor = sliceColors[Math.floorMod(i, sliceColors.length)];
                         PieChart.Data data = chart.getData().get(i);
                         data.nodeProperty().addListener((obs, oldNode, newNode) -> {
                                 if (newNode != null) {
