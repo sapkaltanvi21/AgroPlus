@@ -206,12 +206,12 @@ root.setBackground(new Background(backgroundImage));
             new Insets(0, 0, 0, 50)
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(root, 700, 600);
 
         primaryStage.setScene(scene);
         primaryStage.setTitle("KrushiNext - Delivery Partner Login");
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
         primaryStage.show();
     }
 

@@ -48,13 +48,12 @@ public class HomePage {
                 createFooter()
         );
 
-        Scene sc = new Scene(page, 1200, 800);
+        Scene sc = new Scene(page, 700, 600);
 
         primaryStage.setScene(sc);
         primaryStage.setTitle("KrushiNext");
-        primaryStage.setMinWidth(950);
-        primaryStage.setMinHeight(650);
-        primaryStage.setMaximized(true);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
         primaryStage.show();
     }
 

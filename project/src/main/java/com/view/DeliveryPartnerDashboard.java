@@ -104,11 +104,12 @@ public class DeliveryPartnerDashboard {
 
         root.setCenter(mainLayout);
 
-        Scene scene = new Scene(root, 1450, 900);
+        Scene scene = new Scene(root, 700, 600);
 
         stage.setTitle("KrushiNext - Delivery Partner Dashboard");
         stage.setScene(scene);
-        stage.setMaximized(true);
+        stage.setMinWidth(700);
+        stage.setMinHeight(600);
         stage.show();
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopListening());
         startListening();

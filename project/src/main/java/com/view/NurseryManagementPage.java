@@ -1331,11 +1331,12 @@ private Button smallButton(String text, String color) {
     @Override
     public void start(Stage stage) {
 
-        Scene scene = new Scene(getPageContent(), 1450, 900);
+        Scene scene = new Scene(getPageContent(), 700, 600);
 
         stage.setTitle("KrushiNext - Nursery Management");
         stage.setScene(scene);
-        stage.setMaximized(true);
+        stage.setMinWidth(700);
+        stage.setMinHeight(600);
         stage.show();
     }
     

@@ -416,11 +416,11 @@ public class FarmerDashboard {
 
         showHome();
 
-        Scene scene = new Scene(root, 1250, 800);
+        Scene scene = new Scene(root, 700, 600);
 
         stage.setTitle("KrushiNext - Farmer Dashboard");
-        stage.setMinWidth(950);
-        stage.setMinHeight(650);
+        stage.setMinWidth(700);
+        stage.setMinHeight(600);
         stage.setScene(scene);
         stage.show();
 }

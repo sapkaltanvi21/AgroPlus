@@ -320,7 +320,7 @@ public class AdminAccessPage {
             Pos.CENTER
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(root, 700, 600);
 
         primaryStage.setScene(scene);
 
@@ -328,8 +328,8 @@ public class AdminAccessPage {
             "KrushiNext - Admin Login"
         );
 
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
 
         primaryStage.show();
     }

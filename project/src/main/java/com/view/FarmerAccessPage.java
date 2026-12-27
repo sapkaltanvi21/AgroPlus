@@ -283,13 +283,13 @@ public class FarmerAccessPage {
 
         // SCENE AND STAGE
 
-        Scene scene = new Scene(root, 1200, 750);
+        Scene scene = new Scene(root, 700, 600);
 
         stage.setTitle(
                 "KrushiNext - Farmer Access"
         );
 
-        stage.setMinWidth(850);
+        stage.setMinWidth(700);
         stage.setMinHeight(600);
 
         stage.setScene(scene);

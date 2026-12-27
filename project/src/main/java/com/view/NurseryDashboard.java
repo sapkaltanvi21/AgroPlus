@@ -257,7 +257,7 @@ public class NurseryDashboard {
         // Live clock
         startClock();
 
-        return new Scene(root, 1350, 800);
+        return new Scene(root, 700, 600);
     }
 
     private Label createGreenLabel(String text) {
@@ -277,7 +277,8 @@ public class NurseryDashboard {
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("KrushiNext - Nursery Dashboard");
-    stage.setMaximized(true);
+    stage.setMinWidth(700);
+    stage.setMinHeight(600);
     stage.show();
     startIncomingCallListener();
 }

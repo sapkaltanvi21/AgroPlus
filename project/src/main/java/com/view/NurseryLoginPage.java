@@ -314,8 +314,8 @@ public class NurseryLoginPage {
 
         Scene scene = new Scene(
             root,
-            1200,
-            750
+            700,
+            600
         );
 
         primaryStage.setScene(scene);
@@ -324,9 +324,9 @@ public class NurseryLoginPage {
             "KrushiNext - Nursery Login"
         );
 
-        primaryStage.setMinWidth(950);
+        primaryStage.setMinWidth(700);
 
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinHeight(600);
 
         primaryStage.show();
     }

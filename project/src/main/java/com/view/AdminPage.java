@@ -126,20 +126,19 @@ public class AdminPage extends Application {
 
                 // =====================================
 
-                Scene scene = new Scene(root, 1366, 768);
+                Scene scene = new Scene(root, 700, 600);
 
                 stage.setTitle("KrushiNext - Admin Dashboard");
 
                 stage.setScene(scene);
 
-                stage.setMinWidth(900);
+                stage.setMinWidth(700);
                 stage.setMinHeight(600);
 
                 stage.setResizable(true);
 
                 stage.show();
 
-                stage.setMaximized(true);
         }
 
         // =========================================
