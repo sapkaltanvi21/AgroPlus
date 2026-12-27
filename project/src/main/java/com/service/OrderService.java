@@ -24,6 +24,7 @@ import com.google.cloud.firestore.DocumentSnapshot;
 import com.google.cloud.firestore.FieldValue;
 import com.google.cloud.firestore.Firestore;
 import com.google.cloud.firestore.QuerySnapshot;
+import com.google.cloud.firestore.Query;
 import com.google.cloud.Timestamp;
 import com.model.OrderModel;
 import com.model.OrderStatsModel;
@@ -62,6 +63,7 @@ public class OrderService {
             order.setCropImageUrl(product.getString("imageUrl"));
             order.setCropPrice(priceValue == null ? 0 : priceValue.doubleValue());
             order.setCropVariety(product.getString("variety"));
+            order.setNurseryUid(text(product.get("nurseryUid")));
             // NurseryProductModel has no growing-duration field.
             order.setGrowingDuration("Not provided by nursery");
             order.setPaymentStatus("Pending");
@@ -77,7 +79,16 @@ public class OrderService {
 
         future.addListener(() -> {
             try {
-                callback.accept(future.get(), null);
+                OrderModel saved = future.get();
+                saved.setDocumentId(orderRef.getId());
+                try {
+                    DocumentSnapshot document = orderRef.get().get();
+                    Object createdAt = document.get("createdAt");
+                    if (createdAt instanceof Timestamp) saved.setCreatedAt((Timestamp) createdAt);
+                } catch (Exception readError) {
+                    // Firestore create succeeded; the notification still carries its own server timestamp.
+                }
+                callback.accept(saved, null);
             } catch (Exception error) {
                 callback.accept(null, error.getCause() == null ? error : error.getCause());
             }
@@ -101,10 +112,102 @@ public class OrderService {
         }, CALLBACK_EXECUTOR);
     }
 
+    /** Loads the authoritative orders collection for read-only administrator views. */
+    public List<OrderModel> getAllOrders() {
+        try {
+            QuerySnapshot snapshot = db.collection(ORDERS).limit(500).get().get();
+            List<OrderModel> orders = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                OrderModel order = new OrderModel();
+                order.setDocumentId(document.getId());
+                order.setOrderId(text(document.get("orderId")));
+                if (order.getOrderId().isBlank()) order.setOrderId(document.getId());
+                order.setFarmerId(text(document.get("farmerId")));
+                order.setNurseryUid(text(document.get("nurseryUid")));
+                order.setBuyerName(text(document.get("buyerName")));
+                order.setCropName(text(document.get("cropName")));
+                order.setOrderStatus(defaultText(document.get("orderStatus"), "Not provided"));
+                order.setPaymentStatus(defaultText(document.get("paymentStatus"), "Not provided"));
+                Object quantity = document.get("quantity");
+                if (quantity instanceof Number) order.setQuantity(((Number) quantity).intValue());
+                Object price = document.get("cropPrice");
+                if (price instanceof Number) order.setCropPrice(((Number) price).doubleValue());
+                orders.add(order);
+            }
+            return orders;
+        } catch (Exception error) {
+            throw new IllegalStateException("Could not load orders from Firestore.", error);
+        }
+    }
+
+    /** Loads one authoritative order document after a committed status transition. */
+    public OrderModel getOrderByDocumentId(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            throw new IllegalArgumentException("Order document ID is required.");
+        }
+        try {
+            DocumentSnapshot document = db.collection(ORDERS).document(documentId.trim()).get().get();
+            if (!document.exists()) throw new IllegalStateException("This order no longer exists in Firestore.");
+            return mapOrder(document);
+        } catch (Exception error) {
+            throw new IllegalStateException("Could not reload the updated order from Firestore.", error);
+        }
+    }
+
+    /** Applies a payment result received from a real provider callback, then reports the saved result. */
+    public void recordConfirmedPaymentResult(String documentId, String paymentStatus, String transactionId,
+            BiConsumer<OrderModel, Throwable> callback) {
+        String normalizedStatus = normalizePaymentStatus(paymentStatus);
+        if (documentId == null || documentId.isBlank()) {
+            callback.accept(null, new IllegalArgumentException("Order document ID is required."));
+            return;
+        }
+        DocumentReference orderRef = db.collection(ORDERS).document(documentId.trim());
+        ApiFuture<OrderModel> future = db.runTransaction(transaction -> {
+            DocumentSnapshot current = transaction.get(orderRef).get();
+            if (!current.exists()) throw new IllegalStateException("This order no longer exists in Firestore.");
+            OrderModel order = mapOrder(current);
+            order.setPaymentStatus(normalizedStatus);
+            if (transactionId != null && !transactionId.isBlank()) {
+                order.setTransactionId(transactionId.trim());
+            }
+            java.util.Map<String, Object> updates = new java.util.HashMap<>();
+            updates.put("paymentStatus", normalizedStatus);
+            updates.put("paymentUpdatedAt", FieldValue.serverTimestamp());
+            if (transactionId != null && !transactionId.isBlank()) updates.put("transactionId", transactionId.trim());
+            transaction.update(orderRef, updates);
+            return order;
+        });
+        future.addListener(() -> {
+            try {
+                OrderModel saved = future.get();
+                DocumentSnapshot latest = orderRef.get().get();
+                saved.setPaymentStatus(defaultText(latest.get("paymentStatus"), normalizedStatus));
+                saved.setTransactionId(text(latest.get("transactionId")));
+                callback.accept(saved, null);
+            } catch (Exception error) {
+                callback.accept(null, error.getCause() == null ? error : error.getCause());
+            }
+        }, CALLBACK_EXECUTOR);
+    }
+
     /** Streams all order records, retaining Firestore document IDs for status updates. */
     public ListenerRegistration listenToOrders(
             Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
-        return db.collection(ORDERS).addSnapshotListener((snapshot, error) -> {
+        return listenToOrders(db.collection(ORDERS), onOrders, onFailure);
+    }
+
+    /** Streams only orders whose nursery ownership was copied from their product. */
+    public ListenerRegistration listenToNurseryOrders(String nurseryUid,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        String ownerUid = requireNurseryUid(nurseryUid);
+        return listenToOrders(db.collection(ORDERS)
+                .whereEqualTo("nurseryUid", ownerUid), onOrders, onFailure);
+    }
+
+    private ListenerRegistration listenToOrders(Query query,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        return query.addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 onFailure.accept(error);
                 return;
@@ -120,6 +223,12 @@ public class OrderService {
                 order.setBuyerName(text(document.get("buyerName")));
                 order.setCropName(text(document.get("cropName")));
                 order.setOrderStatus(text(document.get("orderStatus")));
+                order.setPaymentStatus(text(document.get("paymentStatus")));
+                order.setProductId(text(document.get("productId")));
+                Object createdAt = document.get("createdAt");
+                if (createdAt instanceof Timestamp) {
+                    order.setCreatedAt((Timestamp) createdAt);
+                }
                 Object price = document.get("cropPrice");
                 if (price instanceof Number) {
                     double amount = ((Number) price).doubleValue();
@@ -201,6 +310,19 @@ public class OrderService {
     /** Streams aggregate dashboard values from each full orders collection snapshot. */
     public ListenerRegistration listenToOrderStats(
             Consumer<OrderStatsModel> onStats, Consumer<Throwable> onFailure) {
+        return listenToOrderStats(db.collection(ORDERS), onStats, onFailure);
+    }
+
+    /** Streams statistics for orders with a confirmed nursery owner UID only. */
+    public ListenerRegistration listenToNurseryOrderStats(String nurseryUid,
+            Consumer<OrderStatsModel> onStats, Consumer<Throwable> onFailure) {
+        String ownerUid = requireNurseryUid(nurseryUid);
+        return listenToOrderStats(db.collection(ORDERS)
+                .whereEqualTo("nurseryUid", ownerUid), onStats, onFailure);
+    }
+
+    private ListenerRegistration listenToOrderStats(Query query,
+            Consumer<OrderStatsModel> onStats, Consumer<Throwable> onFailure) {
         AtomicBoolean active = new AtomicBoolean(true);
         ScheduledExecutorService monthBoundaryScheduler = Executors.newSingleThreadScheduledExecutor(runnable -> {
             Thread thread = new Thread(runnable, "order-stats-month-boundary");
@@ -227,7 +349,7 @@ public class OrderService {
 
         ListenerRegistration firestoreRegistration;
         try {
-            firestoreRegistration = db.collection(ORDERS).addSnapshotListener((snapshot, error) -> {
+            firestoreRegistration = query.addSnapshotListener((snapshot, error) -> {
                 if (error != null) {
                     if (active.get()) onFailure.accept(error);
                     return;
@@ -246,6 +368,13 @@ public class OrderService {
             firestoreRegistration.remove();
             monthBoundaryScheduler.shutdownNow();
         };
+    }
+
+    private static String requireNurseryUid(String nurseryUid) {
+        if (nurseryUid == null || nurseryUid.isBlank()) {
+            throw new IllegalArgumentException("A signed-in nursery owner UID is required.");
+        }
+        return nurseryUid.trim();
     }
 
     private static OrderStatsModel calculateOrderStats(QuerySnapshot snapshot) {
@@ -279,6 +408,46 @@ public class OrderService {
 
     private static String text(Object value) {
         return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    private static String defaultText(Object value, String fallback) {
+        String result = text(value);
+        return result.isBlank() ? fallback : result;
+    }
+
+    private static OrderModel mapOrder(DocumentSnapshot document) {
+        OrderModel order = new OrderModel();
+        order.setDocumentId(document.getId());
+        order.setOrderId(defaultText(document.get("orderId"), document.getId()));
+        order.setProductId(text(document.get("productId")));
+        order.setFarmerId(text(document.get("farmerId")));
+        order.setNurseryUid(text(document.get("nurseryUid")));
+        order.setCropName(text(document.get("cropName")));
+        order.setCropImageUrl(text(document.get("cropImageUrl")));
+        Object price = document.get("cropPrice");
+        if (price instanceof Number) order.setCropPrice(((Number) price).doubleValue());
+        Object quantity = document.get("quantity");
+        if (quantity instanceof Number) order.setQuantity(((Number) quantity).intValue());
+        order.setCropVariety(text(document.get("cropVariety")));
+        order.setGrowingDuration(text(document.get("growingDuration")));
+        order.setBuyerName(text(document.get("buyerName")));
+        order.setMobileNumber(text(document.get("mobileNumber")));
+        order.setDeliveryAddress(text(document.get("deliveryAddress")));
+        order.setCity(text(document.get("city")));
+        order.setPaymentMethod(text(document.get("paymentMethod")));
+        order.setPaymentStatus(defaultText(document.get("paymentStatus"), "Pending"));
+        order.setTransactionId(text(document.get("transactionId")));
+        order.setOrderStatus(defaultText(document.get("orderStatus"), "Pending"));
+        Object createdAt = document.get("createdAt");
+        if (createdAt instanceof Timestamp) order.setCreatedAt((Timestamp) createdAt);
+        return order;
+    }
+
+    private static String normalizePaymentStatus(String status) {
+        if ("Pending".equalsIgnoreCase(status)) return "Pending";
+        if ("Paid".equalsIgnoreCase(status) || "Successful".equalsIgnoreCase(status)) return "Paid";
+        if ("Failed".equalsIgnoreCase(status)) return "Failed";
+        throw new IllegalArgumentException("Payment result must be Pending, Paid/Successful, or Failed.");
     }
 
     private static BigDecimal validAmount(Object value) {

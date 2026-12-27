@@ -13,7 +13,12 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.TreeSet;
+
+import com.controller.UserController;
+import com.model.UserModel;
 
 
 public class AdminNurseryManagement {
@@ -49,8 +54,7 @@ public class AdminNurseryManagement {
     private Label totalLabel;
     private Label activeLabel;
     private Label pendingLabel;
-    private Label approvedLabel;
-    private Label rejectedLabel;
+    private HBox overviewCards;
 
     private TextField searchField;
 
@@ -68,9 +72,6 @@ public class AdminNurseryManagement {
     // =====================================================
 
     public AdminNurseryManagement() {
-
-        loadDummyData();
-
         filteredNurseries = new FilteredList<>(
                 nurseries,
                 nursery -> true
@@ -84,7 +85,7 @@ public class AdminNurseryManagement {
     // =====================================================
 
     public ScrollPane getPageContent() {
-
+        loadNurseries();
         return pageContent;
     }
 
@@ -167,23 +168,10 @@ public class AdminNurseryManagement {
 
         });
 
-        Button addButton = new Button("+ Add New Nursery");
-
-        KrushiNextTheme.applyPrimaryButton(addButton);
-
-        addButton.setOnAction(e -> showNurseryForm(null));
-
-        Region spacer = new Region();
-        HBox heading = new HBox(
-        15,
-        backButton,
-        titleBox,
-        spacer,
-        addButton
-);
+        HBox heading = new HBox(15, backButton, titleBox);
 
 
-        
+
 
         heading.setAlignment(Pos.CENTER_LEFT);
 
@@ -199,10 +187,9 @@ public class AdminNurseryManagement {
         totalLabel = new Label("0");
         activeLabel = new Label("0");
         pendingLabel = new Label("0");
-        approvedLabel = new Label("0");
-        rejectedLabel = new Label("0");
 
         HBox cards = new HBox(15);
+        overviewCards = cards;
 
         cards.getChildren().addAll(
 
@@ -223,27 +210,11 @@ public class AdminNurseryManagement {
                 ),
 
                 createStatCard(
-                        "Pending Approval",
+                        "Pending Nurseries",
                         pendingLabel,
-                        "Waiting for Review",
+                        "Awaiting Review",
                         "◷",
                         ORANGE
-                ),
-
-                createStatCard(
-                        "Approved Nurseries",
-                        approvedLabel,
-                        "Verified Nurseries",
-                        "✓",
-                        OLIVE_GREEN
-                ),
-
-                createStatCard(
-                        "Rejected Nurseries",
-                        rejectedLabel,
-                        "Rejected Requests",
-                        "✕",
-                        RED
                 )
         );
 
@@ -470,7 +441,7 @@ public class AdminNurseryManagement {
         );
 
         table.setPlaceholder(
-                new Label("No nursery records found.")
+                new Label("Loading nursery profiles from Firebase...")
         );
 
         table.setPrefHeight(430);
@@ -552,6 +523,11 @@ public class AdminNurseryManagement {
             }
         });
 
+        TableColumn<Nursery, String> emailColumn =
+                new TableColumn<>("Email");
+        emailColumn.setCellValueFactory(data -> data.getValue().emailProperty());
+        emailColumn.setMinWidth(160);
+
         // Location
         TableColumn<Nursery, String> locationColumn =
                 new TableColumn<>("Location");
@@ -561,6 +537,11 @@ public class AdminNurseryManagement {
         );
 
         locationColumn.setMinWidth(90);
+
+        TableColumn<Nursery, String> dateColumn =
+                new TableColumn<>("Registration Date");
+        dateColumn.setCellValueFactory(data -> data.getValue().dateProperty());
+        dateColumn.setMinWidth(125);
 
         // Total Plants
         TableColumn<Nursery, String> plantsColumn =
@@ -622,6 +603,11 @@ public class AdminNurseryManagement {
                         case "Rejected":
                             background = "#FCE4E4";
                             textColor = "#D9534F";
+                            break;
+
+                        case "Not provided":
+                            background = "#EEEEEE";
+                            textColor = "#555555";
                             break;
 
                         default:
@@ -738,8 +724,10 @@ public class AdminNurseryManagement {
                 nameColumn,
                 ownerColumn,
                 mobileColumn,
+                emailColumn,
                 locationColumn,
                 plantsColumn,
+                dateColumn,
                 statusColumn,
                 actionColumn
         );
@@ -830,37 +818,32 @@ public class AdminNurseryManagement {
 
     private void applyFilters() {
 
-        String search = searchField.getText()
+        String search = safe(searchField.getText())
                 .toLowerCase()
                 .trim();
 
-        String status = statusFilter.getValue();
+        String status = statusFilter.getValue() == null
+                ? "All Status" : statusFilter.getValue();
 
-        String location = locationFilter.getValue();
+        String location = locationFilter.getValue() == null
+                ? "All Locations" : locationFilter.getValue();
 
         filteredNurseries.setPredicate(nursery -> {
 
             boolean matchesSearch =
-
-                    nursery.getId().toLowerCase().contains(search)
-
-                    || nursery.getName().toLowerCase().contains(search)
-
-                    || nursery.getOwner().toLowerCase().contains(search)
-
-                    || nursery.getMobile().contains(search);
+                    safe(nursery.getId()).toLowerCase().contains(search)
+                    || safe(nursery.getName()).toLowerCase().contains(search)
+                    || safe(nursery.getOwner()).toLowerCase().contains(search)
+                    || safe(nursery.getMobile()).contains(search)
+                    || safe(nursery.getEmail()).toLowerCase().contains(search);
 
             boolean matchesStatus =
-
                     status.equals("All Status")
-
-                    || nursery.getStatus().equals(status);
+                    || safe(nursery.getStatus()).equalsIgnoreCase(status);
 
             boolean matchesLocation =
-
                     location.equals("All Locations")
-
-                    || nursery.getLocation().equals(location);
+                    || safe(nursery.getLocation()).equalsIgnoreCase(location);
 
             return matchesSearch
                     && matchesStatus
@@ -868,53 +851,130 @@ public class AdminNurseryManagement {
         });
     }
 
+    private void loadNurseries() {
+        nurseries.clear();
+        nurseryTable.setPlaceholder(new Label("Loading nursery profiles from Firebase..."));
+        updateCards();
+
+        javafx.concurrent.Task<java.util.List<UserModel>> task =
+                new javafx.concurrent.Task<>() {
+                    @Override
+                    protected java.util.List<UserModel> call() {
+                        return new UserController().getNurseries();
+                    }
+                };
+
+        task.setOnSucceeded(event -> {
+            java.util.List<Nursery> loaded = task.getValue().stream()
+                    .map(this::toNursery)
+                    .sorted(Comparator.comparing(Nursery::getName,
+                            String.CASE_INSENSITIVE_ORDER))
+                    .toList();
+            nurseries.setAll(loaded);
+            updateFilterOptions();
+            nurseryTable.refresh();
+            updateCards();
+            nurseryTable.setPlaceholder(new Label(loaded.isEmpty()
+                    ? "No registered Nursery accounts found."
+                    : "No nurseries match the current filters."));
+            applyFilters();
+        });
+
+        task.setOnFailed(event -> {
+            nurseries.clear();
+            updateCards();
+            Throwable error = task.getException();
+            Label errorLabel = new Label("Nursery profiles could not be loaded from Firestore.");
+            errorLabel.setWrapText(true);
+            if (error != null && error.getMessage() != null) {
+                errorLabel.setTooltip(new Tooltip(error.getMessage()));
+            }
+            nurseryTable.setPlaceholder(errorLabel);
+        });
+
+        Thread loader = new Thread(task, "admin-nursery-firestore-loader");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    private Nursery toNursery(UserModel user) {
+        String missing = "Not provided";
+        return new Nursery(
+                valueOrFallback(user.getUid(), missing),
+                valueOrFallback(user.getNurseryName(), missing),
+                valueOrFallback(user.getName(), missing),
+                valueOrFallback(user.getMobile(), missing),
+                valueOrFallback(user.getEmail(), missing),
+                missing,
+                valueOrFallback(user.getLocation(), missing),
+                missing,
+                valueOrFallback(user.getAccountStatus(), missing),
+                valueOrFallback(user.getRegistrationDate(), missing),
+                missing,
+                missing);
+    }
+
+    private void updateFilterOptions() {
+        String selectedStatus = statusFilter.getValue();
+        TreeSet<String> statuses = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Nursery nursery : nurseries) {
+            statuses.add(valueOrFallback(nursery.getStatus(), "Not provided"));
+        }
+        statusFilter.getItems().setAll("All Status");
+        statusFilter.getItems().addAll(statuses);
+        statusFilter.setValue(selectedStatus != null && statuses.contains(selectedStatus)
+                ? selectedStatus : "All Status");
+
+        String selectedLocation = locationFilter.getValue();
+        TreeSet<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Nursery nursery : nurseries) {
+            locations.add(valueOrFallback(nursery.getLocation(), "Not provided"));
+        }
+        locationFilter.getItems().setAll("All Locations");
+        locationFilter.getItems().addAll(locations);
+        locationFilter.setValue(selectedLocation != null && locations.contains(selectedLocation)
+                ? selectedLocation : "All Locations");
+    }
+
+    private String valueOrFallback(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value;
+    }
+
     // =====================================================
     // 14. UPDATE OVERVIEW CARDS
     // =====================================================
 
     private void updateCards() {
-
         int total = nurseries.size();
-
         int active = 0;
-
         int pending = 0;
 
-        int approved = 0;
-
-        int rejected = 0;
-
         for (Nursery nursery : nurseries) {
-
-            switch (nursery.getStatus()) {
-
-                case "Active":
-                    active++;
-                    break;
-
-                case "Pending":
-                    pending++;
-                    break;
-
-                case "Approved":
-                    approved++;
-                    break;
-
-                case "Rejected":
-                    rejected++;
-                    break;
-            }
+            String status = nursery.getStatus();
+            if (status != null && "Active".equalsIgnoreCase(status.trim())) active++;
+            if (status != null && "Pending".equalsIgnoreCase(status.trim())) pending++;
         }
 
         totalLabel.setText(String.valueOf(total));
-
         activeLabel.setText(String.valueOf(active));
-
         pendingLabel.setText(String.valueOf(pending));
+        if (overviewCards != null) {
+            Tooltip.install(overviewCards, new Tooltip(
+                    "Account status counts — Active: " + countStatus("Active")
+                    + ", Pending: " + countStatus("Pending")
+                    + ", Approved: " + countStatus("Approved")
+                    + ", Rejected: " + countStatus("Rejected")
+                    + ", Inactive: " + countStatus("Inactive")));
+        }
+    }
 
-        approvedLabel.setText(String.valueOf(approved));
-
-        rejectedLabel.setText(String.valueOf(rejected));
+    private long countStatus(String expected) {
+        return nurseries.stream().filter(nursery -> nursery.getStatus() != null
+                && expected.equalsIgnoreCase(nursery.getStatus().trim())).count();
     }
 
     // =====================================================
@@ -1455,196 +1515,6 @@ public class AdminNurseryManagement {
     }
 
     // =====================================================
-    // 22. DUMMY DATA
-    // =====================================================
-
-    private void loadDummyData() {
-
-        nurseries.addAll(
-
-                new Nursery(
-                        "N001",
-                        "Green Garden Nursery",
-                        "Rahul Patil",
-                        "9876543210",
-                        "rahul@gmail.com",
-                        "Kothrud, Pune",
-                        "Pune",
-                        "1200",
-                        "Approved",
-                        "2026-12-01",
-                        "Organic and quality nursery.",
-                        "Approved by Admin"
-                ),
-
-                new Nursery(
-                        "N002",
-                        "Sai Nursery",
-                        "Amit Shinde",
-                        "9876543211",
-                        "amit@gmail.com",
-                        "Karad, Satara",
-                        "Satara",
-                        "850",
-                        "Pending",
-                        "2026-12-02",
-                        "Quality plants available.",
-                        "Not Reviewed"
-                ),
-
-                new Nursery(
-                        "N003",
-                        "Nature Plant Nursery",
-                        "Sneha Jadhav",
-                        "9876543212",
-                        "sneha@gmail.com",
-                        "Nashik Road",
-                        "Nashik",
-                        "1500",
-                        "Active",
-                        "2026-12-03",
-                        "Large nursery with many plants.",
-                        "Active Account"
-                ),
-
-                new Nursery(
-                        "N004",
-                        "Shree Nursery",
-                        "Prakash More",
-                        "9876543213",
-                        "prakash@gmail.com",
-                        "Kolhapur",
-                        "Kolhapur",
-                        "700",
-                        "Rejected",
-                        "2026-12-04",
-                        "Nursery registration submitted.",
-                        "Documents incomplete"
-                ),
-
-                new Nursery(
-                        "N005",
-                        "Green Earth Nursery",
-                        "Priya Pawar",
-                        "9876543214",
-                        "priya@gmail.com",
-                        "Sangli",
-                        "Sangli",
-                        "950",
-                        "Approved",
-                        "2026-12-05",
-                        "Nursery for local farmers.",
-                        "Approved by Admin"
-                ),
-
-                new Nursery(
-                        "N006",
-                        "Fresh Leaf Nursery",
-                        "Sagar Kale",
-                        "9876543215",
-                        "sagar@gmail.com",
-                        "Pune",
-                        "Pune",
-                        "1100",
-                        "Active",
-                        "2026-12-06",
-                        "Fresh and healthy plants.",
-                        "Active Account"
-                ),
-
-                new Nursery(
-                        "N007",
-                        "Sai Green Nursery",
-                        "Rohit Deshmukh",
-                        "9876543216",
-                        "rohit@gmail.com",
-                        "Satara",
-                        "Satara",
-                        "600",
-                        "Pending",
-                        "2026-12-07",
-                        "New nursery registration.",
-                        "Not Reviewed"
-                ),
-
-                new Nursery(
-                        "N008",
-                        "Nature Care Nursery",
-                        "Pooja Patil",
-                        "9876543217",
-                        "pooja@gmail.com",
-                        "Nashik",
-                        "Nashik",
-                        "1800",
-                        "Approved",
-                        "2026-12-08",
-                        "Providing quality plants.",
-                        "Approved by Admin"
-                ),
-
-                new Nursery(
-                        "N009",
-                        "Royal Green Nursery",
-                        "Vijay Shinde",
-                        "9876543218",
-                        "vijay@gmail.com",
-                        "Kolhapur",
-                        "Kolhapur",
-                        "750",
-                        "Active",
-                        "2026-12-09",
-                        "Local nursery services.",
-                        "Active Account"
-                ),
-
-                new Nursery(
-                        "N010",
-                        "Farm Fresh Nursery",
-                        "Neha More",
-                        "9876543219",
-                        "neha@gmail.com",
-                        "Sangli",
-                        "Sangli",
-                        "1300",
-                        "Rejected",
-                        "2026-12-10",
-                        "Registration under review.",
-                        "Verification failed"
-                ),
-
-                new Nursery(
-                        "N011",
-                        "Green Valley Nursery",
-                        "Ajay Pawar",
-                        "9876543220",
-                        "ajay@gmail.com",
-                        "Pune",
-                        "Pune",
-                        "900",
-                        "Pending",
-                        "2026-12-11",
-                        "New nursery owner.",
-                        "Not Reviewed"
-                ),
-
-                new Nursery(
-                        "N012",
-                        "Blooming Garden",
-                        "Kiran Jadhav",
-                        "9876543221",
-                        "kiran@gmail.com",
-                        "Satara",
-                        "Satara",
-                        "1050",
-                        "Approved",
-                        "2026-12-12",
-                        "Registered nursery.",
-                        "Approved by Admin"
-                )
-        );
-    }
-
-    // =====================================================
     // 23. NURSERY MODEL CLASS
     // =====================================================
 
@@ -1820,12 +1690,20 @@ public class AdminNurseryManagement {
             return owner;
         }
 
+        public SimpleStringProperty emailProperty() {
+            return email;
+        }
+
         public SimpleStringProperty mobileProperty() {
             return mobile;
         }
 
         public SimpleStringProperty locationProperty() {
             return location;
+        }
+
+        public SimpleStringProperty dateProperty() {
+            return date;
         }
 
         public SimpleStringProperty plantsProperty() {

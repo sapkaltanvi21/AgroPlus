@@ -18,9 +18,11 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 import java.time.LocalDate;
-import java.util.function.Consumer;
+import java.util.Comparator;
+import java.util.TreeSet;
 
-import io.grpc.netty.shaded.io.netty.handler.codec.socksx.v5.Socks5PasswordAuthRequestDecoder.State;
+import com.controller.UserController;
+import com.model.UserModel;
 
 public class FarmerManagementPage {
 
@@ -42,8 +44,7 @@ public class FarmerManagementPage {
         private Label totalLabel;
         private Label activeLabel;
         private Label pendingLabel;
-        private Label approvedLabel;
-        private Label rejectedLabel;
+        private HBox overviewCards;
 
         private TextField searchField;
         private ComboBox<String> statusFilter;
@@ -52,10 +53,9 @@ public class FarmerManagementPage {
         private TableView<Farmer> farmerTable;
 
         public ScrollPane getPageContent() {
-                if (farmers.isEmpty()) {
-                        loadDummyData();
-                }
-                return createMainContent();
+                ScrollPane page = createMainContent();
+                loadFarmers();
+                return page;
         }
 
 
@@ -105,12 +105,11 @@ public class FarmerManagementPage {
         private HBox createOverviewCards() {
 
                 HBox cards = new HBox(15);
+                overviewCards = cards;
 
                 totalLabel = new Label("0");
                 activeLabel = new Label("0");
                 pendingLabel = new Label("0");
-                approvedLabel = new Label("0");
-                rejectedLabel = new Label("0");
 
                 cards.getChildren().addAll(
 
@@ -120,14 +119,8 @@ public class FarmerManagementPage {
                                 createCard("🌱", "Active Farmers",
                                                 activeLabel, "#DCEFE5"),
 
-                                createCard("⏳", "Pending Farmers",
-                                                pendingLabel, PINK),
-
-                                createCard("✓", "Approved Farmers",
-                                                approvedLabel, "#E4EEDB"),
-
-                                createCard("✕", "Rejected Farmers",
-                                                rejectedLabel, "#F8E1DF"));
+                                createCard("⏸", "Pending Farmers",
+                                                pendingLabel, PINK));
 
                 updateCards();
 
@@ -240,31 +233,19 @@ KrushiNextTheme.applyInput(searchField);
                 searchField.setPrefWidth(280);
 KrushiNextTheme.applyInput(searchField);
 
-                // Add Farmer Button
-
-                Button addButton = new Button("+ Add New Farmer");
-                KrushiNextTheme.applyPrimaryButton(addButton);
-
-                addButton.setOnAction(e -> showFarmerForm(null));
-
                 HBox filters = new HBox(12);
 
                 filters.setAlignment(Pos.CENTER_LEFT);
 
-                Region spacer = new Region();
-
-                HBox.setHgrow(spacer, Priority.ALWAYS);
-
                 filters.getChildren().addAll(
                                 searchField,
                                 statusFilter,
-                                locationFilter,
-                                spacer,
-                                addButton);
+                                locationFilter);
 
                 // Table
 
                 createFarmerTable();
+                farmerTable.setPlaceholder(new Label("Loading farmer profiles from Firebase..."));
 
                 section.getChildren().addAll(
                                 title,
@@ -376,6 +357,10 @@ KrushiNextTheme.applyInput(searchField);
 
                                                 case "Pending":
                                                         color = KrushiNextTheme.WARNING_AMBER;
+                                                        break;
+
+                                                case "Not provided":
+                                                        color = KrushiNextTheme.MUTED_TEXT;
                                                         break;
 
                                                 default:
@@ -513,30 +498,125 @@ KrushiNextTheme.applyInput(searchField);
 
         private void applyFilters() {
 
-                String search = searchField.getText()
+                String search = safe(farmerFieldText(searchField.getText()))
                                 .toLowerCase()
                                 .trim();
 
-                String status = statusFilter.getValue();
+                String status = statusFilter.getValue() == null
+                                ? "All Status" : statusFilter.getValue();
 
-                String location = locationFilter.getValue();
+                String location = locationFilter.getValue() == null
+                                ? "All Locations" : locationFilter.getValue();
 
                 filteredFarmers.setPredicate(f -> {
 
-                        boolean matchesSearch = f.getName().toLowerCase().contains(search)
-                                        || f.getId().toLowerCase().contains(search)
-                                        || f.getMobile().contains(search);
+                        boolean matchesSearch = safe(f.getName()).toLowerCase().contains(search)
+                                        || safe(f.getId()).toLowerCase().contains(search)
+                                        || safe(f.getMobile()).contains(search);
 
                         boolean matchesStatus = status.equals("All Status")
-                                        || f.getStatus().equals(status);
+                                        || safe(f.getStatus()).equalsIgnoreCase(status);
 
                         boolean matchesLocation = location.equals("All Locations")
-                                        || f.getLocation().equals(location);
+                                        || safe(f.getLocation()).equalsIgnoreCase(location);
 
                         return matchesSearch
                                         && matchesStatus
                                         && matchesLocation;
                 });
+        }
+
+        private String farmerFieldText(String value) {
+                return value == null ? "" : value;
+        }
+
+        private String safe(String value) {
+                return value == null ? "" : value;
+        }
+
+        private void loadFarmers() {
+                farmers.clear();
+                farmerTable.setPlaceholder(new Label("Loading farmer profiles from Firebase..."));
+                updateCards();
+
+                javafx.concurrent.Task<java.util.List<UserModel>> task =
+                        new javafx.concurrent.Task<>() {
+                                @Override
+                                protected java.util.List<UserModel> call() {
+                                        return new UserController().getFarmers();
+                                }
+                        };
+
+                task.setOnSucceeded(event -> {
+                        java.util.List<Farmer> loaded = task.getValue().stream()
+                                        .map(FarmerManagementPage.this::toFarmer)
+                                        .sorted(Comparator.comparing(Farmer::getName,
+                                                        String.CASE_INSENSITIVE_ORDER))
+                                        .toList();
+                        farmers.setAll(loaded);
+                        updateFilterOptions();
+                        farmerTable.refresh();
+                        updateCards();
+                        farmerTable.setPlaceholder(new Label(loaded.isEmpty()
+                                        ? "No registered Farmer profiles found."
+                                        : "No farmers match the current filters."));
+                        applyFilters();
+                });
+
+                task.setOnFailed(event -> {
+                        farmers.clear();
+                        updateCards();
+                        Throwable error = task.getException();
+                        String message = error == null || error.getMessage() == null
+                                        ? "Unable to load farmer profiles from Firestore."
+                                        : "Unable to load farmer profiles: " + error.getMessage();
+                        Label errorLabel = new Label(message);
+                        errorLabel.setWrapText(true);
+                        farmerTable.setPlaceholder(errorLabel);
+                });
+
+                Thread loader = new Thread(task, "farmer-management-firestore-loader");
+                loader.setDaemon(true);
+                loader.start();
+        }
+
+        private Farmer toFarmer(UserModel user) {
+                String notProvided = "Not provided";
+                return new Farmer(
+                                safe(user.getUid()),
+                                valueOrFallback(user.getName(), notProvided),
+                                valueOrFallback(user.getMobile(), notProvided),
+                                valueOrFallback(user.getEmail(), notProvided),
+                                valueOrFallback(user.getLocation(), notProvided),
+                                notProvided,
+                                valueOrFallback(user.getTotalLand(), notProvided),
+                                valueOrFallback(user.getMainCrop(), notProvided),
+                                notProvided,
+                                notProvided,
+                                notProvided,
+                                valueOrFallback(user.getAccountStatus(), notProvided));
+        }
+
+        private String valueOrFallback(String value, String fallback) {
+                return value == null || value.isBlank() ? fallback : value;
+        }
+
+        private void updateFilterOptions() {
+                String selectedStatus = statusFilter.getValue();
+                TreeSet<String> statuses = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                for (Farmer farmer : farmers) statuses.add(valueOrFallback(farmer.getStatus(), "Not provided"));
+                statusFilter.getItems().setAll("All Status");
+                statusFilter.getItems().addAll(statuses);
+                statusFilter.setValue(selectedStatus != null && statuses.contains(selectedStatus)
+                                ? selectedStatus : "All Status");
+
+                String selectedLocation = locationFilter.getValue();
+                TreeSet<String> locations = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                for (Farmer farmer : farmers) locations.add(valueOrFallback(farmer.getLocation(), "Not provided"));
+                locationFilter.getItems().setAll("All Locations");
+                locationFilter.getItems().addAll(locations);
+                locationFilter.setValue(selectedLocation != null && locations.contains(selectedLocation)
+                                ? selectedLocation : "All Locations");
         }
 
         // ================= UPDATE CARDS =================
@@ -545,28 +625,33 @@ KrushiNextTheme.applyInput(searchField);
 
                 totalLabel.setText(String.valueOf(farmers.size()));
 
-                activeLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Active"))
-                                                .count()));
+                long active = countStatus("Active");
+                long pending = countStatus("Pending");
+                activeLabel.setText(String.valueOf(active));
+                pendingLabel.setText(String.valueOf(pending));
+                if (overviewCards != null) {
+                        Tooltip.install(overviewCards, new Tooltip(statusSummary()));
+                }
 
-                pendingLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Pending"))
-                                                .count()));
+        }
 
-                approvedLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Approved"))
-                                                .count()));
+        private long countStatus(String expected) {
+                return farmers.stream().filter(f -> statusIs(f.getStatus(), expected)).count();
+        }
 
-                rejectedLabel.setText(String.valueOf(
-                                farmers.stream()
-                                                .filter(f -> f.getStatus().equals("Rejected"))
-                                                .count()));
+        private String statusSummary() {
+                return "Account status counts — Active: " + countStatus("Active")
+                                + ", Pending: " + countStatus("Pending")
+                                + ", Approved: " + countStatus("Approved")
+                                + ", Rejected: " + countStatus("Rejected")
+                                + ", Inactive: " + countStatus("Inactive");
         }
 
         // ================= PROFILE =================
+
+        private boolean statusIs(String value, String expected) {
+                return value != null && expected.equalsIgnoreCase(value.trim());
+        }
 
         private void showProfile(Farmer f) {
 
@@ -810,103 +895,6 @@ KrushiNextTheme.applyInput(searchField);
                 alert.setContentText(message);
 
                 alert.showAndWait();
-        }
-
-        // ================= DUMMY DATA =================
-
-        private void loadDummyData() {
-
-                farmers.addAll(
-
-                                new Farmer("F001", "Rahul Patil",
-                                                "9876543210", "rahul@gmail.com",
-                                                "Pune", "Kothrud", "3 Acres",
-                                                "Wheat", "Male", "Drip",
-                                                "2026-12-01", "Active"),
-
-                                new Farmer("F002", "Sneha Jadhav",
-                                                "9876543211", "sneha@gmail.com",
-                                                "Satara", "Karad", "2 Acres",
-                                                "Rice", "Female", "Canal",
-                                                "2026-12-02", "Approved"),
-
-                                new Farmer("F003", "Amit Shinde",
-                                                "9876543212", "amit@gmail.com",
-                                                "Nashik", "Sinnar", "5 Acres",
-                                                "Onion", "Male", "Drip",
-                                                "2026-12-03", "Pending"),
-
-                                new Farmer("F004", "Priya More",
-                                                "9876543213", "priya@gmail.com",
-                                                "Kolhapur", "Karveer", "4 Acres",
-                                                "Sugarcane", "Female", "Canal",
-                                                "2026-12-04", "Active"),
-
-                                new Farmer("F005", "Vikas Pawar",
-                                                "9876543214", "vikas@gmail.com",
-                                                "Sangli", "Miraj", "6 Acres",
-                                                "Grapes", "Male", "Drip",
-                                                "2026-12-05", "Rejected"),
-
-                                new Farmer("F006", "Rohit Deshmukh",
-                                                "9876543215", "rohit@gmail.com",
-                                                "Pune", "Haveli", "3 Acres",
-                                                "Tomato", "Male", "Sprinkler",
-                                                "2026-12-06", "Approved"),
-
-                                new Farmer("F007", "Pooja Kadam",
-                                                "9876543216", "pooja@gmail.com",
-                                                "Satara", "Wai", "2 Acres",
-                                                "Soybean", "Female", "Rainfed",
-                                                "2026-12-07", "Pending"),
-
-                                new Farmer("F008", "Sagar Bhosale",
-                                                "9876543217", "sagar@gmail.com",
-                                                "Nashik", "Dindori", "5 Acres",
-                                                "Grapes", "Male", "Drip",
-                                                "2026-12-08", "Active"),
-
-                                new Farmer("F009", "Neha Gaikwad",
-                                                "9876543218", "neha@gmail.com",
-                                                "Kolhapur", "Ichalkaranji", "3 Acres",
-                                                "Rice", "Female", "Canal",
-                                                "2026-12-09", "Approved"),
-
-                                new Farmer("F010", "Akash Chavan",
-                                                "9876543219", "akash@gmail.com",
-                                                "Pune", "Katraj", "4 Acres",
-                                                "Wheat", "Male", "Drip",
-                                                "2026-12-10", "Pending"),
-
-                                new Farmer("F011", "Kiran Patil",
-                                                "9876543220", "kiran@gmail.com",
-                                                "Satara", "Phaltan", "7 Acres",
-                                                "Sugarcane", "Male", "Canal",
-                                                "2026-12-11", "Active"),
-
-                                new Farmer("F012", "Anjali More",
-                                                "9876543221", "anjali@gmail.com",
-                                                "Sangli", "Tasgaon", "2 Acres",
-                                                "Turmeric", "Female", "Drip",
-                                                "2026-12-12", "Rejected"),
-
-                                new Farmer("F013", "Nitin Shinde",
-                                                "9876543222", "nitin@gmail.com",
-                                                "Nashik", "Yeola", "5 Acres",
-                                                "Onion", "Male", "Rainfed",
-                                                "2026-12-13", "Approved"),
-
-                                new Farmer("F014", "Meena Pawar",
-                                                "9876543223", "meena@gmail.com",
-                                                "Pune", "Bhor", "3 Acres",
-                                                "Vegetables", "Female", "Drip",
-                                                "2026-12-14", "Active"),
-
-                                new Farmer("F015", "Ajay Jadhav",
-                                                "9876543224", "ajay@gmail.com",
-                                                "Kolhapur", "Panhala", "6 Acres",
-                                                "Rice", "Male", "Canal",
-                                                "2026-12-15", "Pending"));
         }
 
         // ================= FARMER MODEL =================

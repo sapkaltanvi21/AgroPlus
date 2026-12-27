@@ -7,8 +7,15 @@ import java.net.http.HttpResponse;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
+
+import com.model.NotificationModel;
 
 public class AuthController {
 
@@ -41,6 +48,8 @@ public class AuthController {
     private String userEmail;
     private String errorMessage;
     private String userRole;
+    private boolean registrationAccountCreated;
+    private boolean userProfileMissing;
 
     // ==========================================
     // SIGN UP
@@ -72,14 +81,12 @@ public class AuthController {
 
             JSONObject result = new JSONObject(response.body());
 
-            System.out.println("SIGN UP STATUS: " + response.statusCode());
-            System.out.println("SIGN UP RESPONSE: " + response.body());
-
             if (response.statusCode() == 200) {
 
                 idToken = result.getString("idToken");
                 localId = result.getString("localId");
                 userEmail = result.getString("email");
+                registrationAccountCreated = true;
 
                 errorMessage = null;
 
@@ -98,6 +105,24 @@ public class AuthController {
 
             return false;
         }
+    }
+
+    /**
+     * Creates an Auth account once, or signs in to an existing account when
+     * Firebase reports EMAIL_EXISTS so its Firestore profile can be retried.
+     */
+    public boolean authenticateForRegistration(String email, String password) {
+        registrationAccountCreated = false;
+        if (signUp(email, password)) {
+            registrationAccountCreated = true;
+            return true;
+        }
+
+        if (!"This email is already registered.".equals(errorMessage)) {
+            return false;
+        }
+
+        return signIn(email, password);
     }
 
     // ==========================================
@@ -169,7 +194,8 @@ public class AuthController {
                 mobile,
                 email,
                 role,
-                null
+                null,
+                registrationAccountCreated
         );
     }
 
@@ -188,8 +214,53 @@ public class AuthController {
                 mobile,
                 email,
                 "nursery",
-                nurseryName
+                nurseryName,
+                registrationAccountCreated
         );
+    }
+
+    /** Saves the expected role profile without replacing a different role. */
+    public boolean saveRegistrationProfile(
+            String name,
+            String nurseryName,
+            String mobile,
+            String email,
+            String role) {
+        if (!isValidRole(role)) {
+            errorMessage = "Invalid user role.";
+            return false;
+        }
+        if (idToken == null || localId == null || localId.isBlank()) {
+            errorMessage = "Please register or login first.";
+            return false;
+        }
+
+        boolean isNewProfile = registrationAccountCreated;
+        if (!registrationAccountCreated) {
+            String existingRole = getUserRole();
+            if (existingRole != null) {
+                if (!existingRole.equalsIgnoreCase(role)) {
+                    errorMessage = "This Firebase account already has a different user role. Its profile was not changed.";
+                    return false;
+                }
+                errorMessage = null;
+                return true;
+            }
+            if (existingRole == null && !isMissingProfileError(errorMessage)) {
+                return false;
+            }
+            isNewProfile = userProfileMissing;
+        }
+
+        return saveProfile(name, mobile, email, role, nurseryName, isNewProfile);
+    }
+
+    private boolean isMissingProfileError(String error) {
+        if (error == null) return false;
+        String normalized = error.trim().toLowerCase();
+        return normalized.equals("not_found")
+                || normalized.equals("user role not found.")
+                || normalized.contains("document not found");
     }
 
     // ==========================================
@@ -201,7 +272,8 @@ public class AuthController {
             String mobile,
             String email,
             String role,
-            String nurseryName) {
+            String nurseryName,
+            boolean setCreatedAt) {
 
         try {
 
@@ -240,7 +312,7 @@ public class AuthController {
                     "role",
                     new JSONObject().put(
                             "stringValue",
-                            role.toLowerCase()
+                            role.toLowerCase(Locale.ROOT)
                     )
             );
 
@@ -248,6 +320,16 @@ public class AuthController {
                     "uid",
                     new JSONObject().put("stringValue", localId)
             );
+
+            if (setCreatedAt
+                    && ("farmer".equalsIgnoreCase(role)
+                            || "nursery".equalsIgnoreCase(role)
+                            || "delivery".equalsIgnoreCase(role))) {
+                fields.put(
+                        "accountStatus",
+                        new JSONObject().put("stringValue", "Pending")
+                );
+            }
 
             // SAVE NURSERY NAME SEPARATELY
 
@@ -262,31 +344,47 @@ public class AuthController {
                 );
             }
 
-            JSONObject document = new JSONObject();
+            HttpRequest request;
+            if (setCreatedAt) {
+                String documentName = "projects/" + PROJECT_ID
+                        + "/databases/(default)/documents/users/" + localId;
+                JSONArray fieldPaths = new JSONArray();
+                for (String fieldName : fields.keySet()) fieldPaths.put(fieldName);
 
-            document.put("fields", fields);
-
-            String url =
-                    "https://firestore.googleapis.com/v1/projects/"
-                    + PROJECT_ID
-                    + "/databases/(default)/documents/users/"
-                    + URLEncoder.encode(
-                            localId,
-                            StandardCharsets.UTF_8
-                    );
-
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + idToken)
-                    .method(
-                            "PATCH",
-                            HttpRequest.BodyPublishers.ofString(
-                                    document.toString()
-                            )
-                    )
-                    .build();
+                JSONObject update = new JSONObject()
+                        .put("name", documentName)
+                        .put("fields", fields);
+                JSONObject write = new JSONObject()
+                        .put("update", update)
+                        .put("updateMask", new JSONObject().put("fieldPaths", fieldPaths))
+                        .put("updateTransforms", new JSONArray().put(
+                                new JSONObject()
+                                        .put("fieldPath", "createdAt")
+                                        .put("setToServerValue", "REQUEST_TIME")));
+                JSONObject commit = new JSONObject()
+                        .put("writes", new JSONArray().put(write));
+                request = HttpRequest.newBuilder()
+                        .uri(URI.create("https://firestore.googleapis.com/v1/projects/"
+                                + PROJECT_ID + "/databases/(default)/documents:commit"))
+                        .timeout(Duration.ofSeconds(30))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + idToken)
+                        .POST(HttpRequest.BodyPublishers.ofString(commit.toString()))
+                        .build();
+            } else {
+                JSONObject document = new JSONObject().put("fields", fields);
+                String url = "https://firestore.googleapis.com/v1/projects/"
+                        + PROJECT_ID
+                        + "/databases/(default)/documents/users/"
+                        + URLEncoder.encode(localId, StandardCharsets.UTF_8);
+                request = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofSeconds(30))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + idToken)
+                        .method("PATCH", HttpRequest.BodyPublishers.ofString(document.toString()))
+                        .build();
+            }
 
             HttpResponse<String> response = client.send(
                     request,
@@ -296,6 +394,9 @@ public class AuthController {
             if (response.statusCode() == 200) {
 
                 errorMessage = null;
+                if (setCreatedAt) saveAdminRegistrationNotification(role, name, localId, response.body());
+                registrationAccountCreated = false;
+                userProfileMissing = false;
 
                 return true;
             }
@@ -316,11 +417,73 @@ public class AuthController {
         }
     }
 
+    private void saveAdminRegistrationNotification(
+            String role, String userName, String userId, String commitResponse) {
+        String normalizedRole = role == null ? "" : role.trim().toLowerCase(Locale.ROOT);
+        if (!"farmer".equals(normalizedRole)
+                && !"nursery".equals(normalizedRole)
+                && !"delivery".equals(normalizedRole)) return;
+
+        String userType;
+        if ("farmer".equals(normalizedRole)) {
+            userType = "Farmer";
+        } else if ("nursery".equals(normalizedRole)) {
+            userType = "Nursery";
+        } else {
+            userType = "Delivery Partner";
+        }
+        String registeredAt = registrationDateTime(commitResponse);
+        String safeName = userName == null || userName.isBlank() ? "A user" : userName.trim();
+        NotificationModel notification = new NotificationModel();
+        notification.setTitle("New " + userType + " Registration");
+        notification.setMessage(safeName + " registered as a " + userType
+                + " on " + registeredAt + ". Registration status: Registered successfully.");
+        notification.setType("REGISTRATION_" + normalizedRole.toUpperCase(Locale.ROOT));
+        notification.setRelatedUserId(userId);
+        notification.setRead(false);
+        String targetPage = "farmer".equals(normalizedRole) ? "Farmer Management"
+                : "nursery".equals(normalizedRole) ? "Nursery Management" : "Admin Dashboard";
+        notification.setTargetPage(targetPage);
+
+        try {
+            new NotificationController().saveRegistrationNotification(notification);
+        } catch (RuntimeException error) {
+            // The account write has already succeeded; notification failure must not undo registration.
+            System.err.println("Could not save Admin registration notification: " + error.getMessage());
+        }
+    }
+
+    private String registrationDateTime(String commitResponse) {
+        String timestamp = null;
+        try {
+            JSONObject result = new JSONObject(commitResponse);
+            JSONArray writes = result.optJSONArray("writeResults");
+            if (writes != null && !writes.isEmpty()) {
+                JSONObject write = writes.optJSONObject(0);
+                JSONArray transforms = write == null ? null : write.optJSONArray("transformResults");
+                if (transforms != null && !transforms.isEmpty()) {
+                    JSONObject transform = transforms.optJSONObject(0);
+                    if (transform != null) timestamp = transform.optString("timestampValue", null);
+                }
+            }
+            if (timestamp == null || timestamp.isBlank()) timestamp = result.optString("commitTime", null);
+            if (timestamp != null && !timestamp.isBlank()) {
+                return DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm:ss a")
+                        .withZone(ZoneId.systemDefault())
+                        .format(Instant.parse(timestamp));
+            }
+        } catch (Exception ignored) {
+            // Keep the account save successful even if an optional display timestamp is absent.
+        }
+        return "time unavailable";
+    }
+
     // ==========================================
     // GET USER ROLE FROM FIRESTORE
     // ==========================================
 
     public String getUserRole() {
+        userProfileMissing = false;
 
         try {
 
@@ -385,7 +548,7 @@ public class AuthController {
             }
 
             JSONObject result = new JSONObject(response.body());
-
+            userProfileMissing = response.statusCode() == 404;
             setFirebaseError(result);
 
             return null;
@@ -453,11 +616,6 @@ public class AuthController {
     // ==========================================
 
     private void setFirebaseError(JSONObject result) {
-
-    System.out.println("\n========== FIREBASE ERROR ==========");
-    System.out.println(result.toString(2));
-    System.out.println("====================================");
-
     JSONObject error = result.optJSONObject("error");
 
     String firebaseError = "";
@@ -469,7 +627,6 @@ public class AuthController {
                 ""
         );
 
-        System.out.println("Firebase Message: " + firebaseError);
     }
 
     if (firebaseError.startsWith("WEAK_PASSWORD")) {
@@ -490,6 +647,12 @@ public class AuthController {
 
         case "INVALID_EMAIL":
             errorMessage = "Please enter a valid email address.";
+            break;
+
+        case "INVALID_LOGIN_CREDENTIALS":
+        case "EMAIL_NOT_FOUND":
+        case "INVALID_PASSWORD":
+            errorMessage = "Email or password is incorrect. Check the account details and try again.";
             break;
 
         case "PERMISSION_DENIED":
@@ -520,6 +683,8 @@ public class AuthController {
         userRole = null;
 
         errorMessage = null;
+        registrationAccountCreated = false;
+        userProfileMissing = false;
     }
 
     // ==========================================

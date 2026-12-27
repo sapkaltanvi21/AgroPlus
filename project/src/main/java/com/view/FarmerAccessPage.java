@@ -52,7 +52,7 @@ public class FarmerAccessPage {
         );
 
         backButton.setOnAction(e ->
-                new HomePage().show(primaryStage)
+                new FarmerAccessPage().show(primaryStage)
         );
 
         // BACKGROUND IMAGE
@@ -440,73 +440,12 @@ public class FarmerAccessPage {
     @Override
     protected Boolean call() {
 
-        // STEP 1: TRY NEW REGISTRATION
-
-        boolean registered =
-                authController.signUp(
-                        email,
-                        password
-                );
-
-        // STEP 2: IF ACCOUNT ALREADY EXISTS
-
-        if (!registered) {
-
-            String error =
-                    authController.getErrorMessage();
-
-            if (error != null &&
-                    (error.contains("EMAIL_EXISTS") ||
-                     error.equals("This email is already registered."))) {
-
-                System.out.println("Account already exists. Trying login...");
-
-                boolean loggedIn =
-                        authController.signIn(
-                                email,
-                                password
-                        );
-
-                if (!loggedIn) {
-
-                    System.out.println("Existing account login failed.");
-
-                    return false;
-                }
-
-                System.out.println("Existing account login successful.");
-
-            } else {
-
-                System.out.println("Registration Error: " + error);
-
-                return false;
-            }
+        if (!authController.authenticateForRegistration(email, password)) {
+            return false;
         }
 
-        // STEP 3: SAVE FARMER PROFILE
-
-        boolean profileSaved =
-                authController.saveUserProfile(
-                        name,
-                        mobile,
-                        email,
-                        "farmer"
-                );
-
-        if (profileSaved) {
-
-            System.out.println("Farmer profile saved successfully!");
-
-        } else {
-
-            System.out.println(
-                    "Profile Save Failed: "
-                    + authController.getErrorMessage()
-            );
-        }
-
-        return profileSaved;
+        return authController.saveRegistrationProfile(
+                name, null, mobile, email, "farmer");
     }
 };
 
@@ -691,7 +630,7 @@ public class FarmerAccessPage {
                         // STEP 3: OPEN FARMER DASHBOARD
 
                         FarmerDashboard dashboard =
-                                new FarmerDashboard(authController.getLocalId());
+                                new FarmerDashboard(authController);
 
                         dashboard.show(primaryStage);
 

@@ -9,6 +9,10 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.concurrent.Task;
+
+import com.controller.NotificationController;
+import com.model.NotificationModel;
 
 public class AdminNotifications {
 
@@ -24,12 +28,16 @@ public class AdminNotifications {
 
     private VBox mainContent;
     private VBox notificationList;
+    private VBox pageRoot;
 
     private Label totalCount;
     private Label unreadCount;
     private Label readCount;
+    private boolean loadingNotifications = true;
+    private String notificationLoadError;
+    private ComboBox<String> notificationFilter;
 
-    private ObservableList<NotificationData> notifications =
+    private ObservableList<NotificationModel> notifications =
             FXCollections.observableArrayList();
 
     // =========================================
@@ -37,15 +45,13 @@ public class AdminNotifications {
     // =========================================
 
     public VBox getPageContent() {
+        if (pageRoot != null) return pageRoot;
 
         mainContent = new VBox(18);
         mainContent.setPadding(new Insets(18, 24, 24, 24));
         mainContent.setFillWidth(true);
         mainContent.setMinWidth(0);
         mainContent.setStyle("-fx-background-color: transparent;");
-
-        // Sample Notifications
-        loadNotifications();
 
         // Page Header
         HBox header = createHeader();
@@ -86,7 +92,9 @@ public class AdminNotifications {
         VBox page = new VBox(scrollPane);
         KrushiNextTheme.applyDashboardBackground(page);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
-        return page;
+        pageRoot = page;
+        loadNotifications();
+        return pageRoot;
     }
 
     // =========================================
@@ -120,7 +128,7 @@ public class AdminNotifications {
 
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button clearButton = new Button("Clear All Read");
+        Button clearButton = new Button("Clear Read Notifications");
 
         KrushiNextTheme.applySecondaryButton(clearButton);
 
@@ -293,11 +301,21 @@ public class AdminNotifications {
 
         notificationList.setFillWidth(true);
 
+        notificationFilter = new ComboBox<>();
+        notificationFilter.getItems().addAll("All", "Orders", "Payments", "Delivery", "Unread");
+        notificationFilter.setValue("All");
+        notificationFilter.setPrefWidth(160);
+        KrushiNextTheme.applyInput(notificationFilter);
+        notificationFilter.valueProperty().addListener((obs, oldValue, newValue) -> refreshNotificationList());
+        HBox filterRow = new HBox(10, new Label("Show:"), notificationFilter);
+        filterRow.setAlignment(Pos.CENTER_LEFT);
+
         // Notification List
         refreshNotificationList();
 
         section.getChildren().addAll(
                 heading,
+                filterRow,
                 notificationList
         );
 
@@ -305,55 +323,37 @@ public class AdminNotifications {
     }
 
     // =========================================
-    // LOAD SAMPLE NOTIFICATIONS
+    // FIRESTORE NOTIFICATIONS
     // =========================================
-
     private void loadNotifications() {
+        loadingNotifications = true;
+        notificationLoadError = null;
+        refreshNotificationList();
 
-        notifications.clear();
+        Task<java.util.List<NotificationModel>> task = new Task<>() {
+            @Override
+            protected java.util.List<NotificationModel> call() {
+                return new NotificationController().getAllNotifications();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            loadingNotifications = false;
+            notifications.setAll(task.getValue());
+            refreshNotificationList();
+        });
+        task.setOnFailed(event -> {
+            loadingNotifications = false;
+            notificationLoadError = "Notifications could not be loaded.";
+            notifications.clear();
+            refreshNotificationList();
+        });
+        Thread loader = new Thread(task, "admin-notifications-loader");
+        loader.setDaemon(true);
+        loader.start();
+    }
 
-        notifications.addAll(
-
-                new NotificationData(
-                        "New Farmer Registered",
-                        "A new farmer joined KrushiNext.",
-                        "21 Dec 2026",
-                        false,
-                        "👨‍🌾"
-                ),
-
-                new NotificationData(
-                        "Nursery Verification",
-                        "New nursery verification request.",
-                        "20 Dec 2026",
-                        true,
-                        "🌱"
-                ),
-
-                new NotificationData(
-                        "New Order Received",
-                        "A new order has been placed.",
-                        "20 Dec 2026",
-                        false,
-                        "🛒"
-                ),
-
-                new NotificationData(
-                        "Buyback Agreement",
-                        "New buyback agreement created.",
-                        "19 Dec 2026",
-                        true,
-                        "🤝"
-                ),
-
-                new NotificationData(
-                        "Crop Progress Update",
-                        "Farmer updated crop progress.",
-                        "18 Dec 2026",
-                        true,
-                        "🌾"
-                )
-        );
+    public void refreshNotifications() {
+        if (notificationList != null) loadNotifications();
     }
 
     // =========================================
@@ -364,27 +364,20 @@ public class AdminNotifications {
 
         notificationList.getChildren().clear();
 
-        if (notifications.isEmpty()) {
-
-            Label emptyLabel = new Label(
-                    "No notifications available."
-            );
-
-            emptyLabel.setFont(Font.font("Arial", 14));
-
-            emptyLabel.setTextFill(Color.GRAY);
-
-            emptyLabel.setPadding(new Insets(30));
-
-            emptyLabel.setMaxWidth(Double.MAX_VALUE);
-
-            emptyLabel.setAlignment(Pos.CENTER);
-
-            notificationList.getChildren().add(emptyLabel);
-
+        if (loadingNotifications) {
+            showNotificationState("Loading notifications...");
+        } else if (notificationLoadError != null) {
+            showNotificationState(notificationLoadError);
+        } else if (notifications.isEmpty()) {
+            showNotificationState("No notifications yet.");
         } else {
-
-            for (NotificationData data : notifications) {
+            java.util.List<NotificationModel> visible = notifications.stream()
+                    .filter(this::matchesNotificationFilter)
+                    .toList();
+            if (visible.isEmpty()) {
+                showNotificationState("No notifications match this filter.");
+            }
+            for (NotificationModel data : visible) {
 
                 VBox notificationCard =
                         createNotificationCard(data);
@@ -398,11 +391,34 @@ public class AdminNotifications {
         updateSummary();
     }
 
+    private boolean matchesNotificationFilter(NotificationModel data) {
+        if (notificationFilter == null || notificationFilter.getValue() == null
+                || "All".equals(notificationFilter.getValue())) return true;
+        String type = data.getType() == null ? "" : data.getType().toUpperCase(java.util.Locale.ROOT);
+        return switch (notificationFilter.getValue()) {
+            case "Orders" -> type.startsWith("ORDER_");
+            case "Payments" -> type.startsWith("PAYMENT_");
+            case "Delivery" -> type.startsWith("DELIVERY_");
+            case "Unread" -> !data.isRead();
+            default -> true;
+        };
+    }
+
+    private void showNotificationState(String message) {
+        Label state = new Label(message);
+        state.setFont(Font.font("Arial", 14));
+        state.setTextFill(Color.GRAY);
+        state.setPadding(new Insets(30));
+        state.setMaxWidth(Double.MAX_VALUE);
+        state.setAlignment(Pos.CENTER);
+        notificationList.getChildren().add(state);
+    }
+
     // =========================================
     // SINGLE NOTIFICATION CARD
     // =========================================
 
-    private VBox createNotificationCard(NotificationData data) {
+    private VBox createNotificationCard(NotificationModel data) {
 
         VBox card = new VBox(7);
 
@@ -419,7 +435,7 @@ public class AdminNotifications {
         topRow.setAlignment(Pos.CENTER_LEFT);
 
         // Icon
-        Label icon = new Label(data.getIcon());
+        Label icon = new Label(iconForType(data.getType()));
 
         icon.setFont(Font.font(19));
 
@@ -435,7 +451,10 @@ public class AdminNotifications {
         HBox.setHgrow(title, Priority.ALWAYS);
 
         // Date
-        Label date = new Label(data.getDate());
+        com.google.cloud.Timestamp displayTimestamp = data.getOrderCreatedAt() != null
+                ? data.getOrderCreatedAt()
+                : data.getDeliveryUpdatedAt() != null ? data.getDeliveryUpdatedAt() : data.getCreatedAt();
+        Label date = new Label(formatDate(displayTimestamp));
 
         date.setFont(Font.font("Arial", 11));
 
@@ -453,7 +472,7 @@ public class AdminNotifications {
         bottomRow.setAlignment(Pos.CENTER_LEFT);
 
         Label description = new Label(
-                data.getDescription()
+                data.getMessage()
         );
 
         description.setFont(Font.font("Arial", 12));
@@ -497,16 +516,53 @@ public class AdminNotifications {
                 status
         );
 
-        // Click to mark as read
-        card.setOnMouseClicked(e -> {
+        VBox metadata = new VBox(2);
 
-            if (!data.isRead()) {
+        if (data.getRelatedOrderId() != null && !data.getRelatedOrderId().isBlank()) {
+            Label relatedOrder = new Label("Order ID: " + data.getRelatedOrderId());
+            relatedOrder.setFont(Font.font("Arial", 11));
+            relatedOrder.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
+            metadata.getChildren().add(relatedOrder);
+        }
 
-                data.setRead(true);
+        if (data.getTransactionId() != null && !data.getTransactionId().isBlank()) {
+            Label transaction = new Label("Transaction ID: " + data.getTransactionId());
+            transaction.setFont(Font.font("Arial", 11));
+            transaction.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
+            metadata.getChildren().add(transaction);
+        }
 
-                refreshNotificationList();
-            }
+        if (data.getDeliveryPartnerName() != null && !data.getDeliveryPartnerName().isBlank()) {
+            Label partner = new Label("Delivery Partner: " + data.getDeliveryPartnerName()
+                    + (data.getDeliveryPartnerId() == null || data.getDeliveryPartnerId().isBlank()
+                            ? "" : " (UID " + data.getDeliveryPartnerId() + ")"));
+            partner.setFont(Font.font("Arial", 11));
+            partner.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
+            metadata.getChildren().add(partner);
+        }
+        if (data.getDeliveryStatus() != null && !data.getDeliveryStatus().isBlank()) {
+            Label deliveryStatus = new Label("Delivery status: " + data.getDeliveryStatus()
+                    + (data.getPreviousDeliveryStatus() == null || data.getPreviousDeliveryStatus().isBlank()
+                            ? "" : " (from " + data.getPreviousDeliveryStatus() + ")"));
+            deliveryStatus.setFont(Font.font("Arial", 11));
+            deliveryStatus.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
+            metadata.getChildren().add(deliveryStatus);
+        }
+
+        Button markReadButton = new Button(data.isRead() ? "Read" : "Mark as Read");
+        markReadButton.setDisable(data.isRead());
+        KrushiNextTheme.applySecondaryButton(markReadButton);
+        markReadButton.setOnAction(event -> {
+            event.consume();
+            markNotificationAsRead(data);
         });
+        markReadButton.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_CLICKED,
+                javafx.event.Event::consume);
+        HBox actionRow = new HBox(markReadButton);
+        actionRow.setAlignment(Pos.CENTER_RIGHT);
+
+        // Click to mark as read
+        card.setOnMouseClicked(e -> markNotificationAsRead(data));
 
         // Bottom Border
         Region separator = new Region();
@@ -519,11 +575,9 @@ public class AdminNotifications {
                 "-fx-background-color: rgba(6,69,47,0.14);"
         );
 
-        card.getChildren().addAll(
-                topRow,
-                bottomRow,
-                separator
-        );
+        card.getChildren().addAll(topRow, bottomRow);
+        if (!metadata.getChildren().isEmpty()) card.getChildren().add(metadata);
+        card.getChildren().addAll(actionRow, separator);
 
         return card;
     }
@@ -541,29 +595,22 @@ public class AdminNotifications {
             return;
         }
 
-        int total = notifications.size();
-
-        int read = 0;
-
-        int unread = 0;
-
-        for (NotificationData data : notifications) {
-
-            if (data.isRead()) {
-
-                read++;
-
-            } else {
-
-                unread++;
-            }
+        if (loadingNotifications) {
+            totalCount.setText("...");
+            unreadCount.setText("...");
+            readCount.setText("...");
+            return;
         }
-
-        totalCount.setText(String.valueOf(total));
-
+        if (notificationLoadError != null) {
+            totalCount.setText("N/A");
+            unreadCount.setText("N/A");
+            readCount.setText("N/A");
+            return;
+        }
+        long unread = notifications.stream().filter(notification -> !notification.isRead()).count();
+        totalCount.setText(String.valueOf(notifications.size()));
         unreadCount.setText(String.valueOf(unread));
-
-        readCount.setText(String.valueOf(read));
+        readCount.setText(String.valueOf(notifications.size() - unread));
     }
 
     // =========================================
@@ -571,70 +618,57 @@ public class AdminNotifications {
     // =========================================
 
     private void clearAllRead() {
-
-        notifications.removeIf(
-                NotificationData::isRead
-        );
-
-        refreshNotificationList();
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() {
+                new NotificationController().deleteAllReadNotifications();
+                return null;
+            }
+        };
+        task.setOnSucceeded(event -> {
+            notifications.removeIf(NotificationModel::isRead);
+            refreshNotificationList();
+        });
+        task.setOnFailed(event -> showActionError("Could not clear read notifications."));
+        Thread worker = new Thread(task, "admin-notifications-clear-read");
+        worker.setDaemon(true);
+        worker.start();
     }
 
-    // =========================================
-    // NOTIFICATION MODEL CLASS
-    // =========================================
+    private void markNotificationAsRead(NotificationModel notification) {
+        if (notification.isRead()) return;
+        Task<Void> task = new Task<>() {
+            @Override
+            protected Void call() {
+                new NotificationController().markAsRead(notification.getNotificationId());
+                return null;
+            }
+        };
+        task.setOnSucceeded(event -> {
+            notification.setRead(true);
+            refreshNotificationList();
+        });
+        task.setOnFailed(event -> showActionError("Could not mark notification as read."));
+        Thread worker = new Thread(task, "admin-notification-mark-read");
+        worker.setDaemon(true);
+        worker.start();
+    }
 
-    private static class NotificationData {
+    private String iconForType(String type) {
+        return type != null && type.toUpperCase(java.util.Locale.ROOT).startsWith("REGISTRATION_")
+                ? "✓" : "●";
+    }
 
-        private String title;
+    private String formatDate(com.google.cloud.Timestamp timestamp) {
+        if (timestamp == null) return "Date unavailable";
+        return java.time.format.DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")
+                .withZone(java.time.ZoneId.systemDefault())
+                .format(timestamp.toDate().toInstant());
+    }
 
-        private String description;
-
-        private String date;
-
-        private boolean read;
-
-        private String icon;
-
-        public NotificationData(
-                String title,
-                String description,
-                String date,
-                boolean read,
-                String icon) {
-
-            this.title = title;
-
-            this.description = description;
-
-            this.date = date;
-
-            this.read = read;
-
-            this.icon = icon;
-        }
-
-        public String getTitle() {
-            return title;
-        }
-
-        public String getDescription() {
-            return description;
-        }
-
-        public String getDate() {
-            return date;
-        }
-
-        public boolean isRead() {
-            return read;
-        }
-
-        public void setRead(boolean read) {
-            this.read = read;
-        }
-
-        public String getIcon() {
-            return icon;
-        }
+    private void showActionError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR, message, ButtonType.OK);
+        alert.setHeaderText("Notification update failed");
+        alert.show();
     }
 }

@@ -1,5 +1,6 @@
 package com.model;
 
+import com.google.cloud.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -9,6 +10,7 @@ public class OrderModel {
     private String orderId;
     private String productId;
     private String farmerId;
+    private String nurseryUid;
     private String cropName;
     private String cropImageUrl;
     private double cropPrice;
@@ -20,8 +22,10 @@ public class OrderModel {
     private String deliveryAddress;
     private String city;
     private String paymentMethod;
+    private String transactionId;
     private String paymentStatus = "Pending";
     private String orderStatus = "Pending";
+    private Timestamp createdAt;
 
     public OrderModel() { }
 
@@ -30,6 +34,9 @@ public class OrderModel {
         values.put("orderId", orderId);
         values.put("productId", productId);
         values.put("farmerId", farmerId);
+        if (nurseryUid != null && !nurseryUid.isBlank()) {
+            values.put("nurseryUid", nurseryUid);
+        }
         values.put("cropName", cropName);
         values.put("cropImageUrl", cropImageUrl);
         values.put("cropPrice", cropPrice);
@@ -41,6 +48,7 @@ public class OrderModel {
         values.put("deliveryAddress", deliveryAddress);
         values.put("city", city);
         values.put("paymentMethod", paymentMethod);
+        if (transactionId != null && !transactionId.isBlank()) values.put("transactionId", transactionId);
         values.put("paymentStatus", paymentStatus);
         values.put("orderStatus", orderStatus);
         return values;
@@ -54,6 +62,8 @@ public class OrderModel {
     public void setProductId(String productId) { this.productId = productId; }
     public String getFarmerId() { return farmerId; }
     public void setFarmerId(String farmerId) { this.farmerId = farmerId; }
+    public String getNurseryUid() { return nurseryUid; }
+    public void setNurseryUid(String nurseryUid) { this.nurseryUid = nurseryUid; }
     public String getCropName() { return cropName; }
     public void setCropName(String cropName) { this.cropName = cropName; }
     public String getCropImageUrl() { return cropImageUrl; }
@@ -76,8 +86,12 @@ public class OrderModel {
     public void setCity(String city) { this.city = city; }
     public String getPaymentMethod() { return paymentMethod; }
     public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
     public String getOrderStatus() { return orderStatus; }
     public void setOrderStatus(String orderStatus) { this.orderStatus = orderStatus; }
+    public Timestamp getCreatedAt() { return createdAt; }
+    public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
 }

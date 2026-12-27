@@ -125,6 +125,7 @@ public class DeliveryAssignmentService {
             updates.put("assignmentStatus", "Accepted");
             updates.put("deliveryStatus", "Accepted");
             updates.put("acceptedAt", FieldValue.serverTimestamp());
+            updates.put("statusUpdatedAt", FieldValue.serverTimestamp());
             transaction.update(assignmentRef, updates);
             return Boolean.TRUE;
         });
@@ -158,6 +159,7 @@ public class DeliveryAssignmentService {
             Map<String, Object> updates = new HashMap<>();
             updates.put("deliveryStatus", nextStatus);
             updates.put(timestampField, FieldValue.serverTimestamp());
+            updates.put("statusUpdatedAt", FieldValue.serverTimestamp());
             if ("Delivered".equals(nextStatus)) updates.put("assignmentStatus", "Completed");
             transaction.update(ref, updates);
             return Boolean.TRUE;
@@ -184,6 +186,20 @@ public class DeliveryAssignmentService {
             return Boolean.TRUE;
         });
         complete(future, callback);
+    }
+
+    /** Reloads an assignment after a successful state write for notification details. */
+    public DeliveryAssignmentModel getAssignmentByDocumentId(String documentId) {
+        if (documentId == null || documentId.isBlank()) {
+            throw new IllegalArgumentException("Assignment document ID is required.");
+        }
+        try {
+            DocumentSnapshot document = db.collection(ASSIGNMENTS).document(documentId.trim()).get().get();
+            if (!document.exists()) throw new IllegalStateException("This delivery assignment no longer exists.");
+            return readAssignment(document);
+        } catch (Exception error) {
+            throw new IllegalStateException("Could not reload the saved delivery assignment.", error);
+        }
     }
 
     private static void complete(ApiFuture<Boolean> future,
@@ -231,6 +247,10 @@ public class DeliveryAssignmentService {
         assignment.setDeliveryStatus(defaultText(document.get("deliveryStatus"), "Pending"));
         Object assignedAt = document.get("assignedAt");
         if (assignedAt instanceof Timestamp) assignment.setAssignedAt((Timestamp) assignedAt);
+        Object acceptedAt = document.get("acceptedAt");
+        if (acceptedAt instanceof Timestamp) assignment.setAcceptedAt((Timestamp) acceptedAt);
+        Object statusUpdatedAt = document.get("statusUpdatedAt");
+        if (statusUpdatedAt instanceof Timestamp) assignment.setStatusUpdatedAt((Timestamp) statusUpdatedAt);
         Object deliveredAt = document.get("deliveredAt");
         if (deliveredAt instanceof Timestamp) assignment.setDeliveredAt((Timestamp) deliveredAt);
         Object charge = document.get("deliveryCharge");

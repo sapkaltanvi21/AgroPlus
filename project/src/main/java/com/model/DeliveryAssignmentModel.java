@@ -21,6 +21,8 @@ public class DeliveryAssignmentModel {
     private String assignmentStatus;
     private String deliveryStatus;
     private Timestamp assignedAt;
+    private Timestamp acceptedAt;
+    private Timestamp statusUpdatedAt;
     private Timestamp deliveredAt;
     private int deliveryCharge = 30;
     private boolean farmerNotified;
@@ -61,6 +63,10 @@ public class DeliveryAssignmentModel {
     public void setDeliveryStatus(String deliveryStatus) { this.deliveryStatus = deliveryStatus; }
     public Timestamp getAssignedAt() { return assignedAt; }
     public void setAssignedAt(Timestamp assignedAt) { this.assignedAt = assignedAt; }
+    public Timestamp getAcceptedAt() { return acceptedAt; }
+    public void setAcceptedAt(Timestamp acceptedAt) { this.acceptedAt = acceptedAt; }
+    public Timestamp getStatusUpdatedAt() { return statusUpdatedAt; }
+    public void setStatusUpdatedAt(Timestamp statusUpdatedAt) { this.statusUpdatedAt = statusUpdatedAt; }
     public Timestamp getDeliveredAt() { return deliveredAt; }
     public void setDeliveredAt(Timestamp deliveredAt) { this.deliveredAt = deliveredAt; }
     public int getDeliveryCharge() { return deliveryCharge; }

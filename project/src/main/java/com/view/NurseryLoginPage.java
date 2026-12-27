@@ -40,10 +40,8 @@ public class NurseryLoginPage {
     private Button loginButton;
     private Button registerButton;
 
-    // ==================================
-    // SHOW PAGE
-    // ==================================
-
+    // ===========================    // SHOW PAGE
+    // ===========================
     public void show(Stage stage) {
 
         primaryStage = stage;
@@ -331,10 +329,8 @@ public class NurseryLoginPage {
         primaryStage.show();
     }
 
-    // ==================================
-    // LOGIN FORM
-    // ==================================
-
+    // ===========================    // LOGIN FORM
+    // ===========================
     private void showLoginForm() {
 
         formContent.getChildren().clear();
@@ -388,10 +384,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // REGISTER FORM
-    // ==================================
-
+    // ===========================    // REGISTER FORM
+    // ===========================
     private void showRegisterForm() {
 
         formContent.getChildren().clear();
@@ -487,10 +481,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // NURSERY REGISTRATION
-    // ==================================
-
+    // ===========================    // NURSERY REGISTRATION
+    // ===========================
     private void registerNursery() {
 
         String name = fullName.getText().trim();
@@ -563,27 +555,18 @@ public class NurseryLoginPage {
 
                 AuthController auth = new AuthController();
 
-                // STEP 1: CREATE FIREBASE ACCOUNT
-
-                boolean registered = auth.signUp(
-                    email,
-                    password
-                );
-
-                if (!registered) {
-
-                    throw new RuntimeException(
-                        auth.getErrorMessage()
-                    );
+                // Creates a new Auth account, or signs in to the existing one
+                // so a previously failed Firestore profile write can be retried.
+                if (!auth.authenticateForRegistration(email, password)) {
+                    throw new RuntimeException(auth.getErrorMessage());
                 }
 
-                // STEP 2: SAVE NURSERY PROFILE
-
-                boolean saved = auth.saveNurseryProfile(
+                boolean saved = auth.saveRegistrationProfile(
                     name,
                     nursery,
                     mobile,
-                    email
+                    email,
+                    "nursery"
                 );
 
                 if (!saved) {
@@ -643,10 +626,8 @@ public class NurseryLoginPage {
         thread.start();
     }
 
-    // ==================================
-    // NURSERY LOGIN
-    // ==================================
-
+    // ===========================    // NURSERY LOGIN
+    // ===========================
     private void loginNursery() {
 
         String email = loginEmail.getText().trim();
@@ -669,10 +650,10 @@ public class NurseryLoginPage {
             "Please Wait..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<String> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected String call() {
 
                 AuthController auth = new AuthController();
 
@@ -710,7 +691,11 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                String nurseryUid = auth.getLocalId();
+                if (nurseryUid == null || nurseryUid.isBlank()) {
+                    throw new RuntimeException("Firebase did not return a nursery owner UID.");
+                }
+                return nurseryUid;
             }
         };
 
@@ -734,10 +719,15 @@ public class NurseryLoginPage {
                 "Login Successful",
                 "Welcome to KrushiNext Nursery Dashboard!"
             );
-            // DIRECTLY OPEN NURSERY DASHBOARD
+
+            String nurseryUid = task.getValue();
+            if (nurseryUid == null || nurseryUid.isBlank()) {
+                showAlert("Login Failed", "Firebase did not return a nursery owner UID.");
+                return;
+            }
 
             NurseryDashboard dashboard =
-                new NurseryDashboard();
+                new NurseryDashboard(nurseryUid);
 
             dashboard.show(primaryStage);
 
@@ -769,10 +759,8 @@ public class NurseryLoginPage {
         thread.start();
     }
 
-    // ==================================
-    // FIELD LABEL
-    // ==================================
-
+    // ===========================    // FIELD LABEL
+    // ===========================
     private Label fieldLabel(String text) {
 
         Label label = new Label(text);
@@ -792,10 +780,8 @@ public class NurseryLoginPage {
         return label;
     }
 
-    // ==================================
-    // FIELD STYLE
-    // ==================================
-
+    // ===========================    // FIELD STYLE
+    // ===========================
     private void styleField(TextField field) {
 
         field.setPrefHeight(42);
@@ -816,10 +802,8 @@ public class NurseryLoginPage {
         );
     }
 
-    // ==================================
-    // GREEN BUTTON
-    // ==================================
-
+    // ===========================    // GREEN BUTTON
+    // ===========================
     private Button greenButton(String text) {
 
         Button button = new Button(text);
@@ -844,10 +828,8 @@ public class NurseryLoginPage {
         return button;
     }
 
-    // ==================================
-    // ACTIVE TAB
-    // ==================================
-
+    // ===========================    // ACTIVE TAB
+    // ===========================
     private String activeTabStyle() {
 
         return
@@ -858,10 +840,8 @@ public class NurseryLoginPage {
             + "-fx-padding: 10 25;";
     }
 
-    // ==================================
-    // INACTIVE TAB
-    // ==================================
-
+    // ===========================    // INACTIVE TAB
+    // ===========================
     private String inactiveTabStyle() {
 
         return
@@ -872,10 +852,8 @@ public class NurseryLoginPage {
             + "-fx-padding: 10 25;";
     }
 
-    // ==================================
-    // ALERT
-    // ==================================
-
+    // ===========================    // ALERT
+    // ===========================
     private void showAlert(
             String title,
             String message) {

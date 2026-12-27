@@ -25,6 +25,14 @@
             <version>9.2.0</version>
         </dependency>
 
+        <!-- Explicit runtime API used by the Firestore gRPC transport. -->
+        <dependency>
+            <groupId>io.perfmark</groupId>
+            <artifactId>perfmark-api</artifactId>
+            <version>0.26.0</version>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- JSON -->
         <dependency>
             <groupId>org.json</groupId>

@@ -7,6 +7,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.Map;
+import com.controller.AuthController;
+import com.controller.GrowthController;
+import com.controller.FarmerDataController;
+import javafx.concurrent.Task;
 //import com.view.KrushiNextTheme;
 //import org.threeten.bp.LocalDate;
 import javafx.scene.paint.Color;
@@ -16,6 +22,9 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.scene.control.Button;
 //import javafx.scene.control.ButtonBar;
 //import javafx.scene.control.ButtonType;
@@ -45,6 +54,7 @@ import javafx.scene.shape.SVGPath;
 import com.controller.WeatherController;
 import com.controller.NurseryProductController;
 import com.controller.OrderController;
+import com.controller.NurseryEnquiryController;
 import com.model.OrderModel;
 import com.model.NurseryProductModel;
 import com.model.WeatherModel;
@@ -56,7 +66,6 @@ public class FarmerDashboard {
     private final String darkGreen = KrushiNextTheme.DARK_GREEN;
     private final String green = KrushiNextTheme.PRIMARY_GREEN;
     private final String lightGreen = KrushiNextTheme.LIGHT_GREEN;
-    private final String background = KrushiNextTheme.BACKGROUND;
     private final String muted = KrushiNextTheme.MUTED_TEXT;
 
 
@@ -68,11 +77,33 @@ public class FarmerDashboard {
     private final NurseryProductController nurseryProductController =
         new NurseryProductController();
     private final OrderController orderController = new OrderController();
+    private final NurseryEnquiryController enquiryController = new NurseryEnquiryController();
     private final String farmerId;
     private boolean confirmingOrder;
     private Label notificationBadge;
+    private AuthController authController;
+    private GrowthController growthController;
+    private FarmerDataController farmerDataController;
+    private final List<OrderInfo> myOrders = new ArrayList<>();
 
-    private boolean showAllCrops = false;
+    public FarmerDashboard() {
+        this(null);
+    }
+
+    public FarmerDashboard(AuthController authController) {
+        this.authController = authController;
+        farmerId = authController == null ? null : authController.getLocalId();
+        if (authController != null
+                && authController.getIdToken() != null
+                && authController.getLocalId() != null) {
+            growthController = new GrowthController(
+                    authController.getIdToken(),
+                    authController.getLocalId());
+            farmerDataController = new FarmerDataController(
+                    authController.getIdToken(),
+                    authController.getLocalId());
+        }
+    }
 
     // CROP INFORMATION
     private static class CropInfo {
@@ -141,27 +172,26 @@ public class FarmerDashboard {
         }
     }
 
-    // ORDER INFORMATION
     private static class OrderInfo {
-        String orderId;
-        String cropName;
-        String price;
-        String image;
-        String buyerName;
-        String mobile;
-        String address;
-        String city;
-        String payment;
-        String orderDate;
-        String status;
-        String paymentStatus;
+        final String orderId;
+        final String cropName;
+        final String image;
+        final String price;
+        final String orderDate;
+        final String buyerName;
+        final String mobile;
+        final String address;
+        final String city;
+        final String payment;
+        final String paymentStatus;
+        final String status;
 
-        OrderInfo(String orderId, CropInfo crop, String buyerName,
-                  String mobile, String address, String city, String payment) {
+        OrderInfo(String orderId, CropInfo crop, String buyerName, String mobile,
+                  String address, String city, String payment) {
             this.orderId = orderId;
             this.cropName = crop.name;
-            this.price = crop.price;
             this.image = crop.image;
+            this.price = crop.price;
             this.buyerName = buyerName;
             this.mobile = mobile;
             this.address = address;
@@ -177,8 +207,8 @@ public class FarmerDashboard {
         OrderInfo(OrderModel order) {
             this.orderId = order.getOrderId();
             this.cropName = order.getCropName();
-            this.price = String.format("₹%.2f", order.getCropPrice());
             this.image = order.getCropImageUrl();
+            this.price = "₹" + String.format("%.2f", order.getCropPrice());
             this.buyerName = order.getBuyerName();
             this.mobile = order.getMobileNumber();
             this.address = order.getDeliveryAddress();
@@ -190,16 +220,23 @@ public class FarmerDashboard {
         }
     }
 
-    // Orders remain available in My Orders while this dashboard session is running.
-    private final List<OrderInfo> myOrders = new ArrayList<>();
-
-    public FarmerDashboard() {
-        this(null);
+    private record LandListing(
+            String name,
+            String location,
+            String deal,
+            double area,
+            String soil,
+            String water,
+            double price,
+            String description,
+            String sourceName,
+            String verifiedAt) {
     }
 
-    public FarmerDashboard(String farmerId) {
-        this.farmerId = farmerId;
+    private record LandRecommendation(LandListing listing, double score) {
     }
+
+    private record BuyerEnquiryForm(String name, String mobile, int quantity, String message) { }
 
     private final List<CropInfo> crops = Arrays.asList(
 
@@ -427,17 +464,14 @@ public class FarmerDashboard {
         //addMenuButton(menu, "⌕  Crop Health Analysis", "monitoring");
         addMenuButton(menu, "↗  Growth Management", "growth");
        // addMenuButton(menu, "▥  Yield Prediction", "finance");
-
         // addMenuHeading(menu, "FINANCE & MARKET");
         // addMenuButton(menu, "₹  Expense & Profit", "finance");
         // addMenuButton(menu, "▤  Investment Planner", "finance");
         // addMenuButton(menu, "🛍  Marketplace", "marketplace");*
-
         addMenuHeading(menu, "GUIDANCE & LEARNING");
         // addMenuButton(menu, "♧  Expert Consultation", "experts");
+        addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
         addMenuButton(menu, "🏛  Government Schemes", "schemes");
-        // addMenuButton(menu, "🎓  Training Centre", "schemes");
-        // addMenuButton(menu, "▤  Reports", "reports");
 
         addMenuHeading(menu, "ACCOUNT");
         addMenuButton(menu, "📦  My Orders", "orders");
@@ -796,7 +830,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
                 VBox farmLayout = new VBox(15);
                 farmLayout.getChildren().addAll(
                         farmBackButton,
-                        new MyFarmPage().getView()
+                        new MyFarmPage(authController).getView()
                 );
 
                 contentArea.getChildren().add(farmLayout);
@@ -841,15 +875,6 @@ logout.setMaxWidth(Double.MAX_VALUE);
                 showHome();
         }
     }
-
-private void showMyFarm() {
-
-    MyFarmPage myFarmPage = new MyFarmPage();
-
-    contentArea.getChildren().clear();
-
-    contentArea.getChildren().add(myFarmPage.getView());
-}
 
 private void showNotifications() {
 
@@ -1061,11 +1086,10 @@ private VBox createNotification(
         growth.setPrefWidth(400);
         growth.setMinHeight(190);
         growth.getChildren().addAll(
-            subheading("Weekly crop growth progress"),
-            createGrowthRow("Oyster Mushroom", 0.78),
-            createGrowthRow("Dragon Fruit", 0.62),
-            createGrowthRow("Saffron", 0.45)
+            subheading("Live crop growth progress"),
+            subheading("Loading crops...")
         );
+        loadGrowthForHome(growth);
         growth.setOnMouseClicked(e -> switchView("growth"));
         growth.setCursor(javafx.scene.Cursor.HAND);
 
@@ -1202,6 +1226,141 @@ private VBox createNotification(
         return row;
     }
 
+    private void loadGrowthForHome(VBox growthPanel) {
+        if (growthController == null) {
+            growthPanel.getChildren().setAll(
+                subheading("Please login again to load growth records.")
+            );
+            return;
+        }
+
+        Task<List<GrowthController.CropGrowth>> task = new Task<>() {
+            @Override
+            protected List<GrowthController.CropGrowth> call() {
+                return growthController.loadCrops();
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            List<GrowthController.CropGrowth> crops = task.getValue();
+            growthPanel.getChildren().removeIf(
+                    node -> node instanceof Label
+                            && ((Label) node).getText().equals("Loading crops...")
+            );
+
+            if (crops.isEmpty()) {
+                growthPanel.getChildren().add(
+                        subheading("No crop records yet.")
+                );
+                return;
+            }
+
+            growthPanel.getChildren().addAll(
+                    crops.stream()
+                            .limit(3)
+                            .map(crop -> createGrowthRow(
+                                    crop.getCropName(),
+                                    crop.getProgress()))
+                            .toList()
+            );
+        });
+
+        task.setOnFailed(event ->
+            growthPanel.getChildren().setAll(
+                    subheading("Unable to load growth records.")
+            )
+        );
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadGrowthRecords(
+            VBox cropsPanel,
+            HBox overviewCards) {
+        if (growthController == null) {
+            cropsPanel.getChildren().add(
+                    subheading("Please login again to load growth records.")
+            );
+            return;
+        }
+
+        Task<List<GrowthController.CropGrowth>> task = new Task<>() {
+            @Override
+            protected List<GrowthController.CropGrowth> call() {
+                return growthController.loadCrops();
+            }
+        };
+
+        task.setOnSucceeded(event -> {
+            List<GrowthController.CropGrowth> crops = task.getValue();
+
+            if (crops.isEmpty()) {
+                cropsPanel.getChildren().add(
+                        subheading("No saved crop progress records.")
+                );
+                return;
+            }
+
+            int healthy = 0;
+            int attention = 0;
+
+            for (GrowthController.CropGrowth crop : crops) {
+                VBox cropCard = new VBox(8);
+                cropCard.getChildren().addAll(
+                        heading(crop.getCropName()),
+                        subheading("Stage: "
+                                + (crop.getStage().isBlank()
+                                        ? "Not specified"
+                                        : crop.getStage())),
+                        subheading("Health: "
+                                + (crop.getHealth().isBlank()
+                                        ? "Growing Normally"
+                                        : crop.getHealth())),
+                        subheading("Growth Progress: "
+                                + (int) (crop.getProgress() * 100) + "%")
+                );
+
+                ProgressBar progressBar =
+                        new ProgressBar(crop.getProgress());
+                progressBar.setMaxWidth(Double.MAX_VALUE);
+                cropCard.getChildren().add(progressBar);
+                cropsPanel.getChildren().add(cropCard);
+
+                if ("Need Attention".equals(crop.getHealth())
+                        || "Critical".equals(crop.getHealth())) {
+                    attention++;
+                } else {
+                    healthy++;
+                }
+            }
+
+            if (overviewCards.getChildren().size() == 3) {
+                VBox active = (VBox) overviewCards.getChildren().get(0);
+                VBox healthyCard = (VBox) overviewCards.getChildren().get(1);
+                VBox attentionCard = (VBox) overviewCards.getChildren().get(2);
+
+                active.getChildren().set(0, heading(
+                        String.format("%02d", crops.size())));
+                healthyCard.getChildren().set(0, heading(
+                        String.format("%02d", healthy)));
+                attentionCard.getChildren().set(0, heading(
+                        String.format("%02d", attention)));
+            }
+        });
+
+        task.setOnFailed(event ->
+            cropsPanel.getChildren().add(
+                    subheading("Unable to load growth records.")
+            )
+        );
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
     private VBox createQuickAction(String icon, String title, Runnable callback) {
 
         VBox actionCard = new VBox(7);
@@ -1257,16 +1416,6 @@ private VBox createNotification(
         });
 
         return actionCard;
-    }
-
-    // ================= HOME CROP SECTION =================
-
-    private VBox createHomeCropSection() {
-        VBox section = panel("🌱  Explore High-Value Crops");
-        section.getChildren().add(
-            actionButton("Show All Crops  →", () -> switchView("crops"))
-        );
-        return section;
     }
 
     // ================= CROP CARDS =================
@@ -1577,7 +1726,104 @@ private VBox createNotification(
             () -> showCheckout(crop)
         );
 
-        contentArea.getChildren().add(buyNowButton);
+        Button sendEnquiryButton = actionButton(
+            "Send Enquiry",
+            () -> showBuyerEnquiryDialog(crop)
+        );
+        HBox actions = new HBox(12, buyNowButton, sendEnquiryButton);
+        actions.setAlignment(Pos.CENTER_LEFT);
+        contentArea.getChildren().add(actions);
+    }
+
+    private void showBuyerEnquiryDialog(CropInfo crop) {
+        if (farmerId == null || farmerId.isBlank() || authController == null) {
+            showMessage("Sign In Required", "Sign in with a farmer account before sending an enquiry.");
+            return;
+        }
+        if (crop.productId == null || crop.productId.isBlank()) {
+            showMessage("Product Unavailable", "This crop is not linked to a Firestore nursery product.");
+            return;
+        }
+
+        Dialog<BuyerEnquiryForm> dialog = new Dialog<>();
+        dialog.setTitle("Send Product Enquiry");
+        dialog.setHeaderText("Ask the nursery about this product");
+        if (root != null && root.getScene() != null) dialog.initOwner(root.getScene().getWindow());
+        ButtonType sendButton = new ButtonType("Send Enquiry", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(sendButton, ButtonType.CANCEL);
+
+        TextField buyerName = new TextField();
+        buyerName.setPromptText("Your name");
+        TextField buyerMobile = new TextField();
+        buyerMobile.setPromptText("Mobile number (optional)");
+        TextField requestedQuantity = new TextField("1");
+        requestedQuantity.setPromptText("Requested quantity");
+        TextArea message = new TextArea();
+        message.setPromptText("Your question or request (optional)");
+        message.setPrefRowCount(3);
+        GridPane fields = new GridPane();
+        fields.setHgap(10);
+        fields.setVgap(10);
+        fields.addRow(0, new Label("Buyer name:"), buyerName);
+        fields.addRow(1, new Label("Mobile:"), buyerMobile);
+        fields.addRow(2, new Label("Quantity:"), requestedQuantity);
+        fields.addRow(3, new Label("Message:"), message);
+        dialog.getDialogPane().setContent(fields);
+        Button send = (Button) dialog.getDialogPane().lookupButton(sendButton);
+        send.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
+            if (buyerName.getText().isBlank()) {
+                showMessage("Missing Buyer Name", "Enter your name so the nursery can respond.");
+                event.consume();
+                return;
+            }
+            try {
+                if (Integer.parseInt(requestedQuantity.getText().trim()) <= 0) throw new NumberFormatException();
+            } catch (NumberFormatException error) {
+                showMessage("Invalid Quantity", "Enter a whole quantity greater than zero.");
+                event.consume();
+            }
+        });
+        dialog.setResultConverter(button -> {
+            if (button != sendButton) return null;
+            if (buyerName.getText().isBlank()) {
+                showMessage("Missing Buyer Name", "Enter your name so the nursery can respond.");
+                return null;
+            }
+            try {
+                int quantity = Integer.parseInt(requestedQuantity.getText().trim());
+                if (quantity <= 0) throw new NumberFormatException();
+                return new BuyerEnquiryForm(buyerName.getText().trim(), buyerMobile.getText().trim(),
+                        quantity, message.getText().trim());
+            } catch (NumberFormatException error) {
+                showMessage("Invalid Quantity", "Enter a whole quantity greater than zero.");
+                return null;
+            }
+        });
+
+        dialog.showAndWait().ifPresent(form -> {
+            String buyerEmail = authController.getUserEmail();
+            javafx.concurrent.Task<String> submitTask = new javafx.concurrent.Task<>() {
+                @Override
+                protected String call() {
+                    if (!farmerId.equals(authController.getLocalId())
+                            || !authController.verifyUserRole("farmer")) {
+                        throw new SecurityException("Only the signed-in farmer account can send this enquiry.");
+                    }
+                    return enquiryController.submitForProduct(crop.productId, farmerId,
+                            form.name(), buyerEmail, form.mobile(), form.quantity(), form.message());
+                }
+            };
+            submitTask.setOnSucceeded(event -> showMessage(
+                    "Enquiry Sent", "Your request was sent to the nursery. Enquiry ID: " + submitTask.getValue()));
+            submitTask.setOnFailed(event -> {
+                Throwable error = submitTask.getException();
+                showMessage("Enquiry Not Sent", error == null || error.getMessage() == null
+                        ? "Could not send your enquiry to Firestore." : error.getMessage());
+            });
+            Thread worker = new Thread(submitTask, "farmer-enquiry-submit");
+            worker.setDaemon(true);
+            worker.start();
+        });
     }
 
     // ================= IMAGE LOADING =================
@@ -1941,7 +2187,7 @@ private void showCheckoutConfirm(
         try {
             orderController.confirmOrder(newOrder, (savedOrder, error) -> Platform.runLater(() -> {
                 confirmingOrder = false;
-                if (error != null || savedOrder == null) {
+                if (savedOrder == null) {
                     confirmButton.setDisable(false);
                     confirmButton.setText("Confirm Order");
                     showMessage("Order Not Saved", error == null ? "Firebase did not confirm the order." : error.getMessage());
@@ -1949,7 +2195,11 @@ private void showCheckoutConfirm(
                 }
                 myOrders.add(new OrderInfo(savedOrder.getOrderId(), crop, name, mobile,
                     address, city, payment));
-                showMessage("Order Confirmed", "Your order was saved to Firebase.\nOrder ID: " + savedOrder.getOrderId());
+                if (error != null) {
+                    showMessage("Order Saved", "Your order was saved to Firebase, but an Admin notification could not be saved.\nOrder ID: " + savedOrder.getOrderId());
+                } else {
+                    showMessage("Order Confirmed", "Your order was saved to Firebase.\nOrder ID: " + savedOrder.getOrderId());
+                }
                 showMyOrders();
             }));
         } catch (RuntimeException error) {
@@ -2210,104 +2460,8 @@ private HBox createCheckoutTracker(int currentStep) {
 }
 
 
-// EDIT BUTTON LABEL
-
-private void editButtonText(Button button, boolean wasEditable) {
-
-    button.setText(
-        wasEditable ? "✎ Change Details" : "✓ Save Details"
-    );
-}
-
     // ================= WEATHER PAGE =================
 
-//     private void showWeatherDetails() {
-
-//         contentArea.getChildren().addAll(
-//             heading("Weather & Climate Details"),
-//             subheading("Sample weather information for Nashik. Not live API data.")
-//         );
-
-//         addBackButton();
-
-//         VBox current = panel("☀ Current Weather");
-
-//         current.getChildren().addAll(
-//             heading("26°C · Partly Cloudy"),
-//             subheading("Location: Nashik, Maharashtra"),
-//             subheading("Feels Like: 28°C"),
-//             subheading("Today's High: 29°C"),
-//             subheading("Today's Low: 19°C")
-//         );
-
-//         VBox measurements = panel("Weather Measurements");
-
-//         measurements.getChildren().addAll(
-//             subheading("Humidity: 68%"),
-//             subheading("Rain Chance: 15%"),
-//             subheading("Wind Speed: 11 km/h"),
-//             subheading("UV Index: 5"),
-//             subheading("Air Pressure: 1012 hPa"),
-//             subheading("Visibility: 8 km")
-//         );
-
-//         VBox forecast = panel("7-Day Forecast");
-
-//         forecast.getChildren().addAll(
-//             subheading("Wednesday: 26°C · Partly Cloudy"),
-//             subheading("Thursday: 28°C · Sunny"),
-//             subheading("Friday: 25°C · Cloudy"),
-//             subheading("Saturday: 24°C · Light Rain"),
-//             subheading("Sunday: 27°C · Sunny"),
-//             subheading("Monday: 26°C · Cloudy")
-//         );
-
-//         VBox advice = panel("🌱 Farming Recommendations");
-
-//         advice.getChildren().addAll(
-//             subheading("Check soil moisture before irrigation."),
-//             subheading("Maintain suitable ventilation in polyhouses."),
-//             subheading("Monitor humidity in mushroom growing rooms."),
-//             subheading("Check local forecasts before outdoor farm activities.")
-//         );
-//         // WEATHER ALERTS
-//     VBox alerts = panel("⚠ Weather Alerts");
-
-//     alerts.getChildren().addAll(
-//         subheading("No severe weather alert currently."),
-//         subheading("Rain Alert: Light rainfall may occur on Saturday."),
-//         subheading("Wind Alert: Check wind conditions before spraying crops.")
-//     );
-
-//     // IRRIGATION ADVISORY
-//     VBox irrigation = panel("💧 Irrigation Advisory");
-
-//     irrigation.getChildren().addAll(
-//         subheading("Check soil moisture before watering crops."),
-//         subheading("Avoid unnecessary irrigation before expected rainfall."),
-//         subheading("Prefer drip irrigation to reduce water wastage.")
-//     );
-
-//     // FARMING ACTIVITY RECOMMENDATIONS
-//     VBox activities = panel("🌾 Best Time for Farming Activities");
-
-//     activities.getChildren().addAll(
-//         subheading("Sowing: Check soil moisture and upcoming rainfall."),
-//         subheading("Spraying: Avoid strong winds and rainy conditions."),
-//         subheading("Harvesting: Prefer dry weather conditions."),
-//         subheading("Mushroom Farming: Monitor growing-room humidity.")
-//     );
-
-//     contentArea.getChildren().addAll(
-//     current,
-//     measurements,
-//     forecast,
-//     advice,
-//     alerts,
-//     irrigation,
-//     activities
-// );
-//     }
     private void showWeatherDetails() {
 
     contentArea.getChildren().clear();
@@ -2471,7 +2625,7 @@ private void showLand() {
 
     Label title = heading("Smart Land Finder");
     Label subtitle = subheading(
-        "Find suitable agricultural land for buying or renting."
+        "Find and compare land options that fit your budget and farm needs."
     );
 
     Button back = actionButton(
@@ -2534,8 +2688,10 @@ private void showLand() {
         budgetField
     );
 
-    // AVAILABLE LAND LISTINGS
-    Label resultHeading = heading("Available Agricultural Lands");
+    Label resultHeading = heading("Smart Land Suggestions");
+    Label resultSummary = subheading(
+        "Search to load verified, available listings from Firestore."
+    );
 
     GridPane resultsGrid = new GridPane();
     resultsGrid.setHgap(18);
@@ -2543,72 +2699,14 @@ private void showLand() {
     resultsGrid.setAlignment(Pos.CENTER);
     resultsGrid.setMaxWidth(Double.MAX_VALUE);
 
-    List<VBox> allListings = new ArrayList<>();
-
-    // SAMPLE LAND 1
-    allListings.add(createLandCard(
-        "Fertile Agricultural Land",
-        "Dindori, Nashik",
-        "Buy",
-        5.0,
-        "Black Soil",
-        "High",
-        25.0,
-        "Fertile agricultural land with good water availability."
-    ));
-
-    // SAMPLE LAND 2
-    allListings.add(createLandCard(
-        "Green Farm Land",
-        "Baramati, Pune",
-        "Rent",
-        3.0,
-        "Black Soil",
-        "Moderate",
-        1.5,
-        "Agricultural land available for seasonal cultivation."
-    ));
-
-    // SAMPLE LAND 3
-    allListings.add(createLandCard(
-        "Organic Farming Land",
-        "Sangamner, Ahmednagar",
-        "Buy",
-        4.5,
-        "Loamy Soil",
-        "High",
-        18.0,
-        "Land suitable for different agricultural activities."
-    ));
-
-    // SAMPLE LAND 4
-    allListings.add(createLandCard(
-        "Open Farm Plot",
-        "Niphad, Nashik",
-        "Rent",
-        2.0,
-        "Sandy Soil",
-        "Moderate",
-        0.8,
-        "Small agricultural plot available for rent."
-    ));
-
-    // SAMPLE LAND 5
-    allListings.add(createLandCard(
-        "Large Agricultural Estate",
-        "Indapur, Pune",
-        "Buy",
-        8.0,
-        "Black Soil",
-        "High",
-        35.0,
-        "Large farmland with irrigation facilities."
-    ));
-
-    // DISPLAY ALL LISTINGS INITIALLY
-    for (int i = 0; i < allListings.size(); i++) {
-        resultsGrid.add(allListings.get(i), i % 3, i / 3);
-    }
+    Label initialResults = new Label(
+        "Your search will show matching verified listings from Firestore."
+    );
+    initialResults.setStyle(
+        "-fx-font-size: 15px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
+    );
+    resultsGrid.add(initialResults, 0, 0);
 
     // SEARCH BUTTON
     Button searchButton = new Button("🔍 Search Land");
@@ -2632,7 +2730,7 @@ private void showLand() {
         String water = waterBox.getValue();
 
         double requiredArea = 0;
-        double maxBudget = Double.MAX_VALUE;
+        double maxBudget;
 
         try {
 
@@ -2642,16 +2740,18 @@ private void showLand() {
                 );
             }
 
-            if (!budgetField.getText().trim().isEmpty()) {
-                maxBudget = Double.parseDouble(
-                    budgetField.getText().trim()
-                );
+            if (budgetField.getText().trim().isEmpty()) {
+                throw new NumberFormatException();
             }
+
+            maxBudget = Double.parseDouble(
+                budgetField.getText().trim()
+            );
 
             if (!Double.isFinite(requiredArea)
                     || !Double.isFinite(maxBudget)
                     || requiredArea < 0
-                    || maxBudget < 0) {
+                    || maxBudget <= 0) {
 
                 throw new NumberFormatException();
             }
@@ -2660,64 +2760,160 @@ private void showLand() {
 
             Alert alert = new Alert(Alert.AlertType.WARNING);
             alert.setTitle("Invalid Input");
-            alert.setHeaderText("Please enter valid numbers.");
+            alert.setHeaderText("Enter a valid land area and budget.");
             alert.setContentText(
-                "Land area and budget must be positive numbers."
+                "Maximum budget is required and must be greater than zero. " +
+                "Land area, when provided, must be zero or greater."
             );
             alert.showAndWait();
             return;
         }
 
+        if (farmerDataController == null) {
+            resultSummary.setText(
+                "Sign in to search verified land listings."
+            );
+            showWarning("Please login again to search land listings.");
+            return;
+        }
+
         resultsGrid.getChildren().clear();
+        resultSummary.setText("Loading verified land listings from Firestore...");
+        searchButton.setDisable(true);
 
-        int count = 0;
+        String selectedLocation = location;
+        String selectedDeal = deal;
+        String selectedSoil = soil;
+        String selectedWater = water;
+        double selectedArea = requiredArea;
+        double selectedBudget = maxBudget;
 
-        for (VBox card : allListings) {
-
-            String[] data = card.getUserData().toString().split("#");
-
-            String cardDeal = data[0];
-            String cardLocation = data[1].toLowerCase();
-            String cardSoil = data[2];
-            String cardWater = data[3];
-
-            double cardArea = Double.parseDouble(data[4]);
-            double cardPrice = Double.parseDouble(data[5]);
-
-            boolean matches =
-                (deal.equals("Any") || deal.equals(cardDeal))
-                && (location.isEmpty()
-                    || cardLocation.contains(location))
-                && (soil.equals("Any") || soil.equals(cardSoil))
-                && (water.equals("Any") || water.equals(cardWater))
-                && cardArea >= requiredArea
-                && cardPrice <= maxBudget;
-
-            if (matches) {
-
-                resultsGrid.add(
-                    card,
-                    count % 3,
-                    count / 3
-                );
-
-                count++;
+        Task<List<Map<String, Object>>> task = new Task<>() {
+            @Override
+            protected List<Map<String, Object>> call() {
+                return farmerDataController.loadPublicLandListings();
             }
-        }
+        };
 
-        if (count == 0) {
+        task.setOnSucceeded(event -> {
+            searchButton.setDisable(false);
+            String loadError = farmerDataController.getErrorMessage();
+            if (loadError != null) {
+                resultSummary.setText("Unable to load land listings.");
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage("Firestore error: " + loadError)
+                );
+                return;
+            }
 
-            Label noResults = new Label(
-                "No matching land found. Try changing your filters."
+            List<Map<String, Object>> records = task.getValue();
+            List<LandListing> availableListings = records.stream()
+                .map(this::toVerifiedLandListing)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+            int excludedCount = records.size() - availableListings.size();
+
+            if (availableListings.isEmpty()) {
+                resultSummary.setText("No verified, available listings found.");
+                String message = records.isEmpty()
+                    ? "No land listings have been published yet. " +
+                        "Ask an administrator to add verified listings."
+                    : excludedCount + " Firestore listing record(s) were " +
+                        "excluded because they are unavailable, unverified, " +
+                        "or missing required details.";
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage(message)
+                );
+                return;
+            }
+
+            List<LandRecommendation> recommendations = new ArrayList<>();
+            for (LandListing listing : availableListings) {
+                boolean matches =
+                    (selectedDeal.equals("Any")
+                        || selectedDeal.equals(listing.deal()))
+                    && (selectedLocation.isEmpty()
+                        || listing.location().toLowerCase()
+                            .contains(selectedLocation))
+                    && (selectedSoil.equals("Any")
+                        || selectedSoil.equals(listing.soil()))
+                    && (selectedWater.equals("Any")
+                        || selectedWater.equals(listing.water()))
+                    && listing.area() >= selectedArea
+                    && listing.price() <= selectedBudget;
+
+                if (matches) {
+                    double budgetFit =
+                        1 - listing.price() / selectedBudget;
+                    double areaFit = selectedArea == 0
+                        ? 1
+                        : Math.min(listing.area() / selectedArea, 1);
+                    double score = budgetFit * 60 + areaFit * 40;
+                    recommendations.add(
+                        new LandRecommendation(listing, score)
+                    );
+                }
+            }
+
+            recommendations.sort(
+                (first, second) ->
+                    Double.compare(second.score(), first.score())
             );
 
-            noResults.setStyle(
-                "-fx-font-size: 15px;" +
-                "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
-            );
+            if (recommendations.isEmpty()) {
+                resultSummary.setText(
+                    "No verified listings match your budget and filters."
+                );
+                resultsGrid.getChildren().setAll(
+                    landResultsMessage(
+                        "No verified, available listings match this search. " +
+                        "Try changing your location, filters, or budget."
+                    )
+                );
+                return;
+            }
 
-            resultsGrid.add(noResults, 0, 0);
-        }
+            for (int i = 0; i < recommendations.size(); i++) {
+                LandRecommendation recommendation = recommendations.get(i);
+                resultsGrid.add(
+                    createLandCard(
+                        recommendation.listing(),
+                        String.format(
+                            "%.0f%% budget and area fit",
+                            recommendation.score()
+                        )
+                    ),
+                    i % 3,
+                    i / 3
+                );
+            }
+
+            resultSummary.setText(
+                recommendations.size() + " verified listing" +
+                (recommendations.size() == 1 ? "" : "s") +
+                " matched your ₹" + selectedBudget +
+                " lakh budget, ranked by fit." +
+                (excludedCount > 0
+                    ? " " + excludedCount +
+                        " unavailable, unverified, or incomplete record(s) omitted."
+                    : "")
+            );
+        });
+
+        task.setOnFailed(event -> {
+            searchButton.setDisable(false);
+            resultSummary.setText("Unable to load land listings.");
+            resultsGrid.getChildren().setAll(
+                landResultsMessage(
+                    "Unable to load land listings: " +
+                    task.getException().getMessage()
+                )
+            );
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
     });
 
     searchPanel.getChildren().add(searchButton);
@@ -2728,23 +2924,90 @@ private void showLand() {
         back,
         searchPanel,
         resultHeading,
+        resultSummary,
         resultsGrid
     );
 
     contentArea.getChildren().add(page);
 }
 
+private LandListing toVerifiedLandListing(Map<String, Object> record) {
+    if (!Boolean.TRUE.equals(record.get("verified"))
+            || !"available".equalsIgnoreCase(recordValue(record, "status"))) {
+        return null;
+    }
+
+    String name = recordValue(record, "name").trim();
+    String location = recordValue(record, "location").trim();
+    String deal = recordValue(record, "deal").trim();
+    String soil = recordValue(record, "soilType").trim();
+    String water = recordValue(record, "waterAvailability").trim();
+    String sourceName = recordValue(record, "sourceName").trim();
+    String verifiedAt = recordValue(record, "verifiedAt").trim();
+    Object areaValue = record.get("areaAcres");
+    Object priceValue = record.get("priceLakhs");
+
+    if (!(areaValue instanceof Number areaNumber)
+            || !(priceValue instanceof Number priceNumber)) {
+        return null;
+    }
+
+    double area = areaNumber.doubleValue();
+    double price = priceNumber.doubleValue();
+    if (name.isEmpty()
+            || location.isEmpty()
+            || !(deal.equalsIgnoreCase("buy")
+                    || deal.equalsIgnoreCase("rent"))
+            || soil.isEmpty()
+            || water.isEmpty()
+            || sourceName.isEmpty()
+            || verifiedAt.isEmpty()
+            || !Double.isFinite(area)
+            || area <= 0
+            || !Double.isFinite(price)
+            || price <= 0) {
+        return null;
+    }
+
+    return new LandListing(
+        name,
+        location,
+        deal.substring(0, 1).toUpperCase()
+            + deal.substring(1).toLowerCase(),
+        area,
+        soil,
+        water,
+        price,
+        recordValue(record, "description"),
+        sourceName,
+        verifiedAt
+    );
+}
+
+private Label landResultsMessage(String text) {
+    Label message = new Label(text);
+    message.setWrapText(true);
+    message.setStyle(
+        "-fx-font-size: 15px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
+    );
+    return message;
+}
+
 
 // METHOD TO CREATE EACH LAND CARD
 private VBox createLandCard(
-        String name,
-        String location,
-        String deal,
-        double area,
-        String soil,
-        String water,
-        double price,
-        String description) {
+        LandListing listing,
+        String recommendation) {
+
+    String name = listing.name();
+    String location = listing.location();
+    String deal = listing.deal();
+    double area = listing.area();
+    String soil = listing.soil();
+    String water = listing.water();
+    double price = listing.price();
+    String description = listing.description();
 
     VBox card = new VBox(10);
 
@@ -2753,12 +3016,6 @@ private VBox createLandCard(
     card.setMinWidth(250);
     applyGlassCard(card);
     card.setCursor(javafx.scene.Cursor.HAND);
-
-    // Store information for search filtering
-    card.setUserData(
-        deal + "#" + location + "#" + soil + "#" +
-        water + "#" + area + "#" + price
-    );
 
     Label nameLabel = new Label(name);
     nameLabel.setStyle(
@@ -2792,6 +3049,25 @@ private VBox createLandCard(
         "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
     );
 
+    Label recommendationLabel = new Label(recommendation == null
+        ? "Verified land listing"
+        : "✨ " + recommendation);
+    recommendationLabel.setWrapText(true);
+    recommendationLabel.setStyle(
+        "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+        "-fx-font-weight: bold;"
+    );
+
+    Label sourceLabel = new Label(
+        "Source: " + listing.sourceName() +
+        "\nVerified: " + listing.verifiedAt()
+    );
+    sourceLabel.setWrapText(true);
+    sourceLabel.setStyle(
+        "-fx-font-size: 12px;" +
+        "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
+    );
+
     Button detailsButton = new Button("View Details");
 
     detailsButton.setMaxWidth(Double.MAX_VALUE);
@@ -2819,7 +3095,8 @@ private VBox createLandCard(
             "\nPrice: ₹" + price + " Lakhs" +
             (deal.equals("Rent") ? " / year" : "") +
             "\n\nDescription: " + description +
-            "\n\nNote: This is a sample listing."
+            "\n\nListing source: " + listing.sourceName() +
+            "\nVerified on: " + listing.verifiedAt()
         );
 
         alert.showAndWait();
@@ -2827,6 +3104,8 @@ private VBox createLandCard(
 
     card.getChildren().addAll(
         nameLabel,
+        recommendationLabel,
+        sourceLabel,
         locationLabel,
         dealLabel,
         areaLabel,
@@ -2998,7 +3277,8 @@ private void showPlanning() {
 
 
     // SAVE PLAN
-    Button savePlan = actionButton("Save Farm Plan", () -> {
+    Button savePlan = actionButton("Save Farm Plan", () -> {});
+    savePlan.setOnAction(event -> {
 
         if (farmLocation.getText().trim().isEmpty()
                 || landArea.getText().trim().isEmpty()
@@ -3010,16 +3290,69 @@ private void showPlanning() {
             return;
         }
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("KrushiNext");
-        alert.setHeaderText("Farm Plan Created!");
-        alert.setContentText(
-            "Your farm setup plan has been created successfully.\n\n" +
-            "Location: " + farmLocation.getText() +
-            "\nCrop: " + crop.getValue() +
-            "\nLand Area: " + cultivationArea.getText() + " acres"
-        );
-        alert.showAndWait();
+        List<String> preparationTasks = new ArrayList<>();
+        if (ploughing.isSelected()) preparationTasks.add("Land ploughing");
+        if (soilTesting.isSelected()) preparationTasks.add("Soil testing");
+        if (bedPreparation.isSelected()) preparationTasks.add("Bed preparation");
+        if (irrigationSetup.isSelected()) preparationTasks.add("Irrigation setup");
+        if (fencing.isSelected()) preparationTasks.add("Farm fencing");
+
+        List<String> requiredResources = new ArrayList<>();
+        if (seeds.isSelected()) requiredResources.add("Seeds / Planting material");
+        if (fertilizers.isSelected()) requiredResources.add("Fertilizers");
+        if (equipment.isSelected()) requiredResources.add("Farm equipment");
+        if (water.isSelected()) requiredResources.add("Water supply");
+        if (labour.isSelected()) requiredResources.add("Labour");
+
+        Map<String, Object> record = new HashMap<>();
+        record.put("farmLocation", farmLocation.getText().trim());
+        record.put("landAreaAcres", landArea.getText().trim());
+        record.put("soilType", soilType.getValue());
+        record.put("cropName", crop.getValue());
+        record.put("cultivationAreaAcres", cultivationArea.getText().trim());
+        record.put("preparationTasks", preparationTasks);
+        record.put("requiredResources", requiredResources);
+        record.put("seedCost", seedCost.getText().trim());
+        record.put("preparationCost", preparationCost.getText().trim());
+        record.put("equipmentCost", equipmentCost.getText().trim());
+        record.put("otherCost", otherCost.getText().trim());
+        record.put("plannedStartDate", startDate.getText().trim());
+        record.put("activitySchedule", activities.getText().trim());
+        record.put("updatedAt", java.time.Instant.now().toString());
+        saveFarmerData(savePlan, () ->
+                farmerDataController.save("farmPlans", "active", record),
+                () -> {});
+    });
+
+    loadFarmerRecord("farmPlans", "active", record -> {
+        farmLocation.setText(recordValue(record, "farmLocation"));
+        landArea.setText(recordValue(record, "landAreaAcres"));
+        soilType.setValue(recordValue(record, "soilType"));
+        crop.setValue(recordValue(record, "cropName"));
+        cultivationArea.setText(recordValue(record, "cultivationAreaAcres"));
+        seedCost.setText(recordValue(record, "seedCost"));
+        preparationCost.setText(recordValue(record, "preparationCost"));
+        equipmentCost.setText(recordValue(record, "equipmentCost"));
+        otherCost.setText(recordValue(record, "otherCost"));
+        startDate.setText(recordValue(record, "plannedStartDate"));
+        activities.setText(recordValue(record, "activitySchedule"));
+
+        Object preparationValue = record.get("preparationTasks");
+        if (preparationValue instanceof List<?> selected) {
+            ploughing.setSelected(selected.contains("Land ploughing"));
+            soilTesting.setSelected(selected.contains("Soil testing"));
+            bedPreparation.setSelected(selected.contains("Bed preparation"));
+            irrigationSetup.setSelected(selected.contains("Irrigation setup"));
+            fencing.setSelected(selected.contains("Farm fencing"));
+        }
+        Object resourcesValue = record.get("requiredResources");
+        if (resourcesValue instanceof List<?> selected) {
+            seeds.setSelected(selected.contains("Seeds / Planting material"));
+            fertilizers.setSelected(selected.contains("Fertilizers"));
+            equipment.setSelected(selected.contains("Farm equipment"));
+            water.setSelected(selected.contains("Water supply"));
+            labour.setSelected(selected.contains("Labour"));
+        }
     });
 
     contentArea.getChildren().addAll(
@@ -3065,6 +3398,137 @@ applyToChildren.accept(contentArea);
     alert.setContentText(message);
     alert.showAndWait();
 }
+
+    private void saveFarmerData(
+            Button button,
+            java.util.function.Supplier<Boolean> saveOperation,
+            Runnable onSuccess) {
+        if (farmerDataController == null) {
+            showWarning("Please login again to save your data.");
+            return;
+        }
+
+        button.setDisable(true);
+        Task<Boolean> task = new Task<>() {
+            @Override
+            protected Boolean call() {
+                return saveOperation.get();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            button.setDisable(false);
+            if (Boolean.TRUE.equals(task.getValue())) {
+                onSuccess.run();
+                new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Data saved to Firebase."
+                ).showAndWait();
+            } else {
+                showWarning(farmerDataController.getErrorMessage());
+            }
+        });
+        task.setOnFailed(event -> {
+            button.setDisable(false);
+            showWarning("Unable to save data.");
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadFarmerRecord(
+            String collection,
+            String documentId,
+            java.util.function.Consumer<Map<String, Object>> onLoaded) {
+        if (farmerDataController == null) {
+            return;
+        }
+
+        Task<Map<String, Object>> task = new Task<>() {
+            @Override
+            protected Map<String, Object> call() {
+                return farmerDataController.load(collection, documentId);
+            }
+        };
+        task.setOnSucceeded(event -> {
+            if (task.getValue() != null) {
+                onLoaded.accept(task.getValue());
+            } else if (farmerDataController.getErrorMessage() != null) {
+                showWarning(farmerDataController.getErrorMessage());
+            }
+        });
+        task.setOnFailed(event ->
+            showWarning("Unable to load saved data.")
+        );
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadFarmerUser(
+            java.util.function.Consumer<Map<String, Object>> onLoaded) {
+        if (farmerDataController == null) {
+            return;
+        }
+
+        Task<Map<String, Object>> task = new Task<>() {
+            @Override
+            protected Map<String, Object> call() {
+                return farmerDataController.loadUser();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            if (task.getValue() != null) {
+                onLoaded.accept(task.getValue());
+            } else if (farmerDataController.getErrorMessage() != null) {
+                showWarning(farmerDataController.getErrorMessage());
+            }
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void loadFarmerRecords(
+            String collection,
+            java.util.function.Consumer<List<Map<String, Object>>> onLoaded) {
+        if (farmerDataController == null) {
+            return;
+        }
+
+        Task<List<Map<String, Object>>> task = new Task<>() {
+            @Override
+            protected List<Map<String, Object>> call() {
+                return farmerDataController.loadAll(collection);
+            }
+        };
+        task.setOnSucceeded(event -> onLoaded.accept(task.getValue()));
+        task.setOnFailed(event ->
+            showWarning("Unable to load saved records.")
+        );
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private String recordValue(Map<String, Object> record, String key) {
+        Object value = record.get(key);
+        return value == null ? "" : value.toString();
+    }
+
+    private void setCheckBoxValue(
+            Map<String, Object> record,
+            String key,
+            CheckBox checkBox) {
+        Object value = record.get(key);
+        if (value instanceof Boolean selected) {
+            checkBox.setSelected(selected);
+        }
+    }
 
     private void showFinance() {
         showSimplePage("Expense, Profit & Investment Planner",
@@ -3730,42 +4194,181 @@ private void showGrowthManagement() {
     // Crop growth progress
     VBox crops = panel("My Growing Crops");
 
-    VBox mushroom = new VBox(8);
-    mushroom.getChildren().addAll(
-        heading("Oyster Mushroom"),
-        subheading("Stage: Fruiting"),
-        subheading("Growth Progress: 75%")
+    ComboBox<String> existingCropChoice = new ComboBox<>();
+    existingCropChoice.setPromptText("Select a saved crop to update (optional)");
+    Map<String, GrowthController.CropGrowth> existingCropRecords =
+            new HashMap<>();
+
+    TextField cropNameField = new TextField();
+    applyInputStyle(cropNameField);
+    cropNameField.setPromptText("Crop name");
+
+    ComboBox<String> stageField = new ComboBox<>();
+    stageField.getItems().addAll(
+        "Planning",
+        "Sowing",
+        "Vegetative Growth",
+        "Flowering",
+        "Fruiting",
+        "Leaf Development",
+        "Harvest Ready",
+        "Completed"
     );
 
-    ProgressBar mushroomProgress = new ProgressBar(0.75);
-    mushroomProgress.setMaxWidth(Double.MAX_VALUE);
-    mushroom.getChildren().add(mushroomProgress);
+    TextField progressField = new TextField();
+    applyInputStyle(progressField);
+    progressField.setPromptText("Progress (0-100)");
 
-    VBox dragonFruit = new VBox(8);
-    dragonFruit.getChildren().addAll(
-        heading("Dragon Fruit"),
-        subheading("Stage: Vegetative Growth"),
-        subheading("Growth Progress: 55%")
+    ComboBox<String> healthField = new ComboBox<>();
+    healthField.getItems().addAll(
+        "Growing Normally",
+        "Need Attention",
+        "Critical"
     );
 
-    ProgressBar dragonProgress = new ProgressBar(0.55);
-    dragonProgress.setMaxWidth(Double.MAX_VALUE);
-    dragonFruit.getChildren().add(dragonProgress);
+    existingCropChoice.setOnAction(event -> {
+        GrowthController.CropGrowth selected =
+                existingCropRecords.get(existingCropChoice.getValue());
+        if (selected != null) {
+            cropNameField.setText(selected.getCropName());
+            stageField.setValue(selected.getStage());
+            progressField.setText(
+                    Integer.toString((int) (selected.getProgress() * 100)));
+            healthField.setValue(selected.getHealth());
+        }
+    });
 
-    VBox saffron = new VBox(8);
-    saffron.getChildren().addAll(
-        heading("Saffron"),
-        subheading("Stage: Leaf Development"),
-        subheading("Growth Progress: 35%")
-    );
+    if (growthController != null) {
+        Task<List<GrowthController.CropGrowth>> existingTask = new Task<>() {
+            @Override
+            protected List<GrowthController.CropGrowth> call() {
+                return growthController.loadCrops();
+            }
+        };
+        existingTask.setOnSucceeded(event -> {
+            for (GrowthController.CropGrowth cropRecord
+                    : existingTask.getValue()) {
+                String label = cropRecord.getCropName()
+                        + " (" + cropRecord.getDocumentId() + ")";
+                existingCropChoice.getItems().add(label);
+                existingCropRecords.put(label, cropRecord);
+            }
+        });
+        Thread existingThread = new Thread(existingTask);
+        existingThread.setDaemon(true);
+        existingThread.start();
+    }
 
-    ProgressBar saffronProgress = new ProgressBar(0.35);
-    saffronProgress.setMaxWidth(Double.MAX_VALUE);
-    saffron.getChildren().add(saffronProgress);
+    Button saveCrop = actionButton("Save Crop Progress", () -> {});
+
+    saveCrop.setOnAction(event -> {
+        String cropName = cropNameField.getText().trim();
+        String stage = stageField.getValue();
+        String health = healthField.getValue();
+        String progressText = progressField.getText().trim();
+
+        if (cropName.isEmpty()
+                || stage == null
+                || health == null
+                || progressText.isEmpty()) {
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Enter crop name, stage, health and progress."
+            ).showAndWait();
+            return;
+        }
+
+        final double progress;
+        try {
+            progress = Double.parseDouble(progressText) / 100.0;
+        } catch (NumberFormatException exception) {
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Progress must be a number from 0 to 100."
+            ).showAndWait();
+            return;
+        }
+
+        if (progress < 0.0 || progress > 1.0) {
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Progress must be from 0 to 100."
+            ).showAndWait();
+            return;
+        }
+
+        if (growthController == null) {
+            new Alert(
+                Alert.AlertType.WARNING,
+                "Please login again to save growth records."
+            ).showAndWait();
+            return;
+        }
+
+        saveCrop.setDisable(true);
+        GrowthController.CropGrowth existingCrop =
+                existingCropRecords.get(existingCropChoice.getValue());
+        Task<Boolean> task = new Task<>() {
+            @Override
+            protected Boolean call() {
+                if (existingCrop != null) {
+                    return growthController.updateCrop(
+                            existingCrop.getDocumentId(),
+                            cropName,
+                            stage,
+                            progress,
+                            health);
+                }
+                return growthController.saveCrop(
+                        cropName, stage, progress, health);
+            }
+        };
+
+        task.setOnSucceeded(successEvent -> {
+            saveCrop.setDisable(false);
+            if (task.getValue()) {
+                cropNameField.clear();
+                progressField.clear();
+                stageField.setValue(null);
+                healthField.setValue(null);
+                existingCropChoice.setValue(null);
+                new Alert(
+                    Alert.AlertType.INFORMATION,
+                    "Crop growth record saved."
+                ).showAndWait();
+                showGrowthManagement();
+            } else {
+                new Alert(
+                    Alert.AlertType.ERROR,
+                    growthController.getErrorMessage()
+                ).showAndWait();
+            }
+        });
+
+        task.setOnFailed(failureEvent -> {
+            saveCrop.setDisable(false);
+            new Alert(
+                Alert.AlertType.ERROR,
+                "Unable to save crop growth record."
+            ).showAndWait();
+        });
+
+        Thread thread = new Thread(task);
+        thread.setDaemon(true);
+        thread.start();
+    });
 
     crops.getChildren().addAll(
-        mushroom, dragonFruit, saffron
+        subheading("Add or update a crop progress record"),
+        existingCropChoice,
+        cropNameField,
+        stageField,
+        progressField,
+        healthField,
+        saveCrop
     );
+
+    loadGrowthRecords(crops, overviewCards);
 
     // Crop care activities
     VBox care = panel("Crop Care Activities");

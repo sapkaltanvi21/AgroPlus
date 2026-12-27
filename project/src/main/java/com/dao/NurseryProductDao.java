@@ -76,26 +76,37 @@ public class NurseryProductDao {
     }
 
     public List<NurseryProductModel> getAllProducts() {
-        List<NurseryProductModel> products = new ArrayList<>();
-
         try {
             ApiFuture<QuerySnapshot> future =
                     db.collection(COLLECTION_NAME).get();
-
-            QuerySnapshot snapshot = future.get();
-
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                NurseryProductModel product =
-                        document.toObject(NurseryProductModel.class);
-
-                if (product != null) {
-                    products.add(product);
-                }
-            }
+            return mapProducts(future.get());
         } catch (Exception e) {
             throw new IllegalStateException("Could not load nursery products from Firestore.", e);
         }
+    }
 
+    /** Loads only products owned by the supplied authenticated nursery UID. */
+    public List<NurseryProductModel> getProductsForNursery(String nurseryUid) {
+        String ownerUid = requireNurseryUid(nurseryUid);
+        try {
+            QuerySnapshot snapshot = db.collection(COLLECTION_NAME)
+                    .whereEqualTo("nurseryUid", ownerUid)
+                    .get()
+                    .get();
+            return mapProducts(snapshot);
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not load this nursery's products from Firestore.", e);
+        }
+    }
+
+    private List<NurseryProductModel> mapProducts(QuerySnapshot snapshot) {
+        List<NurseryProductModel> products = new ArrayList<>();
+        for (DocumentSnapshot document : snapshot.getDocuments()) {
+            NurseryProductModel product = document.toObject(NurseryProductModel.class);
+            if (product != null) {
+                products.add(product);
+            }
+        }
         return products;
     }
 
@@ -111,5 +122,27 @@ public class NurseryProductDao {
                 countListener.accept(snapshot.size(), null);
             }
         });
+    }
+
+    /** Listens only to the current nursery owner's products. */
+    public ListenerRegistration listenToProductCount(String nurseryUid,
+            java.util.function.BiConsumer<Integer, Throwable> countListener) {
+        String ownerUid = requireNurseryUid(nurseryUid);
+        return db.collection(COLLECTION_NAME)
+                .whereEqualTo("nurseryUid", ownerUid)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        countListener.accept(null, error);
+                    } else if (snapshot != null) {
+                        countListener.accept(snapshot.size(), null);
+                    }
+                });
+    }
+
+    private static String requireNurseryUid(String nurseryUid) {
+        if (nurseryUid == null || nurseryUid.isBlank()) {
+            throw new IllegalArgumentException("A signed-in nursery owner UID is required.");
+        }
+        return nurseryUid.trim();
     }
 }

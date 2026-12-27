@@ -61,11 +61,37 @@ public class NurseryProductController {
             String guideSource,
             boolean guideVerified
     ) {
+        addProduct(emoji, name, variety, quantity, price, imageUrl, guideId,
+                guideDistrict, suitableSeason, sowingWindow, temperatureRange,
+                growingConditions, guideSource, guideVerified, null);
+    }
+
+    public void addProduct(
+            String emoji,
+            String name,
+            String variety,
+            int quantity,
+            double price,
+            String imageUrl,
+            String guideId,
+            String guideDistrict,
+            String suitableSeason,
+            String sowingWindow,
+            String temperatureRange,
+            String growingConditions,
+            String guideSource,
+            boolean guideVerified,
+            String nurseryUid
+    ) {
+        if (nurseryUid == null || nurseryUid.isBlank()) {
+            throw new IllegalArgumentException("A signed-in nursery owner UID is required to save a product.");
+        }
         NurseryProductModel product = new NurseryProductModel(
                 emoji, name, variety, quantity, price, imageUrl, guideId, guideDistrict,
                 suitableSeason, sowingWindow, temperatureRange,
                 growingConditions, guideSource, guideVerified
         );
+        product.setNurseryUid(nurseryUid.trim());
         dao.saveProduct(product);
     }
 
@@ -88,9 +114,18 @@ public class NurseryProductController {
         return dao.getAllProducts();
     }
 
+    public List<NurseryProductModel> getProductsForNursery(String nurseryUid) {
+        return dao.getProductsForNursery(nurseryUid);
+    }
+
     public ListenerRegistration listenToProductCount(
             java.util.function.BiConsumer<Integer, Throwable> listener) {
         return service.listenToProductCount(listener);
+    }
+
+    public ListenerRegistration listenToProductCount(String nurseryUid,
+            java.util.function.BiConsumer<Integer, Throwable> listener) {
+        return dao.listenToProductCount(nurseryUid, listener);
     }
 
     public void fetchProducts(

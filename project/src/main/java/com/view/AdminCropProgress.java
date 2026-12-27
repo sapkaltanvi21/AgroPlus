@@ -11,6 +11,8 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import com.controller.AdminCropProgressController;
+import com.model.AdminCropRecordModel;
 
 public class AdminCropProgress {
 
@@ -19,6 +21,8 @@ public class AdminCropProgress {
     private TableView<CropRecord> table;
     private ObservableList<CropRecord> cropList;
     private FilteredList<CropRecord> filteredList;
+    private Label totalCropsValue;
+    private Label normalCropsValue;
 
     private TextField searchField;
     private ComboBox<String> statusFilter;
@@ -101,34 +105,25 @@ public class AdminCropProgress {
         cards.setAlignment(Pos.CENTER);
 
         VBox totalCard = createProgressCard(
-                "🌱", "36",
-                "Total Crops",
-                "Registered Crops",
+                "🌱", "Loading...",
+                "Crops Loaded",
+                "Bounded Firebase view",
                 KrushiNextTheme.CARD_GREEN
         );
 
         VBox onTrackCard = createProgressCard(
-                "✓", "24",
-                "On Track",
-                "Growing Successfully",
+                "✓", "Loading...",
+                "Growing Normally",
+                "Current health status",
                 KrushiNextTheme.CARD_GREEN
-        );
-
-        VBox attentionCard = createProgressCard(
-                "⚠", "12",
-                "Needs Attention",
-                "Requires Monitoring",
-                "#FFF2D9"
         );
 
         HBox.setHgrow(totalCard, Priority.ALWAYS);
         HBox.setHgrow(onTrackCard, Priority.ALWAYS);
-        HBox.setHgrow(attentionCard, Priority.ALWAYS);
 
         cards.getChildren().addAll(
                 totalCard,
-                onTrackCard,
-                attentionCard
+                onTrackCard
         );
 
         return cards;
@@ -167,6 +162,8 @@ public class AdminCropProgress {
         );
 
         Label count = new Label(number);
+        if ("Crops Loaded".equals(title)) totalCropsValue = count;
+        if ("Growing Normally".equals(title)) normalCropsValue = count;
 
         count.setFont(Font.font(
                 "Arial", FontWeight.BOLD, 26));
@@ -238,26 +235,17 @@ public class AdminCropProgress {
 
         statusFilter = new ComboBox<>();
 
-        statusFilter.getItems().addAll(
-                "All Status",
-                "On Track",
-                "Needs Attention",
-                "Completed"
-        );
+        statusFilter.getItems().add("All Status");
 
         statusFilter.setValue("All Status");
 
         seasonFilter = new ComboBox<>();
 
         seasonFilter.getItems().addAll(
-                "All Seasons",
-                "Kharif",
-                "Rabi",
-                "Summer",
-                "Annual"
+                "All Stages"
         );
 
-        seasonFilter.setValue("All Seasons");
+        seasonFilter.setValue("All Stages");
 
         KrushiNextTheme.applyInput(searchField);
         KrushiNextTheme.applyInput(statusFilter);
@@ -304,7 +292,7 @@ public class AdminCropProgress {
 
         applyCropGlassEffect(box);
 
-        Label heading = new Label("Crop Progress Records");
+        Label heading = new Label("Crop Progress Records — loaded Firebase records");
 
         KrushiNextTheme.applyHeading(heading);
 
@@ -328,6 +316,7 @@ public class AdminCropProgress {
                 "-fx-border-radius: 14;"
         );
         table.setFixedCellSize(44);
+        table.setPlaceholder(new Label("Loading farmer crop progress from Firestore..."));
 
         TableColumn<CropRecord, String> farmerCol =
                 new TableColumn<>("Farmer Name");
@@ -344,7 +333,7 @@ public class AdminCropProgress {
                         data.getValue().crop));
 
         TableColumn<CropRecord, String> seasonCol =
-                new TableColumn<>("Season");
+                new TableColumn<>("Stage");
 
         seasonCol.setCellValueFactory(data ->
                 new SimpleStringProperty(
@@ -356,20 +345,6 @@ public class AdminCropProgress {
         landCol.setCellValueFactory(data ->
                 new SimpleStringProperty(
                         data.getValue().land));
-
-        TableColumn<CropRecord, String> sowingCol =
-                new TableColumn<>("Sowing Date");
-
-        sowingCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().sowingDate));
-
-        TableColumn<CropRecord, String> harvestCol =
-                new TableColumn<>("Harvest Date");
-
-        harvestCol.setCellValueFactory(data ->
-                new SimpleStringProperty(
-                        data.getValue().harvestDate));
 
         // PROGRESS BAR COLUMN
         TableColumn<CropRecord, Number> progressCol =
@@ -515,8 +490,6 @@ public class AdminCropProgress {
                 cropCol,
                 seasonCol,
                 landCol,
-                sowingCol,
-                harvestCol,
                 progressCol,
                 statusCol,
                 actionCol
@@ -593,19 +566,19 @@ public class AdminCropProgress {
 
         switch (status) {
 
-            case "On Track":
+            case "Growing Normally":
                 return
                         "-fx-background-color: #DDF3E2;" +
                         "-fx-text-fill: #176B45;" +
                         "-fx-background-radius: 15;";
 
-            case "Needs Attention":
+            case "Need Attention":
                 return
                         "-fx-background-color: #FFF0D5;" +
                         "-fx-text-fill: #B87913;" +
                         "-fx-background-radius: 15;";
 
-            case "Completed":
+            case "Critical":
                 return
                         "-fx-background-color: #DCEBFA;" +
                         "-fx-text-fill: #2463A0;" +
@@ -619,69 +592,68 @@ public class AdminCropProgress {
         }
     }
 
-    // SAMPLE DATA
+    // Firestore crop progress read.
     private void loadCropData() {
+        if (cropList == null) {
+            cropList = FXCollections.observableArrayList();
+            filteredList = new FilteredList<>(cropList, record -> true);
+            if (table != null) table.setItems(filteredList);
+        }
+        if (table != null) table.setPlaceholder(new Label("Loading farmer crop progress from Firestore..."));
+        javafx.concurrent.Task<java.util.List<AdminCropRecordModel>> task = new javafx.concurrent.Task<>() {
+            @Override
+            protected java.util.List<AdminCropRecordModel> call() {
+                return new AdminCropProgressController().getCropRecords();
+            }
+        };
+        task.setOnSucceeded(event -> {
+            cropList.clear();
+            for (AdminCropRecordModel record : task.getValue()) {
+                cropList.add(new CropRecord(
+                        record.getFarmerName(), record.getCropName(), record.getStage(),
+                        record.getLandArea(), record.getUpdatedAt(), "Not provided",
+                        (int) Math.round(record.getProgress()), record.getHealth()));
+            }
+            updateCropFilters();
+            updateCropSummary();
+            table.refresh();
+            table.setPlaceholder(new Label(cropList.isEmpty()
+                    ? "No farmer crop records found." : "No crops match the current filters."));
+        });
+        task.setOnFailed(event -> {
+            cropList.clear();
+            updateCropFilters();
+            updateCropSummary();
+            table.setPlaceholder(new Label("Farmer crop records could not be loaded from Firestore."));
+        });
+        Thread loader = new Thread(task, "admin-crop-progress-loader");
+        loader.setDaemon(true);
+        loader.start();
+    }
 
-        cropList = FXCollections.observableArrayList(
+    private void updateCropFilters() {
+        java.util.TreeSet<String> stages = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        java.util.TreeSet<String> healthValues = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (CropRecord record : cropList) {
+            stages.add(record.season);
+            healthValues.add(record.status);
+        }
+        seasonFilter.getItems().setAll("All Stages");
+        seasonFilter.getItems().addAll(stages);
+        if (!seasonFilter.getItems().contains(seasonFilter.getValue())) seasonFilter.setValue("All Stages");
+        statusFilter.getItems().setAll("All Status");
+        statusFilter.getItems().addAll(healthValues);
+        if (!statusFilter.getItems().contains(statusFilter.getValue())) statusFilter.setValue("All Status");
+        applyFilters();
+    }
 
-                new CropRecord(
-                        "Rahul Patil",
-                        "Wheat",
-                        "Rabi",
-                        "2 Acres",
-                        "10 Nov 2026",
-                        "15 Mar 2027",
-                        65,
-                        "On Track"
-                ),
-
-                new CropRecord(
-                        "Sneha Jadhav",
-                        "Rice",
-                        "Kharif",
-                        "3 Acres",
-                        "15 Jun 2026",
-                        "20 Oct 2026",
-                        100,
-                        "Completed"
-                ),
-
-                new CropRecord(
-                        "Amit Shinde",
-                        "Soybean",
-                        "Kharif",
-                        "2.5 Acres",
-                        "20 Jun 2026",
-                        "15 Oct 2026",
-                        40,
-                        "Needs Attention"
-                ),
-
-                new CropRecord(
-                        "Priya Pawar",
-                        "Cotton",
-                        "Kharif",
-                        "4 Acres",
-                        "25 Jun 2026",
-                        "10 Dec 2026",
-                        75,
-                        "On Track"
-                ),
-
-                new CropRecord(
-                        "Rohit Kale",
-                        "Sugarcane",
-                        "Annual",
-                        "5 Acres",
-                        "05 Jan 2026",
-                        "05 Jan 2027",
-                        55,
-                        "On Track"
-                )
-        );
-
-        filteredList = new FilteredList<>(
-                cropList, record -> true);
+    private void updateCropSummary() {
+        if (totalCropsValue != null) totalCropsValue.setText(String.valueOf(cropList.size()));
+        if (normalCropsValue != null) {
+            long growingNormally = cropList.stream()
+                    .filter(record -> "Growing Normally".equalsIgnoreCase(record.status)).count();
+            normalCropsValue.setText(String.valueOf(growingNormally));
+        }
     }
 
     // SEARCH AND FILTER FUNCTIONALITY
@@ -707,12 +679,12 @@ public class AdminCropProgress {
             boolean matchesStatus =
                     selectedStatus.equals("All Status")
                     ||
-                    record.status.equals(selectedStatus);
+                    record.status.equalsIgnoreCase(selectedStatus);
 
             boolean matchesSeason =
-                    selectedSeason.equals("All Seasons")
+                    selectedSeason.equals("All Stages")
                     ||
-                    record.season.equals(selectedSeason);
+                    record.season.equalsIgnoreCase(selectedSeason);
 
             return matchesSearch
                     && matchesStatus
@@ -741,16 +713,13 @@ public class AdminCropProgress {
                 "Crop Name: " + record.crop);
 
         Label season = createDetailLabel(
-                "Season: " + record.season);
+                "Crop Stage: " + record.season);
 
         Label land = createDetailLabel(
                 "Land Area: " + record.land);
 
         Label sowing = createDetailLabel(
-                "Sowing Date: " + record.sowingDate);
-
-        Label harvest = createDetailLabel(
-                "Expected Harvest: " + record.harvestDate);
+                "Last Updated: " + record.sowingDate);
 
         Label progress = createDetailLabel(
                 "Crop Progress: " + record.progress + "%");
@@ -769,7 +738,6 @@ public class AdminCropProgress {
                 season,
                 land,
                 sowing,
-                harvest,
                 progress,
                 bar,
                 status
@@ -803,7 +771,7 @@ public class AdminCropProgress {
 
         statusFilter.setValue("All Status");
 
-        seasonFilter.setValue("All Seasons");
+        seasonFilter.setValue("All Stages");
 
         loadCropData();
 
