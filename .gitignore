@@ -6,3 +6,5 @@ project/src/main/resources/*firebase-adminsdk*.json
 
 # Local Firebase service-account credentials
 /project/src/main/resources/backend.json
+# Firebase Service Account Credentials
+project/src/main/resources/krushinext.json
