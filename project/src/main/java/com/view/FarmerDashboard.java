@@ -2,6 +2,7 @@
 package com.view;
 
 import java.io.InputStream;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -11,8 +12,9 @@ import com.controller.AuthController;
 import com.controller.GrowthController;
 import com.controller.FarmerDataController;
 import javafx.concurrent.Task;
-//import com.view.KrushiNextTheme;
-//import org.threeten.bp.LocalDate;
+import com.service.AudioRecordingService;
+import com.service.SpeechToTextService;
+import com.service.TextToSpeechService;
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.StageStyle;
@@ -45,6 +47,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.FileChooser;
 import javafx.scene.shape.SVGPath;
 import com.controller.WeatherController;
 import com.controller.NurseryProductController;
@@ -53,6 +56,7 @@ import com.model.OrderModel;
 import com.model.NurseryProductModel;
 import com.model.WeatherModel;
 import com.service.GroqAIService;
+import com.service.CropHealthAIService;
 import javafx.application.Platform;
 
 public class FarmerDashboard {
@@ -80,8 +84,15 @@ public class FarmerDashboard {
     private FarmerDataController farmerDataController;
     private final List<OrderInfo> myOrders = new ArrayList<>();
     private final GroqAIService groqAIService = new GroqAIService();
+    private final CropHealthAIService cropHealthAIService = new CropHealthAIService();
     private final List<GroqAIService.ChatMessage> aiChatHistory = new ArrayList<>();
     private String selectedAiLanguage = "English";
+    private String latestAiResponseLanguage = "English";
+    private final TextToSpeechService textToSpeechService = new TextToSpeechService();
+    private AudioRecordingService audioRecorder = new AudioRecordingService();
+    private SpeechToTextService speechService = new SpeechToTextService();
+
+    private boolean isRecording = false;
 
     public FarmerDashboard() {
         this(null);
@@ -451,7 +462,6 @@ public class FarmerDashboard {
 
         addMenuHeading(menu, "MONITORING & CARE");
         addMenuButton(menu, "☀  Climate & Weather", "weather");
-        addMenuButton(menu, "◉  Environment Monitoring", "monitoring");
         addMenuButton(menu, "↗  Growth Management", "growth");
         addMenuButton(menu, "▦  Crop Calendar", "calendar");
         addMenuButton(menu, "💧  Irrigation Management", "irrigation");
@@ -824,8 +834,8 @@ logout.setMaxWidth(Double.MAX_VALUE);
                 contentArea.getChildren().add(farmLayout);
                 break;
 
-            case "monitoring":
-                showMonitoring();
+            case "cropHealth":
+                showCropHealthAssistant();
                 break;
 
             case "growth":
@@ -1104,7 +1114,7 @@ private VBox createNotification(
             healthProgress,
             subheading("Your crops are in good condition.")
         );
-        health.setOnMouseClicked(e -> switchView("monitoring"));
+        health.setOnMouseClicked(e -> switchView("cropHealth"));
         health.setCursor(javafx.scene.Cursor.HAND);
 
         VBox growth = panel("📈  Growth Tracker");
@@ -3045,95 +3055,289 @@ private VBox createLandCard(
 
 
     
-private void showMonitoring() {
-
+private void showCropHealthAssistant() {
     contentArea.getChildren().clear();
-
     contentArea.getChildren().addAll(
-        heading("Environment Monitoring"),
-        subheading("Monitor your farm environment and sensor readings.")
+        heading("🌿 AI Crop Health Assistant"),
+        subheading("Upload a clear crop photo to check for visible disease, pests, or nutrient issues.")
     );
-
     addBackButton();
 
-    // SENSOR STATUS
-    VBox status = panel("📡 Sensor Connection Status");
+    VBox uploadCard = panel("📷  Upload Crop Image");
+    Label imageName = subheading("No crop image selected.");
+    ImageView preview = new ImageView();
+    preview.setFitWidth(660);
+    preview.setFitHeight(390);
+    preview.setPreserveRatio(true);
 
-    status.getChildren().addAll(
-        subheading("Temperature Sensor: Connected (Demo)"),
-        subheading("Humidity Sensor: Connected (Demo)"),
-        subheading("Soil Moisture Sensor: Connected (Demo)"),
-        subheading("Last Updated: Sample Reading")
+    StackPane previewArea = new StackPane(
+        new Label("Choose a clear photo of the affected crop leaves or plant."),
+        preview
+    );
+    previewArea.setMinHeight(320);
+    previewArea.setStyle(
+        "-fx-background-color: rgba(255,255,255,0.38);" +
+        "-fx-background-radius: 12;" +
+        "-fx-border-color: rgba(54,123,80,0.3);" +
+        "-fx-border-radius: 12;" +
+        "-fx-border-width: 1;"
     );
 
-    // TEMPERATURE
-    VBox temperature = panel("🌡 Temperature Monitoring");
+    Button chooseImage = actionButton("Choose Image", () -> {});
+    Button analyzeImage = actionButton("Analyze Crop Image", () -> {});
+    analyzeImage.setDisable(true);
+    Label selectedLanguage = subheading("AI response language: " + selectedAiLanguage);
+    Button english = actionButton("English", () -> {});
+    Button marathi = actionButton("मराठी (Marathi)", () -> {});
+    marathi.setStyle(marathi.getStyle() + "-fx-font-family: 'Nirmala UI';");
+    Button hindi = actionButton("हिंदी (Hindi)", () -> {});
+    hindi.setStyle(hindi.getStyle() + "-fx-font-family: 'Nirmala UI';");
+    HBox languageRow = new HBox(12, english, marathi, hindi);
+    languageRow.setAlignment(Pos.CENTER_LEFT);
+    List<Button> languageButtons = List.of(english, marathi, hindi);
 
-    temperature.getChildren().addAll(
-        heading("21.4°C"),
-        subheading("Current Polyhouse Temperature"),
-        subheading("Status: Normal (Illustrative)")
+    VBox diagnosisCard = panel("🤖  AI Diagnosis & Fertilizer Guidance");
+    TextArea diagnosis = new TextArea();
+    diagnosis.setEditable(false);
+    diagnosis.setWrapText(true);
+    diagnosis.setPrefRowCount(12);
+    diagnosis.setPromptText("Your crop analysis will appear here.");
+    applyInputStyle(diagnosis);
+    Label analysisStatus = subheading("");
+    Button readAnswer = actionButton("Read Answer", () -> {});
+    Button stopReading = actionButton("Stop Reading", () -> {});
+    readAnswer.setDisable(true);
+    stopReading.setDisable(true);
+    HBox speechControls = new HBox(12, readAnswer, stopReading);
+    speechControls.setAlignment(Pos.CENTER_LEFT);
+
+    File[] selectedImage = new File[1];
+    String[] diagnosisLanguage = new String[1];
+    TextToSpeechService.Playback[] activePlayback =
+            new TextToSpeechService.Playback[1];
+    boolean[] translating = new boolean[1];
+
+    Runnable stopActivePlayback = () -> {
+        if (activePlayback[0] != null) {
+            activePlayback[0].stop();
+            activePlayback[0] = null;
+        }
+        stopReading.setDisable(true);
+    };
+
+    java.util.function.Consumer<String> selectLanguage = language -> {
+        selectedAiLanguage = language;
+        selectedLanguage.setText("AI response language: " + language);
+        if (diagnosisLanguage[0] == null
+                || language.equals(diagnosisLanguage[0])
+                || diagnosis.getText().isBlank()) {
+            return;
+        }
+
+        stopActivePlayback.run();
+        translating[0] = true;
+        languageButtons.forEach(button -> button.setDisable(true));
+        chooseImage.setDisable(true);
+        analyzeImage.setDisable(true);
+        readAnswer.setDisable(true);
+        analysisStatus.setText("Translating answer to " + language + "...");
+        String sourceAnswer = diagnosis.getText();
+
+        Task<String> translationTask = new Task<>() {
+            @Override
+            protected String call() throws Exception {
+                return cropHealthAIService.translate(sourceAnswer, language);
+            }
+        };
+        translationTask.setOnSucceeded(successEvent -> {
+            diagnosis.setText(translationTask.getValue());
+            diagnosisLanguage[0] = language;
+            analysisStatus.setText("Answer converted to " + language + ".");
+            translating[0] = false;
+            languageButtons.forEach(button -> button.setDisable(false));
+            chooseImage.setDisable(false);
+            analyzeImage.setDisable(selectedImage[0] == null);
+            readAnswer.setDisable(false);
+        });
+        translationTask.setOnFailed(failureEvent -> {
+            Throwable failure = translationTask.getException();
+            String message = failure == null || failure.getMessage() == null
+                    ? "Unable to translate the crop analysis."
+                    : failure.getMessage();
+            analysisStatus.setText("Translation failed. The previous answer is unchanged.");
+            translating[0] = false;
+            languageButtons.forEach(button -> button.setDisable(false));
+            chooseImage.setDisable(false);
+            analyzeImage.setDisable(selectedImage[0] == null);
+            readAnswer.setDisable(diagnosisLanguage[0] == null);
+            showMessage("Translation Error", message);
+        });
+        Thread translationThread = new Thread(translationTask, "crop-health-translation");
+        translationThread.setDaemon(true);
+        translationThread.start();
+    };
+
+    english.setOnAction(event -> selectLanguage.accept("English"));
+    marathi.setOnAction(event -> selectLanguage.accept("Marathi"));
+    hindi.setOnAction(event -> selectLanguage.accept("Hindi"));
+
+    chooseImage.setOnAction(event -> {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Choose a crop image");
+        chooser.getExtensionFilters().add(
+            new FileChooser.ExtensionFilter(
+                "Crop images (*.png, *.jpg, *.jpeg)",
+                "*.png",
+                "*.jpg",
+                "*.jpeg"
+            )
+        );
+        File imageFile = chooser.showOpenDialog(primaryStage);
+        if (imageFile == null) {
+            return;
+        }
+        if (imageFile.length() > 15L * 1024 * 1024) {
+            showWarning("Choose an image smaller than 15 MB.");
+            return;
+        }
+
+        Image image = new Image(imageFile.toURI().toString(), 660, 390, true, true);
+        if (image.isError()) {
+            showMessage("Image Error", "The selected image could not be opened.");
+            return;
+        }
+
+        stopActivePlayback.run();
+        selectedImage[0] = imageFile;
+        diagnosisLanguage[0] = null;
+        diagnosis.clear();
+        analysisStatus.setText("");
+        readAnswer.setDisable(true);
+        previewArea.getChildren().setAll(preview);
+        preview.setImage(image);
+        imageName.setText(imageFile.getName());
+        analyzeImage.setDisable(false);
+    });
+
+    HBox uploadActions = new HBox(12, chooseImage, analyzeImage);
+    uploadActions.setAlignment(Pos.CENTER_LEFT);
+    uploadCard.getChildren().addAll(
+        subheading("Supported formats: JPG, JPEG, PNG. Maximum size: 15 MB."),
+        subheading("The selected image is sent to Groq for AI analysis."),
+        previewArea,
+        imageName,
+        uploadActions
     );
 
-    // HUMIDITY
-    VBox humidity = panel("💧 Humidity Monitoring");
-
-    humidity.getChildren().addAll(
-        heading("82%"),
-        subheading("Relative Humidity"),
-        subheading("Status: Monitor Regularly")
+    diagnosisCard.getChildren().addAll(
+        selectedLanguage,
+        languageRow,
+        diagnosis,
+        analysisStatus,
+        speechControls
     );
 
-    // SOIL MOISTURE
-    VBox moisture = panel("🌱 Soil Moisture Monitoring");
+    readAnswer.setOnAction(event -> {
+        String answer = diagnosis.getText();
+        if (answer.isBlank() || diagnosisLanguage[0] == null) {
+            showWarning("Analyze a crop image before reading the answer.");
+            return;
+        }
 
-    moisture.getChildren().addAll(
-        heading("64%"),
-        subheading("Current Soil Moisture"),
-        subheading("Status: Moderate (Illustrative)")
-    );
+        TextToSpeechService.Playback playback =
+                textToSpeechService.createPlayback(answer, diagnosisLanguage[0]);
+        activePlayback[0] = playback;
+        readAnswer.setDisable(true);
+        stopReading.setDisable(false);
+        Task<Void> readingTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                playback.speak();
+                return null;
+            }
+        };
+        readingTask.setOnSucceeded(successEvent -> {
+            if (activePlayback[0] == playback) {
+                activePlayback[0] = null;
+            }
+            stopReading.setDisable(true);
+            readAnswer.setDisable(translating[0] || diagnosisLanguage[0] == null);
+        });
+        readingTask.setOnFailed(failureEvent -> {
+            Throwable failure = readingTask.getException();
+            String message = failure == null || failure.getMessage() == null
+                    ? "Unable to read the crop analysis aloud."
+                    : failure.getMessage();
+            if (activePlayback[0] == playback) {
+                activePlayback[0] = null;
+            }
+            stopReading.setDisable(true);
+            readAnswer.setDisable(translating[0] || diagnosisLanguage[0] == null);
+            if (!playback.wasStopped()) {
+                showMessage("Speech Playback Error", message);
+            }
+        });
+        Thread readingThread = new Thread(readingTask, "crop-health-answer-reading");
+        readingThread.setDaemon(true);
+        readingThread.start();
+    });
+    stopReading.setOnAction(event -> {
+        stopActivePlayback.run();
+        readAnswer.setDisable(diagnosisLanguage[0] == null || translating[0]);
+    });
 
-    // IRRIGATION
-    VBox irrigation = panel("🚿 Irrigation System");
+    analyzeImage.setOnAction(event -> {
+        File imageFile = selectedImage[0];
+        if (imageFile == null) {
+            showWarning("Choose a crop image first.");
+            return;
+        }
 
-    irrigation.getChildren().addAll(
-        subheading("Drip Valve: Active (Demo)"),
-        subheading("Irrigation Mode: Automatic (Demo)"),
-        subheading("Water Supply: Available (Demo)")
-    );
+        analyzeImage.setDisable(true);
+        chooseImage.setDisable(true);
+        languageButtons.forEach(button -> button.setDisable(true));
+        stopActivePlayback.run();
+        readAnswer.setDisable(true);
+        diagnosis.clear();
+        diagnosisLanguage[0] = null;
+        analysisStatus.setText("Analyzing image...");
+        String responseLanguage = selectedAiLanguage;
 
-    // ENVIRONMENT ALERTS
-    VBox alerts = panel("⚠ Environment Alerts");
+        Task<String> analysisTask = new Task<>() {
+            @Override
+            protected String call() throws Exception {
+                return cropHealthAIService.analyze(imageFile, responseLanguage);
+            }
+        };
+        analysisTask.setOnSucceeded(successEvent -> {
+            diagnosis.setText(analysisTask.getValue());
+            diagnosisLanguage[0] = responseLanguage;
+            analysisStatus.setText("Analysis complete.");
+            analyzeImage.setDisable(false);
+            chooseImage.setDisable(false);
+            languageButtons.forEach(button -> button.setDisable(false));
+            readAnswer.setDisable(false);
+        });
+        analysisTask.setOnFailed(failureEvent -> {
+            Throwable failure = analysisTask.getException();
+            String message = failure == null || failure.getMessage() == null
+                    ? "Unable to analyze this crop image. Please try again."
+                    : failure.getMessage();
+            analysisStatus.setText("Analysis failed.");
+            analyzeImage.setDisable(false);
+            chooseImage.setDisable(false);
+            languageButtons.forEach(button -> button.setDisable(false));
+            showMessage("Crop Image Analysis Error", message);
+        });
+        Thread analysisThread = new Thread(analysisTask, "crop-health-image-analysis");
+        analysisThread.setDaemon(true);
+        analysisThread.start();
+    });
 
-    alerts.getChildren().addAll(
-        subheading("No active critical alerts in sample data."),
-        subheading("Monitor humidity regularly in mushroom growing rooms."),
-        subheading("Check soil moisture before irrigation.")
-    );
-
-    // MONITORING HISTORY
-    VBox history = panel("📊 Monitoring History");
-
-    history.getChildren().addAll(
-        subheading("09:00 AM  | Temperature: 20.8°C | Humidity: 78%"),
-        subheading("11:00 AM  | Temperature: 21.1°C | Humidity: 80%"),
-        subheading("01:00 PM  | Temperature: 21.4°C | Humidity: 82%"),
-        subheading("Soil Moisture: 64% (Latest sample reading)")
-    );
-
-    contentArea.getChildren().addAll(
-        status,
-        temperature,
-        humidity,
-        moisture,
-        irrigation,
-        alerts,
-        history
-    );
+    contentArea.getChildren().addAll(uploadCard, diagnosisCard);
 }
 
 
-    
 private void showPlanning() {
 
     contentArea.getChildren().clear();
@@ -3676,9 +3880,8 @@ applyToChildren.accept(contentArea);
 
         VBox cropHealthCard = panel("🌿  Crop Health Support");
         cropHealthCard.getChildren().addAll(
-            subheading("Review crop health and available monitoring information."),
-            actionButton("Check Crop Health  →", () -> openCentralAIAssistantSection("monitoring"))
-        );
+            subheading("Upload a crop photo for AI disease and fertilizer guidance."),
+            actionButton("Check Crop Health  →", () -> openCentralAIAssistantSection("cropHealth")));
 
         VBox schemesCard = panel("🏛  Government Scheme Help");
         schemesCard.getChildren().addAll(
@@ -3777,6 +3980,7 @@ applyToChildren.accept(contentArea);
             task.setOnSucceeded(successEvent -> {
                 String answer = task.getValue();
                 aiChatHistory.add(new GroqAIService.ChatMessage("assistant", answer));
+                latestAiResponseLanguage = responseLanguage;
                 chatLog.appendText("KrushiNext AI: " + answer + "\n\n");
                 send.setDisable(false);
                 chatLog.positionCaret(chatLog.getLength());
@@ -3795,23 +3999,185 @@ applyToChildren.accept(contentArea);
             thread.start();
         });
 
-        Button microphone = actionButton("Tap to Speak", () ->
-            showMessage(
-                "Voice Assistant",
-                "Microphone speech recognition is not connected yet. You can type your question below."
-            )
-        );
+        Button microphone = actionButton("Tap to Speak", () -> {});
+        Button readAnswer = actionButton("Read Latest Answer", () -> {});
+        Button stopSpeaking = actionButton("Stop Speaking", () -> {});
+        stopSpeaking.setDisable(true);
+        readAnswer.setOnAction(event -> {
+            String answer = latestAIReply();
+            if (answer == null) {
+                showWarning("There is no AI response to read yet.");
+                return;
+            }
+
+            String responseLanguage = latestAiResponseLanguage;
+            TextToSpeechService.Playback playback =
+                    textToSpeechService.createPlayback(answer, responseLanguage);
+            readAnswer.setDisable(true);
+            stopSpeaking.setDisable(false);
+            stopSpeaking.setOnAction(stopEvent -> {
+                playback.stop();
+                stopSpeaking.setDisable(true);
+            });
+            Task<Void> speechTask = new Task<>() {
+                @Override
+                protected Void call() throws Exception {
+                    playback.speak();
+                    return null;
+                }
+            };
+            speechTask.setOnSucceeded(speechEvent -> {
+                readAnswer.setDisable(false);
+                stopSpeaking.setDisable(true);
+            });
+            speechTask.setOnFailed(failureEvent -> {
+                Throwable failure = speechTask.getException();
+                String message = failure == null || failure.getMessage() == null
+                        ? "Unable to read the AI response aloud."
+                        : failure.getMessage();
+                readAnswer.setDisable(false);
+                stopSpeaking.setDisable(true);
+                if (!playback.wasStopped()) {
+                    showMessage("Speech Playback Error", message);
+                }
+            });
+            Thread speechThread = new Thread(speechTask, "ai-response-speech");
+            speechThread.setDaemon(true);
+            speechThread.start();
+        });
+        microphone.setOnAction(event -> {
+
+        if (!isRecording) {
+
+            try {
+
+                audioRecorder = new AudioRecordingService();
+
+                audioRecorder.startRecording();
+
+                isRecording = true;
+
+                microphone.setText("Stop Recording");
+
+            } catch (Exception ex) {
+
+                showMessage("Microphone Error", ex.getMessage());
+
+            }
+
+        } else {
+
+            try {
+
+                java.io.File audioFile = audioRecorder.stopRecording();
+
+                isRecording = false;
+
+                microphone.setText("Processing...");
+
+                microphone.setDisable(true);
+
+                String selectedLanguage = selectedAiLanguage;
+
+                javafx.concurrent.Task<String> speechTask =
+                        new javafx.concurrent.Task<>() {
+
+                    @Override
+                    protected String call() throws Exception {
+
+                        String languageCode;
+
+                        switch (selectedLanguage) {
+
+                            case "Marathi":
+                                languageCode = "mr";
+                                break;
+
+                            case "Hindi":
+                                languageCode = "hi";
+                                break;
+
+                            default:
+                                languageCode = "en";
+                        }
+
+                        return speechService.transcribe(
+                                audioFile,
+                                languageCode
+                        );
+                    }
+                };
+
+                speechTask.setOnSucceeded(successevent -> {
+
+                    String recognizedText = speechTask.getValue();
+
+                    question.setText(recognizedText);
+
+                    microphone.setText("Tap to Speak");
+                    microphone.setDisable(false);
+
+                    audioFile.delete();
+
+                });
+
+                speechTask.setOnFailed(failedevent -> {
+
+                    Throwable error = speechTask.getException();
+
+                    microphone.setText("Tap to Speak");
+                    microphone.setDisable(false);
+
+                    showMessage(
+                            "Speech Recognition Error",
+                            error.getMessage()
+                    );
+
+                    audioFile.delete();
+
+                });
+
+                Thread speechThread = new Thread(speechTask);
+                speechThread.setDaemon(true);
+                speechThread.start();
+
+            } catch (Exception ex) {
+
+                isRecording = false;
+
+                microphone.setText("Tap to Speak");
+
+                showMessage("Recording Error", ex.getMessage());
+
+            }
+
+        }
+
+    });
         HBox questionRow = new HBox(12, question, send, microphone);
         questionRow.setAlignment(Pos.CENTER_LEFT);
 
+        HBox speechControls = new HBox(12, readAnswer, stopSpeaking);
+        speechControls.setAlignment(Pos.CENTER_LEFT);
         voice.getChildren().addAll(
             language,
             languageRow,
             chatLog,
+            speechControls,
             subheading("Example: My crop leaves have yellow spots. What should I check first?"),
             questionRow
         );
         contentArea.getChildren().add(voice);
+    }
+
+    private String latestAIReply() {
+        for (int index = aiChatHistory.size() - 1; index >= 0; index--) {
+            GroqAIService.ChatMessage message = aiChatHistory.get(index);
+            if ("assistant".equals(message.role())) {
+                return message.content();
+            }
+        }
+        return null;
     }
 
     private void renderAIChatHistory(TextArea chatLog) {

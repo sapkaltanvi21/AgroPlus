@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import com.model.ChatMessage;
 import java.util.List;
 
 import org.json.JSONArray;
@@ -15,7 +16,7 @@ public final class GroqAIService {
 
     private static final URI CHAT_COMPLETIONS_URI =
             URI.create("https://api.groq.com/openai/v1/chat/completions");
-    private static final String MODEL = "llama-3.3-70b-versatile";
+    private static final String MODEL = "openai/gpt-oss-120b";
 
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(20))
