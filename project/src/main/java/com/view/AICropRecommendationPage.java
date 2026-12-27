@@ -5,7 +5,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-
+import com.service.GroqAIService;
+import com.service.TextToSpeechService;
+import javafx.concurrent.Task;
+import javafx.geometry.Pos;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -16,11 +21,13 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -45,9 +52,24 @@ public class AICropRecommendationPage {
 
     private FlowPane recommendationContainer;
     private Label resultMessage;
+    private double selectedLatitude;
+    private double selectedLongitude;
+    private final GroqAIService aiService = new GroqAIService();
+    private final TextToSpeechService textToSpeechService = new TextToSpeechService();
+    private TextToSpeechService.Playback activePlayback;
+    private final String responseLanguage;
 
     private CropRecommendationEngine engine =
             new RuleBasedRecommendationEngine();
+
+    public AICropRecommendationPage() {
+        this("English");
+    }
+
+    public AICropRecommendationPage(String responseLanguage) {
+        this.responseLanguage = responseLanguage == null || responseLanguage.isBlank()
+                ? "English" : responseLanguage;
+    }
 
 
     // MAIN PAGE
@@ -68,21 +90,13 @@ public class AICropRecommendationPage {
             createRecommendationSection()
         );
 
-        ScrollPane scrollPane = new ScrollPane(mainContent);
-
-        scrollPane.setFitToWidth(true);
-        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scrollPane.setPannable(true);
-
-        // Keep the themed background visible behind the page content.
-        scrollPane.setStyle(
-            "-fx-background: transparent;" +
-            "-fx-background-color: transparent;" +
-            "-fx-border-color: transparent;"
-        );
-
-        return scrollPane;
+        // FarmerDashboard already provides the page's outer ScrollPane.
+        // A second ScrollPane here shrinks the form viewport and clips content.
+        mainContent.setFillWidth(true);
+        mainContent.setMinWidth(0);
+        mainContent.setMaxWidth(Double.MAX_VALUE);
+        mainContent.setMinHeight(Region.USE_PREF_SIZE);
+        return mainContent;
     }
 
 
@@ -248,11 +262,37 @@ public class AICropRecommendationPage {
 
         form.setHgap(25);
         form.setVgap(18);
+        form.setMaxWidth(Double.MAX_VALUE);
 
         // Location
 
         locationField = new TextField();
         locationField.setPromptText("e.g. Pune, Maharashtra");
+        locationField.setPrefHeight(42);
+        locationField.setMaxWidth(Double.MAX_VALUE);
+        locationField.setStyle(
+            "-fx-control-inner-background: #D6F4D6;" +
+            "-fx-background-color: #D6F4D6;" +
+            "-fx-text-fill: #073F2B;" +
+            "-fx-prompt-text-fill: #073F2B;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 7;" +
+            "-fx-background-radius: 7;" +
+            "-fx-padding: 10;"
+        );
+        Button chooseLocation = new Button("📍 Select on Map");
+        chooseLocation.setPrefHeight(42);
+        chooseLocation.setStyle(
+            "-fx-background-color: " + GREEN + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-weight: bold;" +
+            "-fx-padding: 9 16;" +
+            "-fx-background-radius: 7;"
+        );
+        chooseLocation.setOnAction(event -> chooseFarmLocation());
+        HBox locationRow = new HBox(10, locationField, chooseLocation);
+        locationRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(locationField, Priority.ALWAYS);
 
         // Land Area
 
@@ -300,7 +340,7 @@ public class AICropRecommendationPage {
         // Add fields to form
 
         form.add(createField("Farm Location"), 0, 0);
-        form.add(locationField, 0, 1);
+        form.add(locationRow, 0, 1);
 
         form.add(createField("Land Area (Acres)"), 1, 0);
         form.add(areaField, 1, 1);
@@ -321,9 +361,22 @@ public class AICropRecommendationPage {
 
             column.setHgrow(Priority.ALWAYS);
             column.setPercentWidth(50);
+            column.setFillWidth(true);
+            column.setMinWidth(0);
 
             form.getColumnConstraints().add(column);
         }
+
+        GridPane.setFillWidth(locationRow, true);
+        GridPane.setHgrow(locationRow, Priority.ALWAYS);
+        GridPane.setFillWidth(areaField, true);
+        GridPane.setHgrow(areaField, Priority.ALWAYS);
+        GridPane.setFillWidth(soilBox, true);
+        GridPane.setHgrow(soilBox, Priority.ALWAYS);
+        GridPane.setFillWidth(waterBox, true);
+        GridPane.setHgrow(waterBox, Priority.ALWAYS);
+        GridPane.setFillWidth(seasonBox, true);
+        GridPane.setHgrow(seasonBox, Priority.ALWAYS);
 
         // Common field styling
 
@@ -506,7 +559,29 @@ public class AICropRecommendationPage {
     }
 
 
-    // GENERATE RECOMMENDATIONS
+    private void chooseFarmLocation() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Select Farm Location");
+        dialog.setHeaderText("Choose your farm location on the map");
+        ButtonType confirm = new ButtonType("Use this location", ButtonType.OK.getButtonData());
+        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
+        MapView map = new MapView();
+        map.setPrefSize(750, 450);
+        map.setMinSize(750, 450);
+        map.setMaxSize(750, 450);
+        dialog.getDialogPane().setContent(map);
+        dialog.getDialogPane().setPrefSize(820, 560);
+        dialog.showAndWait().ifPresent(choice -> {
+            if (choice != confirm) return;
+            selectedLatitude = map.getLatitude();
+            selectedLongitude = map.getLongitude();
+            locationField.setText("Fetching farm location...");
+            MyFarmPage.getPlaceName(selectedLatitude, selectedLongitude, locationField);
+        });
+    }
+
+
+    // GENERATE AI RECOMMENDATIONS
 
     private void generateRecommendations() {
 
@@ -546,39 +621,108 @@ public class AICropRecommendationPage {
             return;
         }
 
-        FarmInput input = new FarmInput(
-            location,
-            area,
-            soilBox.getValue(),
-            waterBox.getValue(),
-            seasonBox.getValue()
-        );
-
-        List<CropRecommendation> recommendations =
-            engine.recommend(input);
-
         recommendationContainer.getChildren().clear();
+        resultMessage.setText("AI is reviewing your farm conditions...");
+        String coordinates = selectedLatitude == 0.0 && selectedLongitude == 0.0
+                ? "Not selected" : selectedLatitude + ", " + selectedLongitude;
+        String prompt = "Recommend 3 to 5 crops for this farm in India. Base every suggestion "
+                + "on all provided details and explain why each crop suits them. For each crop, "
+                + "include water needs, suitable planting window, approximate growing duration, "
+                + "and one practical risk or caution. Do not promise yield or profit and do not "
+                + "invent local weather or soil test results. If any input limits a reliable "
+                + "recommendation, say so. Use concise numbered plain-text sections.\n\n"
+                + "Farm location: " + location + "\n"
+                + "Map coordinates: " + coordinates + "\n"
+                + "Land area: " + area + " acres\n"
+                + "Soil type: " + soilBox.getValue() + "\n"
+                + "Water availability: " + waterBox.getValue() + "\n"
+                + "Growing season: " + seasonBox.getValue();
 
-        if (recommendations.isEmpty()) {
+        Task<String> recommendationTask = new Task<>() {
+            @Override protected String call() throws Exception {
+                return aiService.ask(
+                        List.of(new GroqAIService.ChatMessage("user", prompt)),
+                        responseLanguage);
+            }
+        };
+        recommendationTask.setOnSucceeded(event -> {
+            stopActivePlayback();
+            TextArea suggestions = new TextArea(recommendationTask.getValue());
+            suggestions.setEditable(false);
+            suggestions.setWrapText(true);
+            suggestions.setPrefRowCount(12);
+            suggestions.setMaxWidth(Double.MAX_VALUE);
+            suggestions.setStyle("-fx-font-size: 14px; -fx-text-fill: " + TEXT_COLOR
+                    + "; -fx-control-inner-background: rgba(255,255,255,0.48);"
+                    + " -fx-background-radius: 12;");
+            Button readAnswer = new Button("Read Answer");
+            Button stopReading = new Button("Stop Reading");
+            styleSpeechButton(readAnswer, true);
+            styleSpeechButton(stopReading, false);
+            stopReading.setDisable(true);
+            readAnswer.setOnAction(readEvent -> {
+                stopActivePlayback();
+                TextToSpeechService.Playback playback =
+                        textToSpeechService.createPlayback(suggestions.getText(), "English");
+                activePlayback = playback;
+                readAnswer.setDisable(true);
+                stopReading.setDisable(false);
+                Task<Void> speechTask = new Task<>() {
+                    @Override protected Void call() throws Exception {
+                        playback.speak();
+                        return null;
+                    }
+                };
+                Runnable finish = () -> {
+                    if (activePlayback == playback) activePlayback = null;
+                    readAnswer.setDisable(false);
+                    stopReading.setDisable(true);
+                };
+                speechTask.setOnSucceeded(done -> finish.run());
+                speechTask.setOnFailed(failed -> {
+                    finish.run();
+                    Throwable error = speechTask.getException();
+                    showError(error == null || error.getMessage() == null
+                            ? "Unable to read the answer aloud." : error.getMessage());
+                });
+                Thread speechThread = new Thread(speechTask, "crop-recommendation-reading");
+                speechThread.setDaemon(true);
+                speechThread.start();
+            });
+            stopReading.setOnAction(stopEvent -> {
+                stopActivePlayback();
+                readAnswer.setDisable(false);
+                stopReading.setDisable(true);
+            });
+            HBox speechControls = new HBox(12, readAnswer, stopReading);
+            speechControls.setAlignment(Pos.CENTER_LEFT);
+            suggestions.setStyle("-fx-font-size: 14px; -fx-text-fill: " + TEXT_COLOR
+                    + "; -fx-padding: 16; -fx-background-color: rgba(255,255,255,0.48);"
+                    + " -fx-background-radius: 12;");
+            recommendationContainer.getChildren().setAll(suggestions, speechControls);
+            resultMessage.setText("AI crop suggestions for " + location + " (" + responseLanguage + "):");
+        });
+        recommendationTask.setOnFailed(event -> {
+            Throwable error = recommendationTask.getException();
+            resultMessage.setText(error == null ? "AI recommendation failed. Please try again."
+                    : "AI recommendation failed: " + error.getMessage());
+        });
+        Thread request = new Thread(recommendationTask, "ai-crop-recommendation");
+        request.setDaemon(true);
+        request.start();
+    }
 
-            resultMessage.setText(
-                "No crop suggestions are available."
-            );
-
-            return;
+    private void stopActivePlayback() {
+        if (activePlayback != null) {
+            activePlayback.stop();
+            activePlayback = null;
         }
+    }
 
-        for (CropRecommendation crop : recommendations) {
-
-            recommendationContainer.getChildren().add(
-                createCropCard(crop, area)
-            );
-        }
-
-        resultMessage.setText(
-            "Showing " + recommendations.size() +
-            " crop suggestions for " + location + "."
-        );
+    private void styleSpeechButton(Button button, boolean primary) {
+        button.setStyle("-fx-background-color: " + (primary ? GREEN : DARK_GREEN) + ";"
+                + " -fx-text-fill: white; -fx-font-weight: bold;"
+                + " -fx-padding: 9 16; -fx-background-radius: 8; -fx-cursor: hand;");
     }
 
 

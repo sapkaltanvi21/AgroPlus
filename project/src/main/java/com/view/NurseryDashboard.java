@@ -119,7 +119,13 @@ public class NurseryDashboard {
     private final AuthController authController;
     private ListenerRegistration incomingCallRegistration;
     private ListenerRegistration consultationMessageRegistration;
+    private ListenerRegistration activeConversationRegistration;
     private final Set<String> shownConsultationMessages = new HashSet<>();
+    private String activeConsultationId;
+    private String activeConsultationFarmerId;
+    private VBox consultationMessageList;
+    private Label consultationChatStatus;
+    private TextField consultationReplyField;
     private VBox mainArea;
     private Label totalProductsValue;
     private Label reportTotalProductsValue;
@@ -266,6 +272,7 @@ public class NurseryDashboard {
         stopDashboardListeners();
         if (incomingCallRegistration != null) incomingCallRegistration.remove();
         if (consultationMessageRegistration != null) consultationMessageRegistration.remove();
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
     });
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
@@ -288,11 +295,16 @@ public class NurseryDashboard {
             consultationMessageRegistration = calls.listenForMessagesTo(
                     authController.getLocalId(), message -> {
                         if (!shownConsultationMessages.add(message.id())) return;
-                        Platform.runLater(() -> showIncomingConsultationMessage(calls, message));
+                        Platform.runLater(() -> {
+                            activeConsultationId = message.conversationId();
+                            activeConsultationFarmerId = message.senderId();
+                            attachActiveConversationListener(calls);
+                            showIncomingConsultationMessage(calls, message);
+                        });
                     }, error -> Platform.runLater(() ->
-                            showAlert("Chat Unavailable", "Could not receive consultation messages: " + error.getMessage())));
+                            showCallAlert("Chat Unavailable", "Could not receive consultation messages: " + error.getMessage())));
         } catch (RuntimeException error) {
-            showAlert("Calls Unavailable", "Could not listen for incoming calls: " + error.getMessage());
+            showCallAlert("Calls Unavailable", "Could not listen for incoming calls: " + error.getMessage());
         }
     }
 
@@ -302,9 +314,14 @@ public class NurseryDashboard {
         alert.setHeaderText("Message from farmer");
         alert.setContentText(message.text());
         ButtonType reply = new ButtonType("Reply", ButtonBar.ButtonData.OK_DONE);
+        ButtonType openChat = new ButtonType("Open chat", ButtonBar.ButtonData.OTHER);
         ButtonType close = new ButtonType("Close", ButtonBar.ButtonData.CANCEL_CLOSE);
-        alert.getButtonTypes().setAll(reply, close);
+        alert.getButtonTypes().setAll(reply, openChat, close);
         alert.showAndWait().ifPresent(choice -> {
+            if (choice == openChat) {
+                showConsultationChat();
+                return;
+            }
             if (choice != reply) return;
             TextInputDialog response = new TextInputDialog();
             response.setTitle("Reply to farmer");
@@ -315,10 +332,74 @@ public class NurseryDashboard {
                 calls.sendMessage(message.conversationId(), authController.getLocalId(),
                         "Nursery", message.senderId(), text.trim(), (saved, error) -> {
                             if (error != null) Platform.runLater(() ->
-                                    showAlert("Reply Failed", error.getMessage()));
+                                    showCallAlert("Reply Failed", error.getMessage()));
                         });
             });
         });
+    }
+
+    private void showConsultationChat() {
+        content.getChildren().clear();
+        content.setPadding(new Insets(24));
+        content.setSpacing(14);
+        Label heading = new Label("Consultation Chat");
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 26));
+        heading.setStyle("-fx-text-fill: #0e3d29;");
+        consultationChatStatus = new Label(activeConsultationFarmerId == null
+                ? "Waiting for a farmer to start a consultation." : "Connected to farmer conversation.");
+        consultationMessageList = new VBox(10);
+        consultationMessageList.setPadding(new Insets(14));
+        ScrollPane conversation = new ScrollPane(consultationMessageList);
+        conversation.setFitToWidth(true);
+        VBox.setVgrow(conversation, Priority.ALWAYS);
+        consultationReplyField = new TextField();
+        consultationReplyField.setPromptText("Type your reply to the farmer");
+        HBox.setHgrow(consultationReplyField, Priority.ALWAYS);
+        Button send = new Button("Send reply");
+        Runnable sendReply = () -> {
+            String text = consultationReplyField.getText().trim();
+            if (text.isEmpty()) return;
+            if (activeConsultationId == null || activeConsultationFarmerId == null) {
+                consultationChatStatus.setText("Open a farmer conversation before replying.");
+                return;
+            }
+            CallController calls = new CallController();
+            calls.sendMessage(activeConsultationId, authController.getLocalId(), "Nursery",
+                    activeConsultationFarmerId, text, (saved, error) -> Platform.runLater(() -> {
+                        if (saved) consultationReplyField.clear();
+                        else consultationChatStatus.setText("Reply could not be sent: " + error.getMessage());
+                    }));
+        };
+        send.setOnAction(event -> sendReply.run());
+        consultationReplyField.setOnAction(event -> sendReply.run());
+        HBox composer = new HBox(10, consultationReplyField, send);
+        composer.setAlignment(Pos.CENTER_LEFT);
+        content.getChildren().setAll(heading, consultationChatStatus, conversation, composer);
+        if (activeConsultationId != null) attachActiveConversationListener(new CallController());
+    }
+
+    private void attachActiveConversationListener(CallController calls) {
+        if (activeConsultationId == null || consultationMessageList == null) return;
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
+        consultationChatStatus.setText("Live conversation with farmer");
+        activeConversationRegistration = calls.listenToConversation(activeConsultationId,
+                updates -> Platform.runLater(() -> {
+                    consultationMessageList.getChildren().clear();
+                    for (ConsultationMessage message : updates) {
+                        Label bubble = new Label(message.text() == null ? "" : message.text());
+                        bubble.setWrapText(true);
+                        bubble.setMaxWidth(650);
+                        boolean nurseryMessage = authController.getLocalId().equals(message.senderId());
+                        bubble.setStyle("-fx-background-color: "
+                                + (nurseryMessage ? "#D1F3C8" : "#FFFFFF")
+                                + "; -fx-background-radius: 14; -fx-padding: 10 14 10 14;"
+                                + " -fx-text-fill: #073F2B;");
+                        HBox row = new HBox(bubble);
+                        row.setAlignment(nurseryMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+                        consultationMessageList.getChildren().add(row);
+                    }
+                }), error -> Platform.runLater(() ->
+                        consultationChatStatus.setText("Chat connection failed: " + error.getMessage())));
     }
 
     private void showIncomingCall(CallController calls, CallModel call) {
@@ -332,13 +413,21 @@ public class NurseryDashboard {
         alert.showAndWait().ifPresent(choice -> {
             if (choice == accept) {
                 calls.acceptCall(call.getCallId(), (saved, error) -> Platform.runLater(() -> {
-                    if (error != null) showAlert("Call Error", error.getMessage());
+                    if (error != null) showCallAlert("Call Error", error.getMessage());
                     else CallWindow.openRoom(call.getRoomName(), call.getCallType());
                 }));
             } else {
                 calls.rejectCall(call.getCallId(), (saved, error) -> { });
             }
         });
+    }
+
+    private void showCallAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message == null ? "An unexpected call or chat error occurred." : message);
+        alert.showAndWait();
     }
 
     // ================= CLOCK =================
@@ -423,6 +512,8 @@ public class NurseryDashboard {
 
         addNavButton(sidebar, "🛒 Buyer Marketplace",
                     this::showBuyerMarketplace);
+
+        addNavButton(sidebar, "Consultation Chat", this::showConsultationChat);
 
         addNavButton(sidebar, "🌾 Crop Auction",
                     this::showCropAuctionPage);

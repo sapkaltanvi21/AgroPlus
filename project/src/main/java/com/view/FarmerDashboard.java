@@ -837,7 +837,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
                         });
 
                 AICropRecommendationPage aiPage =
-                        new AICropRecommendationPage();
+                        new AICropRecommendationPage(selectedAiLanguage);
 
                 VBox aiLayout = new VBox(15);
                 aiLayout.getChildren().addAll(
@@ -3201,6 +3201,11 @@ private void showCropHealthAssistant() {
     Label analysisStatus = subheading("");
     Button readAnswer = actionButton("Read Answer", () -> {});
     Button stopReading = actionButton("Stop Reading", () -> {});
+    // This screen currently offers English speech playback only.
+    selectedAiLanguage = "English";
+    selectedLanguage.setText("AI response language: English");
+    marathi.setDisable(true);
+    hindi.setDisable(true);
     readAnswer.setDisable(true);
     stopReading.setDisable(true);
     HBox speechControls = new HBox(12, readAnswer, stopReading);
@@ -3273,8 +3278,6 @@ private void showCropHealthAssistant() {
     };
 
     english.setOnAction(event -> selectLanguage.accept("English"));
-    marathi.setOnAction(event -> selectLanguage.accept("Marathi"));
-    hindi.setOnAction(event -> selectLanguage.accept("Hindi"));
 
     chooseImage.setOnAction(event -> {
         FileChooser chooser = new FileChooser();

@@ -204,7 +204,7 @@ public class MyFarmPage {
         return label;
     }
 
-    private void getPlaceName(double lat, double lon, TextField location) {
+    public static void getPlaceName(double lat, double lon, TextField location) {
 
     String url = "https://nominatim.openstreetmap.org/reverse"
             + "?lat=" + lat
