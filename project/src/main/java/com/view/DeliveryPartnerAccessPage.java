@@ -70,13 +70,13 @@ root.setBackground(new Background(backgroundImage));
         );
 
         Label logo = new Label("🌿 KrushiNext");
-        logo.setFont(Font.font("System", FontWeight.BOLD, 30));
+        logo.setFont(Font.font("System", FontWeight.BOLD, 31));
         logo.setTextFill(Color.WHITE);
 
         Label title = new Label(
             "Deliver Fresh.\nDeliver Smart."
         );
-        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 38));
+        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 39));
         title.setTextFill(Color.web(lightGreen));
         title.setWrapText(true);
 
@@ -86,7 +86,7 @@ root.setBackground(new Background(backgroundImage));
             + "on time."
         );
 
-        description.setFont(Font.font(16));
+        description.setFont(Font.font(17));
         description.setTextFill(Color.WHITE);
         description.setWrapText(true);
 
@@ -97,7 +97,7 @@ root.setBackground(new Background(backgroundImage));
         for (Label feature : new Label[]{
             feature1, feature2, feature3
         }) {
-            feature.setFont(Font.font(14));
+            feature.setFont(Font.font(15));
             feature.setTextFill(Color.WHITE);
         }
 
@@ -134,13 +134,13 @@ root.setBackground(new Background(backgroundImage));
         );
 
         Label heading = new Label("Delivery Partner Access");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 24));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
         heading.setTextFill(Color.web(darkGreen));
 
         Label subtitle = new Label(
             "Login or create your delivery partner account"
         );
-        subtitle.setFont(Font.font(13));
+        subtitle.setFont(Font.font(14));
         subtitle.setTextFill(Color.web(muted));
 
         // LOGIN AND REGISTER TABS
@@ -206,12 +206,12 @@ root.setBackground(new Background(backgroundImage));
             new Insets(0, 0, 0, 50)
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(root, 700, 600);
 
         primaryStage.setScene(scene);
         primaryStage.setTitle("KrushiNext - Delivery Partner Login");
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
         primaryStage.show();
     }
 
@@ -458,7 +458,7 @@ private void showRegisterForm() {
 
         Label label = new Label(text);
 
-        label.setFont(Font.font("System", FontWeight.BOLD, 13));
+        label.setFont(Font.font("System", FontWeight.BOLD, 14));
         label.setTextFill(Color.web(darkGreen));
 
         return label;
@@ -486,7 +486,7 @@ private void showRegisterForm() {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"

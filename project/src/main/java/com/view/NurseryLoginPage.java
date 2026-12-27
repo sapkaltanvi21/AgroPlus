@@ -164,7 +164,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                25
+                26
             )
         );
 
@@ -177,7 +177,7 @@ public class NurseryLoginPage {
         );
 
         subtitle.setFont(
-            Font.font(13)
+            Font.font(14)
         );
 
         subtitle.setTextFill(
@@ -275,7 +275,7 @@ public class NurseryLoginPage {
             "-fx-background-color: transparent;"
             + "-fx-text-fill: " + green + ";"
             + "-fx-font-weight: bold;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-cursor: hand;"
         );
 
@@ -314,8 +314,8 @@ public class NurseryLoginPage {
 
         Scene scene = new Scene(
             root,
-            1200,
-            750
+            700,
+            600
         );
 
         primaryStage.setScene(scene);
@@ -324,9 +324,9 @@ public class NurseryLoginPage {
             "KrushiNext - Nursery Login"
         );
 
-        primaryStage.setMinWidth(950);
+        primaryStage.setMinWidth(700);
 
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinHeight(600);
 
         primaryStage.show();
     }
@@ -556,10 +556,10 @@ public class NurseryLoginPage {
             "Creating Account..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<AuthController> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected AuthController call() {
 
                 AuthController auth = new AuthController();
 
@@ -594,7 +594,7 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                return auth;
             }
         };
 
@@ -669,10 +669,10 @@ public class NurseryLoginPage {
             "Please Wait..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<AuthController> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected AuthController call() {
 
                 AuthController auth = new AuthController();
 
@@ -710,7 +710,7 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                return auth;
             }
         };
 
@@ -725,7 +725,7 @@ public class NurseryLoginPage {
             // DIRECTLY OPEN NURSERY DASHBOARD
 
             NurseryDashboard dashboard =
-                new NurseryDashboard();
+                new NurseryDashboard(task.getValue());
 
             dashboard.show(primaryStage);
 
@@ -769,7 +769,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                13
+                14
             )
         );
 
@@ -800,7 +800,7 @@ public class NurseryLoginPage {
             + "-fx-border-radius: 7;"
             + "-fx-background-radius: 7;"
             + "-fx-padding: 10;"
-            + "-fx-font-size: 13;"
+            + "-fx-font-size: 14;"
         );
     }
 
@@ -823,7 +823,7 @@ public class NurseryLoginPage {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"

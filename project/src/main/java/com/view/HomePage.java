@@ -48,13 +48,12 @@ public class HomePage {
                 createFooter()
         );
 
-        Scene sc = new Scene(page, 1200, 800);
+        Scene sc = new Scene(page, 700, 600);
 
         primaryStage.setScene(sc);
         primaryStage.setTitle("KrushiNext");
-        primaryStage.setMinWidth(950);
-        primaryStage.setMinHeight(650);
-        primaryStage.setMaximized(true);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
         primaryStage.show();
     }
 
@@ -74,11 +73,11 @@ public class HomePage {
         iv.setFitWidth(50);
 
         Text name = new Text("KrushiNext");
-        name.setFont(Font.font("System", FontWeight.BOLD, 27));
+        name.setFont(Font.font("System", FontWeight.BOLD, 28));
         name.setFill(Color.web(darkGreen));
 
         Text tagline = new Text("Smart Farming, Better Future.");
-        tagline.setFont(Font.font("System", 12));
+        tagline.setFont(Font.font("System", 13));
         tagline.setFill(Color.web(green));
 
         VBox brand = new VBox(2, name, tagline);
@@ -141,18 +140,18 @@ public class HomePage {
         );
 
         Label logo = new Label("🌿 KrushiNext");
-        logo.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 30));
+        logo.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 31));
         logo.setTextFill(Color.WHITE);
 
         Label tagline = new Label("Grow Smarter. Farm Greener.");
-        tagline.setFont(Font.font("System", FontWeight.BOLD, 17));
+        tagline.setFont(Font.font("System", FontWeight.BOLD, 18));
         tagline.setTextFill(Color.web("#D5E9D8"));
 
         Label intro = new Label(
                 "An AI-Powered Smart Agriculture Platform\n"
                 + "Connecting technology with modern farming."
         );
-        intro.setFont(Font.font(14));
+        intro.setFont(Font.font(15));
         intro.setTextFill(Color.WHITE);
         intro.setAlignment(Pos.CENTER);
         intro.setWrapText(true);
@@ -189,7 +188,7 @@ public class HomePage {
         // WHAT MAKES US SPECIAL
 
         Label specialTitle = new Label("🌾 What Makes KrushiNext Special?");
-        specialTitle.setFont(Font.font("System", FontWeight.BOLD, 19));
+        specialTitle.setFont(Font.font("System", FontWeight.BOLD, 20));
         specialTitle.setTextFill(Color.web(darkGreen));
 
         GridPane highlights = new GridPane();
@@ -222,7 +221,7 @@ public class HomePage {
                 "Growing a smarter future, together. 🌱"
         );
 
-        bottomMessage.setFont(Font.font("System", FontWeight.BOLD, 17));
+        bottomMessage.setFont(Font.font("System", FontWeight.BOLD, 18));
         bottomMessage.setTextFill(Color.web(green));
 
         bottomMessage.setAlignment(Pos.CENTER);
@@ -272,14 +271,14 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(27));
+        symbol.setFont(Font.font(28));
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 15));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 16));
         heading.setTextFill(Color.web(darkGreen));
 
         Label detail = new Label(description);
-        detail.setFont(Font.font(12));
+        detail.setFont(Font.font(13));
         detail.setWrapText(true);
         detail.setTextFill(Color.web("#52665A"));
         detail.setAlignment(Pos.CENTER);
@@ -311,10 +310,10 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(22));
+        symbol.setFont(Font.font(23));
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 13));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 14));
         heading.setTextFill(Color.web(darkGreen));
         heading.setWrapText(true);
 
@@ -343,7 +342,7 @@ public class HomePage {
         );
 
         Label heading = new Label("Choose Your Login");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 22));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 23));
         heading.setTextFill(Color.web(darkGreen));
 
         Button admin = greenButton("Admin Login");
@@ -416,13 +415,13 @@ public class HomePage {
         );
 
         Label heading = new Label("🌿 Explore Our Features");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 26));
         heading.setTextFill(Color.web(darkGreen));
 
         Label subtitle = new Label(
                 "Everything you need for smarter and better farming"
         );
-        subtitle.setFont(Font.font(14));
+        subtitle.setFont(Font.font(15));
         subtitle.setTextFill(Color.web(green));
 
         GridPane featureGrid = new GridPane();
@@ -511,13 +510,13 @@ public class HomePage {
         );
 
         Label heading = new Label("📞 Contact Our Team");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 26));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 27));
         heading.setTextFill(Color.web(darkGreen));
 
         Label subtitle = new Label(
                 "We are here to help you!"
         );
-        subtitle.setFont(Font.font(15));
+        subtitle.setFont(Font.font(16));
         subtitle.setTextFill(Color.web(green));
 
         VBox member1 = contactCard(
@@ -568,15 +567,15 @@ public class HomePage {
         );
 
         Label nameLabel = new Label(name);
-        nameLabel.setFont(Font.font("System", FontWeight.BOLD, 16));
+        nameLabel.setFont(Font.font("System", FontWeight.BOLD, 17));
         nameLabel.setTextFill(Color.web(darkGreen));
 
         Label emailLabel = new Label(email);
-        emailLabel.setFont(Font.font(13));
+        emailLabel.setFont(Font.font(14));
         emailLabel.setTextFill(Color.web("#52665A"));
 
         Label mobileLabel = new Label(mobile);
-        mobileLabel.setFont(Font.font(13));
+        mobileLabel.setFont(Font.font(14));
         mobileLabel.setTextFill(Color.web("#52665A"));
 
         card.getChildren().addAll(
@@ -606,17 +605,17 @@ public class HomePage {
         HBox.setHgrow(left, Priority.ALWAYS);
 
         Label welcome = new Label("🌱 Welcome to");
-        welcome.setFont(Font.font("System", FontWeight.BOLD, 20));
+        welcome.setFont(Font.font("System", FontWeight.BOLD, 21));
         welcome.setTextFill(Color.web(darkGreen));
 
         Label title = new Label("KrushiNext");
-        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 48));
+        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 49));
         title.setTextFill(Color.web(green));
 
         Label subtitle = new Label(
                 "Your Smart Partner in Modern Agriculture"
         );
-        subtitle.setFont(Font.font("System", FontWeight.BOLD, 18));
+        subtitle.setFont(Font.font("System", FontWeight.BOLD, 19));
         subtitle.setTextFill(Color.web(darkGreen));
         subtitle.setWrapText(true);
 
@@ -630,7 +629,7 @@ public class HomePage {
                 welcome, title, subtitle, description
         );
 
-        description.setFont(Font.font(15));
+        description.setFont(Font.font(16));
         description.setWrapText(true);
         description.setMaxWidth(500);
 
@@ -677,7 +676,7 @@ public class HomePage {
         } catch (Exception ex) {
 
             Label placeholder = new Label("🌾 👨‍🌾 🌱");
-            placeholder.setFont(Font.font(55));
+            placeholder.setFont(Font.font(56));
             imagePanel.getChildren().add(placeholder);
 
         }
@@ -698,7 +697,7 @@ public class HomePage {
         Label roleTitle = sectionTitle("🌿 Choose Your Role 🌿");
         roleTitle.setStyle(
                 "-fx-text-fill:#2E7D32;"
-                + "-fx-font-size:26px;"
+                + "-fx-font-size:27px;"
                 + "-fx-font-weight:bold;"
         );
 
@@ -804,7 +803,7 @@ public class HomePage {
         }
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 20));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 21));
         heading.setStyle(
                 "-fx-text-fill: #2E7D32;"
                 + "-fx-font-weight: bold;"
@@ -871,10 +870,10 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(32));
+        symbol.setFont(Font.font(33));
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 14));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 15));
         heading.setTextFill(Color.web(darkGreen));
         heading.setWrapText(true);
 
@@ -964,10 +963,10 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(26));
+        symbol.setFont(Font.font(27));
 
         Label first = new Label(line1);
-        first.setFont(Font.font("System", FontWeight.BOLD, 13));
+        first.setFont(Font.font("System", FontWeight.BOLD, 14));
         first.setWrapText(true);
 
         Label second = new Label(line2);
@@ -998,7 +997,7 @@ public class HomePage {
         VBox branding = new VBox(4);
 
         Label name = new Label("🌿 KrushiNext");
-        name.setFont(Font.font("System", FontWeight.BOLD, 22));
+        name.setFont(Font.font("System", FontWeight.BOLD, 23));
         name.setTextFill(Color.WHITE);
 
         Label tagline = new Label("Smart Farming, Better Future.");
@@ -1026,7 +1025,7 @@ public class HomePage {
     private Label sectionTitle(String text) {
 
         Label label = new Label(text);
-        label.setFont(Font.font("System", FontWeight.BOLD, 23));
+        label.setFont(Font.font("System", FontWeight.BOLD, 24));
         label.setTextFill(Color.web(darkGreen));
 
         return label;
@@ -1085,11 +1084,11 @@ public class HomePage {
         );
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 24));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
         heading.setTextFill(Color.web(darkGreen));
 
         Label description = new Label(message);
-        description.setFont(Font.font(14));
+        description.setFont(Font.font(15));
         description.setWrapText(true);
         description.setMaxWidth(380);
         description.setAlignment(Pos.CENTER);

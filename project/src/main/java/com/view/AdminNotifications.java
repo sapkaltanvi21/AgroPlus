@@ -69,7 +69,7 @@ public class AdminNotifications {
 
         footer.setStyle(
                 "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";" +
-                "-fx-font-size: 11;"
+                "-fx-font-size: 12;"
         );
 
         mainContent.getChildren().addAll(
@@ -213,7 +213,7 @@ public class AdminNotifications {
 
         Label iconLabel = new Label(icon);
 
-        iconLabel.setFont(Font.font(21));
+        iconLabel.setFont(Font.font(22));
         iconLabel.setTextFill(Color.BLACK);
         iconLabel.setAlignment(Pos.CENTER);
         iconLabel.setMinSize(42, 42);
@@ -225,14 +225,14 @@ public class AdminNotifications {
         );
 
         count.setFont(
-                Font.font("Arial", FontWeight.BOLD, 23)
+                Font.font("Arial", FontWeight.BOLD, 24)
         );
 
         count.setTextFill(Color.web(DARK_GREEN));
 
         Label name = new Label(title);
 
-        name.setFont(Font.font("Arial", 12));
+        name.setFont(Font.font("Arial", 13));
 
         name.setTextFill(Color.web("#455447"));
 
@@ -363,7 +363,7 @@ public class AdminNotifications {
                     "No notifications available."
             );
 
-            emptyLabel.setFont(Font.font("Arial", 14));
+            emptyLabel.setFont(Font.font("Arial", 15));
 
             emptyLabel.setTextFill(Color.GRAY);
 
@@ -414,13 +414,13 @@ public class AdminNotifications {
         // Icon
         Label icon = new Label(data.getIcon());
 
-        icon.setFont(Font.font(19));
+        icon.setFont(Font.font(20));
 
         // Notification Title
         Label title = new Label(data.getTitle());
 
         title.setFont(
-                Font.font("Arial", FontWeight.BOLD, 13)
+                Font.font("Arial", FontWeight.BOLD, 14)
         );
 
         title.setTextFill(Color.web(DARK_GREEN));
@@ -430,7 +430,7 @@ public class AdminNotifications {
         // Date
         Label date = new Label(data.getDate());
 
-        date.setFont(Font.font("Arial", 11));
+        date.setFont(Font.font("Arial", 12));
 
         date.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
 
@@ -449,7 +449,7 @@ public class AdminNotifications {
                 data.getDescription()
         );
 
-        description.setFont(Font.font("Arial", 12));
+        description.setFont(Font.font("Arial", 13));
 
         description.setTextFill(Color.web(KrushiNextTheme.MUTED_TEXT));
 
@@ -461,7 +461,7 @@ public class AdminNotifications {
         );
 
         status.setFont(
-                Font.font("Arial", FontWeight.BOLD, 10)
+                Font.font("Arial", FontWeight.BOLD, 11)
         );
 
         status.setPadding(

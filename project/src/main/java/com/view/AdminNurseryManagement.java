@@ -116,7 +116,7 @@ public class AdminNurseryManagement {
 
         footer.setStyle(
                 "-fx-text-fill: #64764B;" +
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-padding: 15 0 5 0;"
         );
 
@@ -252,7 +252,7 @@ public class AdminNurseryManagement {
 
         titleLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -264,7 +264,7 @@ public class AdminNurseryManagement {
 
         iconLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 18px;" +
+                "-fx-font-size: 19px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -276,7 +276,7 @@ public class AdminNurseryManagement {
 
         valueLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 29px;" +
+                "-fx-font-size: 30px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -284,7 +284,7 @@ public class AdminNurseryManagement {
 
         descriptionLabel.setStyle(
                 "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         card.getChildren().addAll(
@@ -452,7 +452,7 @@ public class AdminNurseryManagement {
                 "-fx-background-radius: 14;" +
                 "-fx-border-color: rgba(255,255,255,0.82);" +
                 "-fx-border-radius: 14;" +
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
         table.setFixedCellSize(44);
 
@@ -633,7 +633,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #E5F0FA;" +
                         "-fx-text-fill: " + BLUE + ";" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 10px;" +
+                        "-fx-font-size: 11px;" +
                         "-fx-cursor: hand;"
                 );
 
@@ -641,7 +641,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #E5F2E3;" +
                         "-fx-text-fill: " + GREEN + ";" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 10px;" +
+                        "-fx-font-size: 11px;" +
                         "-fx-cursor: hand;"
                 );
 
@@ -649,7 +649,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #F0F0F0;" +
                         "-fx-text-fill: #444444;" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 13px;" +
+                        "-fx-font-size: 14px;" +
                         "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;"
                 );
@@ -898,7 +898,7 @@ public class AdminNurseryManagement {
         );
 
         details.setStyle(
-                "-fx-font-size: 13px;" +
+                "-fx-font-size: 14px;" +
                 "-fx-text-fill: " + DARK_GREEN + ";" +
                 "-fx-padding: 10;"
         );
@@ -1182,13 +1182,13 @@ public class AdminNurseryManagement {
         Label label = new Label(labelText);
 
         label.setStyle(
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-font-weight: bold;" +
                 "-fx-text-fill: " + DARK_GREEN + ";"
         );
 
         control.setStyle(
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
 
         if (control instanceof TextField) {

@@ -13,6 +13,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -24,11 +26,15 @@ public class SplashScreen extends Application {
     public void start(Stage stage) throws Exception {
 
         primaryStage = stage;
+        GlobalUiScale.install();
 
         // Load splash screen image
 
-        Text tx = new Text("");
-        tx.setStyle("-fx-fill:green ; ");
+        Text tx = new Text("KrushiNext");
+        tx.setTextAlignment(TextAlignment.CENTER);
+        tx.setFont(Font.font("Georgia", FontWeight.BOLD, 48));
+        tx.setStyle("-fx-fill: #06452F;"
+                + " -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.85), 8, 0.3, 0, 2);");
 
         // Load logo image
        
@@ -95,43 +101,23 @@ public class SplashScreen extends Application {
         ParallelTransition logoAnimation =
                 new ParallelTransition(scale, fade);
 
-        // Title Animation
-
-        FadeTransition titleFade =
-                new FadeTransition(
-                        Duration.millis(700), tx
-                );
-
-        titleFade.setFromValue(0);
-        titleFade.setToValue(1);
-
-        Text tagline = new Text("");
+        Text tagline = new Text("Smart farming, better future");
         tagline.setTextAlignment(TextAlignment.CENTER);
+        tagline.setFont(Font.font("Arial", FontWeight.MEDIUM, 20));
+        tagline.setStyle("-fx-fill: #06452F;"
+                + " -fx-effect: dropshadow(gaussian, rgba(255,255,255,0.9), 5, 0.25, 0, 1);");
 
-        // Tagline Animation
+        // Animate only the logo; title and slogan stay visible immediately.
+        logoAnimation.play();
 
-        FadeTransition taglineFade =
-                new FadeTransition(
-                        Duration.millis(700), tagline
-                );
+        VBox logoLayout = new VBox(logoContainer);
+        logoLayout.setAlignment(Pos.CENTER);
 
-        taglineFade.setFromValue(0);
-        taglineFade.setToValue(1);
+        VBox titleLayout = new VBox(6, tx, tagline);
+        titleLayout.setAlignment(Pos.TOP_CENTER);
+        titleLayout.setPadding(new javafx.geometry.Insets(28, 20, 0, 20));
 
-        // Run animations one after another
-
-        SequentialTransition animation =
-                new SequentialTransition(
-                        logoAnimation,
-                        titleFade,
-                        taglineFade
-                );
-
-        animation.play();
-
-        VBox vb = new VBox(tx, logoContainer, tagline);
-        vb.setAlignment(Pos.CENTER);
-        vb.setSpacing(20);
+        StackPane vb = new StackPane(logoLayout, titleLayout);
 
         /*vb.setStyle(
                 "-fx-background-image: url('assets/image/splash.png');"
@@ -160,9 +146,10 @@ public class SplashScreen extends Application {
         "-fx-background-position: center center;"
     );
 
-        Scene splashScene = new Scene(vb, 700, 600);
+        Scene splashScene = new Scene(vb);
 
         primaryStage.setScene(splashScene);
+        ScreenUtil.setScreenSize(stage);
         primaryStage.show();
 
         // After 5 seconds, open Home Page
@@ -179,10 +166,5 @@ public class SplashScreen extends Application {
         pause.play();
     }
 
-    public static void main(String[] args) {
-
-        launch(args);
-
-    }
 }
 

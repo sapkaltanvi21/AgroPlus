@@ -33,7 +33,7 @@ public class MyNurseryProfile {
         VBox headingBox = new VBox(5);
 
         Label heading = new Label("🌿 My Nursery Profile");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 29));
         heading.setStyle("-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";");
 
         Label subtitle = new Label(
@@ -70,7 +70,7 @@ public class MyNurseryProfile {
 
         Label logo = new Label("🌾");
         logo.setStyle(
-                "-fx-font-size: 48px;"
+                "-fx-font-size: 49px;"
                 + "-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";"
         );
 
@@ -78,7 +78,7 @@ public class MyNurseryProfile {
         VBox details = new VBox(9);
 
         Label nurseryName = new Label("Green Valley Nursery");
-        nurseryName.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+        nurseryName.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         nurseryName.setStyle("-fx-text-fill: white;");
 
         Label owner = new Label("Owner: Nursery Owner");
@@ -200,7 +200,7 @@ public class MyNurseryProfile {
         KrushiNextTheme.applyCard(box);
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
         heading.setStyle("-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";");
 
         box.getChildren().add(heading);
@@ -232,7 +232,7 @@ public class MyNurseryProfile {
         Label name = new Label(title);
         name.setStyle(
                 "-fx-text-fill: #718174;"
-                + "-fx-font-size: 12px;"
+                + "-fx-font-size: 13px;"
                 + "-fx-font-weight: bold;"
         );
 
@@ -240,7 +240,7 @@ public class MyNurseryProfile {
         data.setWrapText(true);
         data.setStyle(
                 "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
-                + "-fx-font-size: 14px;"
+                + "-fx-font-size: 15px;"
         );
 
         field.getChildren().addAll(name, data);

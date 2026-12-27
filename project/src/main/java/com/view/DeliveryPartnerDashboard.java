@@ -104,11 +104,12 @@ public class DeliveryPartnerDashboard {
 
         root.setCenter(mainLayout);
 
-        Scene scene = new Scene(root, 1450, 900);
+        Scene scene = new Scene(root, 700, 600);
 
         stage.setTitle("KrushiNext - Delivery Partner Dashboard");
         stage.setScene(scene);
-        stage.setMaximized(true);
+        stage.setMinWidth(700);
+        stage.setMinHeight(600);
         stage.show();
         stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopListening());
         startListening();
@@ -244,7 +245,7 @@ public class DeliveryPartnerDashboard {
             "-fx-background-color: " + GREEN + ";"
             + "-fx-background-radius: 8;"
             + "-fx-padding: 8;"
-            + "-fx-font-size: 20px;"
+            + "-fx-font-size: 21px;"
         );
 
         VBox brandText = new VBox(3);
@@ -253,7 +254,7 @@ public class DeliveryPartnerDashboard {
 
         brandName.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 21px;"
+            + "-fx-font-size: 22px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -261,7 +262,7 @@ public class DeliveryPartnerDashboard {
 
         role.setStyle(
             "-fx-text-fill: " + LIME + ";"
-            + "-fx-font-size: 12px;"
+            + "-fx-font-size: 13px;"
         );
 
         brandText.getChildren().addAll(brandName, role);
@@ -286,7 +287,7 @@ public class DeliveryPartnerDashboard {
 
         footer.setStyle(
             "-fx-text-fill: " + LIME + ";"
-            + "-fx-font-size: 11px;"
+            + "-fx-font-size: 12px;"
         );
 
         sidebar.getChildren().addAll(
@@ -346,7 +347,7 @@ public class DeliveryPartnerDashboard {
 
         title.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 20px;"
+            + "-fx-font-size: 21px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -354,7 +355,7 @@ public class DeliveryPartnerDashboard {
 
         pageTitleLabel.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 20px;"
+            + "-fx-font-size: 21px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -368,7 +369,7 @@ public class DeliveryPartnerDashboard {
             "-fx-background-color: rgba(221,244,217,0.95);"
             + "-fx-text-fill: " + DARK_GREEN + ";"
             + "-fx-background-radius: 20;"
-            + "-fx-font-size: 12px;"
+            + "-fx-font-size: 13px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -376,7 +377,7 @@ public class DeliveryPartnerDashboard {
 
         name.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -479,14 +480,14 @@ public class DeliveryPartnerDashboard {
 
         title.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 12px;"
+            + "-fx-font-size: 13px;"
         );
 
         Label number = new Label(value);
 
         number.setStyle(
             "-fx-text-fill: " + valueColor + ";"
-            + "-fx-font-size: 29px;"
+            + "-fx-font-size: 30px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -513,7 +514,7 @@ public class DeliveryPartnerDashboard {
 
         heading.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 19px;"
+            + "-fx-font-size: 20px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -522,7 +523,7 @@ public class DeliveryPartnerDashboard {
 
         subtitle.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         headingText.getChildren().addAll(heading, subtitle);
@@ -537,7 +538,7 @@ public class DeliveryPartnerDashboard {
             "-fx-background-color: #BFEDD3;"
             + "-fx-text-fill: " + DARK_GREEN + ";"
             + "-fx-background-radius: 18;"
-            + "-fx-font-size: 12px;"
+            + "-fx-font-size: 13px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -778,7 +779,7 @@ public class DeliveryPartnerDashboard {
 
                     ((Label) node).setStyle(
                         "-fx-text-fill: " + textColor + ";"
-                        + "-fx-font-size: 12px;"
+                        + "-fx-font-size: 13px;"
                         + "-fx-font-weight: bold;"
                     );
                 }
@@ -819,7 +820,7 @@ public class DeliveryPartnerDashboard {
 
         tagLabel.setStyle(
             "-fx-text-fill: " + GREEN + ";"
-            + "-fx-font-size: 11px;"
+            + "-fx-font-size: 12px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -829,7 +830,7 @@ public class DeliveryPartnerDashboard {
 
         nameLabel.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 18px;"
+            + "-fx-font-size: 19px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -839,7 +840,7 @@ public class DeliveryPartnerDashboard {
 
         addressLabel.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         Label extraLabel = new Label(extra);
@@ -848,7 +849,7 @@ public class DeliveryPartnerDashboard {
 
         extraLabel.setStyle(
             "-fx-text-fill: " + (isDelivery ? GREEN : TEXT) + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
             + (isDelivery ? "-fx-font-weight: bold;" : "")
         );
 
@@ -906,14 +907,14 @@ public class DeliveryPartnerDashboard {
         HBox row = new HBox(16); row.setAlignment(Pos.CENTER_LEFT); row.setPadding(new Insets(14));
         row.setStyle("-fx-background-color: rgba(221,244,217,0.80);-fx-background-radius: 8;");
         Label timeLabel = new Label(time); timeLabel.setMinWidth(90);
-        timeLabel.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 13px;-fx-font-weight: bold;");
+        timeLabel.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 14px;-fx-font-weight: bold;");
         VBox details = new VBox(4);
-        Label taskLabel = new Label(task); taskLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 14px;-fx-font-weight: bold;");
-        Label locationLabel = new Label(location); locationLabel.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 12px;");
+        Label taskLabel = new Label(task); taskLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 15px;-fx-font-weight: bold;");
+        Label locationLabel = new Label(location); locationLabel.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 13px;");
         if (index < scheduleLocations.length) scheduleLocations[index] = locationLabel;
         details.getChildren().addAll(taskLabel, locationLabel);
         Region spacer = new Region(); HBox.setHgrow(spacer, Priority.ALWAYS);
-        Label statusLabel = new Label(status); statusLabel.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 12px;-fx-font-weight: bold;");
+        Label statusLabel = new Label(status); statusLabel.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 13px;-fx-font-weight: bold;");
         if (index < scheduleStatuses.length) scheduleStatuses[index] = statusLabel;
         row.getChildren().addAll(timeLabel, details, spacer, statusLabel); return row;
     }
@@ -925,19 +926,19 @@ public class DeliveryPartnerDashboard {
         card.getChildren().add(pageHeading("Route Summary", "Current nursery-to-farm delivery route"));
         HBox route = new HBox(15); route.setAlignment(Pos.CENTER_LEFT);
         VBox pickup = new VBox(5); Label pickupTitle = new Label("PICKUP");
-        pickupTitle.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 11px;-fx-font-weight: bold;");
+        pickupTitle.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 12px;-fx-font-weight: bold;");
         routePickupLabel = new Label("Pickup location not provided"); routePickupLabel.setWrapText(true);
-        routePickupLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 15px;-fx-font-weight: bold;");
+        routePickupLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 16px;-fx-font-weight: bold;");
         pickup.getChildren().addAll(pickupTitle, routePickupLabel);
-        Label routeIcon = new Label("→"); routeIcon.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 20px;");
+        Label routeIcon = new Label("→"); routeIcon.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 21px;");
         VBox destination = new VBox(5); Label destinationTitle = new Label("DESTINATION");
-        destinationTitle.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 11px;-fx-font-weight: bold;");
+        destinationTitle.setStyle("-fx-text-fill: " + GREEN + ";-fx-font-size: 12px;-fx-font-weight: bold;");
         routeDestinationLabel = new Label("Delivery location not provided"); routeDestinationLabel.setWrapText(true);
-        routeDestinationLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 15px;-fx-font-weight: bold;");
+        routeDestinationLabel.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 16px;-fx-font-weight: bold;");
         destination.getChildren().addAll(destinationTitle, routeDestinationLabel);
         route.getChildren().addAll(pickup, routeIcon, destination); card.getChildren().add(route);
         routeDescriptionLabel = new Label("Route and arrival details are not available");
-        routeDescriptionLabel.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 13px;");
+        routeDescriptionLabel.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
         card.getChildren().add(routeDescriptionLabel); return card;
     }
 
@@ -1022,44 +1023,40 @@ public class DeliveryPartnerDashboard {
 
     // NEW ASSIGNMENTS PAGE
 
-    private VBox createAssignmentsPage() {
-        VBox content = createPageContainer();
-        content.getChildren().add(pageHeading("New Assignments", "Review available nursery-to-farm delivery requests"));
-        boolean found = false;
-        for (DeliveryAssignmentModel a : assignments) {
-            boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
-            if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
-            found = true;
-            VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
-            Label order = new Label("Order #" + a.getOrderId());
-            order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
-            Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " | " + a.getPickupLocation());
-            Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " | " + a.getDeliveryLocation());
-            Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " x " + a.getQuantity());
-            Label payout = new Label("Delivery Payout: \u20B930");
-            Label time = new Label("Assignment status: " + a.getAssignmentStatus());
-            for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
-            Button accept = actionButton("Accept Assignment", true);
-            accept.setOnAction(e -> {
-                if (!processingAssignments.add(a.getDocumentId())) return;
-                accept.setDisable(true);
-                assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
-                    processingAssignments.remove(a.getDocumentId());
-                    if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
-                    else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
-                }));
-            });
-            card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
-            content.getChildren().add(card);
-        }
-        if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
-        return content;
-    }
+    // private VBox createAssignmentsPage() {
+    //     VBox content = createPageContainer();
+    //     content.getChildren().add(pageHeading("New Assignments", "Review available nursery-to-farm delivery requests"));
+    //     boolean found = false;
+    //     for (DeliveryAssignmentModel a : assignments) {
+    //         boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
+    //         if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
+    //         found = true;
+    //         VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
+    //         Label order = new Label("Order #" + a.getOrderId());
+    //         order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
+    //         Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " | " + a.getPickupLocation());
+    //         Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " | " + a.getDeliveryLocation());
+    //         Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " x " + a.getQuantity());
+    //         Label payout = new Label("Delivery Payout: \u20B930");
+    //         Label time = new Label("Assignment status: " + a.getAssignmentStatus());
+    //         for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
+    //         Button accept = actionButton("Accept Assignment", true);
+    //         accept.setOnAction(e -> {
+    //             if (!processingAssignments.add(a.getDocumentId())) return;
+    //             accept.setDisable(true);
+    //             assignmentController.accept(a.getDocumentId(), partnerId, (ok, error) -> Platform.runLater(() -> {
+    //                 processingAssignments.remove(a.getDocumentId());
+    //                 if (error != null || !Boolean.TRUE.equals(ok)) { accept.setDisable(false); showInfo("Assignment", error == null ? "Could not accept assignment." : error.getMessage()); }
+    //                 else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
+    //             }));
+    //         });
+    //         card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
+    //         content.getChildren().add(card);
+    //     }
+    //     if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
+    //     return content;
+    // }
 
-    private VBox emptyState(String message) {
-        VBox box = new VBox(8); box.setPadding(new Insets(24)); applyCardStyle(box);
-        Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
-        box.getChildren().add(label); return box;
 private VBox createAssignmentsPage() {
 
     VBox content = createPageContainer();
@@ -1109,7 +1106,7 @@ private VBox createAssignmentsPage() {
         );
 
         emptyLabel.setStyle(
-            "-fx-font-size: 16px;" +
+            "-fx-font-size: 17px;" +
             "-fx-text-fill: #626B62;" +
             "-fx-padding: 30px;"
         );
@@ -1139,7 +1136,7 @@ private VBox createAssignmentsPage() {
 
         orderLabel.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 18px;"
+            + "-fx-font-size: 19px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1161,7 +1158,7 @@ private VBox createAssignmentsPage() {
         }) {
             label.setStyle(
                 "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 13px;"
+                + "-fx-font-size: 14px;"
             );
             label.setWrapText(true);
         }
@@ -1218,13 +1215,13 @@ private VBox createAssignmentsPage() {
     //         found = true;
     //         VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
     //         Label order = new Label("Order #" + a.getOrderId());
-    //         order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 18px;-fx-font-weight: bold;");
+    //         order.setStyle("-fx-text-fill: " + DARK_GREEN + ";-fx-font-size: 19px;-fx-font-weight: bold;");
     //         Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " Â· " + a.getPickupLocation());
     //         Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " Â· " + a.getDeliveryLocation());
     //         Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " Ã— " + a.getQuantity());
     //         Label payout = new Label("Delivery Payout: â‚¹30");
     //         Label time = new Label("Assignment status: " + a.getAssignmentStatus());
-    //         for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
+    //         for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 14px;"); label.setWrapText(true); }
     //         Button accept = actionButton("Accept Assignment", true);
     //         accept.setOnAction(e -> {
     //             if (!processingAssignments.add(a.getDocumentId())) return;
@@ -1244,7 +1241,7 @@ private VBox createAssignmentsPage() {
 
     private VBox emptyState(String message) {
         VBox box = new VBox(8); box.setPadding(new Insets(24)); applyCardStyle(box);
-        Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 14px;");
+        Label label = new Label(message); label.setWrapText(true); label.setStyle("-fx-text-fill: " + MUTED + ";-fx-font-size: 15px;");
         box.getChildren().add(label); return box;
     }
 
@@ -1271,79 +1268,6 @@ private VBox createAssignmentsPage() {
     }
 
 
-    VBox content = createPageContainer();
-
-    content.getChildren().add(
-        pageHeading(
-            "Active Deliveries",
-            "Track your currently assigned delivery"
-        )
-    );
-
-    if (DeliveryData.activeDeliveries.isEmpty()) {
-
-        Label empty = new Label("No active deliveries yet.");
-
-        empty.setStyle(
-            "-fx-text-fill: " + TEXT + ";"
-            + "-fx-font-size: 15px;"
-        );
-
-        content.getChildren().add(empty);
-    }
-
-    for (String[] task : DeliveryData.activeDeliveries) {
-
-        VBox card = new VBox(14);
-        card.setPadding(new Insets(24));
-
-        applyCardStyle(card);
-
-        Label order = new Label("Order #" + task[0]);
-
-        order.setStyle(
-            "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 20px;"
-            + "-fx-font-weight: bold;"
-        );
-
-        Label customer = new Label("Farmer: " + task[1]);
-
-        Label cargo = new Label(
-            "Cargo: " + task[3] + " " + task[2]
-        );
-
-        Label location = new Label(
-            "Destination: " + task[6]
-        );
-
-        Label payout = new Label(
-            "Payout: ₹" + task[8]
-        );
-
-        Label status = new Label(
-            "Current Status: Accepted"
-        );
-
-        for (Label label : new Label[]{
-            customer, cargo, location, payout, status
-        }) {
-            label.setStyle(
-                "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 14px;"
-            );
-            label.setWrapText(true);
-        }
-
-        card.getChildren().addAll(
-            order, customer, cargo, location, payout, status
-        );
-
-        content.getChildren().add(card);
-    }
-
-    return content;
-}
     private Label detailLabel(String text, boolean heading) {
         Label label = new Label(text); label.setWrapText(true);
         label.setStyle("-fx-text-fill: " + (heading ? DARK_GREEN : TEXT) + ";-fx-font-size: " + (heading ? "19px" : "14px") + ";" + (heading ? "-fx-font-weight: bold;" : ""));
@@ -1375,7 +1299,6 @@ private VBox createAssignmentsPage() {
             if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || !"Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
             found = true;
             content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "\u20B930", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
-            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "â‚¹30", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
         }
         if (!found) content.getChildren().add(emptyState("No completed deliveries yet."));
         return content;
@@ -1397,7 +1320,7 @@ private VBox createAssignmentsPage() {
 
         orderLabel.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 17px;"
+            + "-fx-font-size: 18px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1411,7 +1334,7 @@ private VBox createAssignmentsPage() {
         }) {
             label.setStyle(
                 "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 13px;"
+                + "-fx-font-size: 14px;"
             );
         }
 
@@ -1431,36 +1354,58 @@ private VBox createAssignmentsPage() {
     private VBox createEarningsPage() {
         VBox content = createPageContainer();
         content.getChildren().add(pageHeading("Earnings", "Your delivery payment summary"));
-        long completed = assignments.stream().filter(a -> partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())).count();
-        java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.systemDefault());
-        long completedToday = assignments.stream().filter(a -> partnerId != null
-            && partnerId.equals(a.getDeliveryPartnerId())
-            && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())
-            && a.getDeliveredAt() != null
-            && a.getDeliveredAt().toDate().toInstant().atZone(java.time.ZoneId.systemDefault())
-                .toLocalDate().equals(today)).count();
+
+        long completed = assignments.stream()
+                .filter(assignment -> partnerId != null
+                        && partnerId.equals(assignment.getDeliveryPartnerId())
+                        && "Delivered".equalsIgnoreCase(assignment.getDeliveryStatus()))
+                .count();
+        java.time.LocalDate today =
+                java.time.LocalDate.now(java.time.ZoneId.systemDefault());
+        long completedToday = assignments.stream()
+                .filter(assignment -> partnerId != null
+                        && partnerId.equals(assignment.getDeliveryPartnerId())
+                        && "Delivered".equalsIgnoreCase(assignment.getDeliveryStatus())
+                        && assignment.getDeliveredAt() != null
+                        && assignment.getDeliveredAt().toDate().toInstant()
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .toLocalDate().equals(today))
+                .count();
+
         HBox cards = new HBox(16);
         cards.getChildren().addAll(
-            createKpiCard("Total Earnings", "\u20B9" + String.format("%,d", completed * 30), GREEN),
-            createKpiCard("Total Earnings", "â‚¹" + String.format("%,d", completed * 30), GREEN),
-            createKpiCard("Today's Earnings", "\u20B9" + String.format("%,d", completedToday * 30), GREEN),
-            createKpiCard("Completed Deliveries", String.valueOf(completed), GREEN));
+                createKpiCard("Total Earnings",
+                        "\u20B9" + String.format("%,d", completed * 30), GREEN),
+                createKpiCard("Today's Earnings",
+                        "\u20B9" + String.format("%,d", completedToday * 30), GREEN),
+                createKpiCard("Completed Deliveries",
+                        String.valueOf(completed), GREEN));
         for (Node node : cards.getChildren()) HBox.setHgrow(node, Priority.ALWAYS);
-        VBox details = new VBox(14); details.setPadding(new Insets(22)); applyCardStyle(details);
-        details.getChildren().add(pageHeading("Recent Delivery Payments", "Fixed payment of \u20B930 per completed delivery"));
+
+        VBox details = new VBox(14);
+        details.setPadding(new Insets(22));
+        applyCardStyle(details);
+        details.getChildren().add(pageHeading(
+                "Recent Delivery Payments",
+                "Fixed payment of \u20B930 per completed delivery"));
+
         boolean found = false;
-        for (DeliveryAssignmentModel a : assignments) {
-            if (partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) {
-                details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), "\u20B930")); found = true;
-        details.getChildren().add(pageHeading("Recent Delivery Payments", "Fixed payment of â‚¹30 per completed delivery"));
-        boolean found = false;
-        for (DeliveryAssignmentModel a : assignments) {
-            if (partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) {
-                details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), "â‚¹30")); found = true;
+        for (DeliveryAssignmentModel assignment : assignments) {
+            if (partnerId != null
+                    && partnerId.equals(assignment.getDeliveryPartnerId())
+                    && "Delivered".equalsIgnoreCase(assignment.getDeliveryStatus())) {
+                details.getChildren().add(createEarningRow(
+                        "Order #" + assignment.getOrderId(), "\u20B930"));
+                found = true;
             }
         }
-        if (!found) details.getChildren().add(new Label("No completed delivery payments yet."));
-        content.getChildren().addAll(cards, details); return content;
+        if (!found) {
+            details.getChildren().add(
+                    new Label("No completed delivery payments yet."));
+        }
+
+        content.getChildren().addAll(cards, details);
+        return content;
     }
 
     private HBox createEarningRow(String order, String amount) {
@@ -1473,7 +1418,7 @@ private VBox createAssignmentsPage() {
 
         orderLabel.setStyle(
             "-fx-text-fill: " + TEXT + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         Region spacer = new Region();
@@ -1483,7 +1428,7 @@ private VBox createAssignmentsPage() {
 
         amountLabel.setStyle(
             "-fx-text-fill: " + GREEN + ";"
-            + "-fx-font-size: 14px;"
+            + "-fx-font-size: 15px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1512,19 +1457,16 @@ private VBox createAssignmentsPage() {
                 "New Delivery Assignment",
                 "You have received a new delivery assignment: Order #KN-4824.",
                 "Today | 10:00 AM"
-                "Today Ã‚Â· 10:00 AM"
             ),
             createNotificationCard(
                 "Nursery Confirmation",
                 "Sahyadri Agro Nursery has confirmed the order.",
                 "Today | 09:30 AM"
-                "Today Ã‚Â· 09:30 AM"
             ),
             createNotificationCard(
                 "Route Information",
                 "Your assigned delivery route is Pune-Nashik.",
                 "Today | 09:00 AM"
-                "Today Ã‚Â· 09:00 AM"
             ),
             createNotificationCard(
                 "Payment Update",
@@ -1547,11 +1489,10 @@ private VBox createAssignmentsPage() {
         applyCardStyle(card);
 
         Label title = new Label(heading);
-        Label title = new Label("Ã¢â€”Â  " + heading);
 
         title.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 15px;"
+            + "-fx-font-size: 16px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1560,14 +1501,14 @@ private VBox createAssignmentsPage() {
 
         description.setStyle(
             "-fx-text-fill: " + TEXT + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         Label timeLabel = new Label(time);
 
         timeLabel.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 11px;"
+            + "-fx-font-size: 12px;"
         );
 
         card.getChildren().addAll(
@@ -1628,7 +1569,7 @@ private VBox createAssignmentsPage() {
 
         dutyStatus.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 14px;"
+            + "-fx-font-size: 15px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1674,7 +1615,7 @@ private VBox createAssignmentsPage() {
 
         title.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1682,7 +1623,7 @@ private VBox createAssignmentsPage() {
 
         detail.setStyle(
             "-fx-text-fill: " + TEXT + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         row.getChildren().addAll(title, detail);
@@ -1731,7 +1672,7 @@ private VBox createAssignmentsPage() {
 
             label.setStyle(
                 "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 13px;"
+                + "-fx-font-size: 14px;"
             );
         }
 
@@ -1761,12 +1702,11 @@ private VBox createAssignmentsPage() {
         for (String detail : details) {
 
             Label line = new Label("- " + detail);
-            Label line = new Label("Ã¢â‚¬Â¢  " + detail);
             line.setWrapText(true);
 
             line.setStyle(
                 "-fx-text-fill: " + TEXT + ";"
-                + "-fx-font-size: 14px;"
+                + "-fx-font-size: 15px;"
             );
 
             card.getChildren().add(line);
@@ -1785,7 +1725,7 @@ private VBox createAssignmentsPage() {
 
         titleLabel.setStyle(
             "-fx-text-fill: " + DARK_GREEN + ";"
-            + "-fx-font-size: 23px;"
+            + "-fx-font-size: 24px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1795,7 +1735,7 @@ private VBox createAssignmentsPage() {
 
         subtitleLabel.setStyle(
             "-fx-text-fill: " + MUTED + ";"
-            + "-fx-font-size: 13px;"
+            + "-fx-font-size: 14px;"
         );
 
         heading.getChildren().addAll(
@@ -1846,7 +1786,7 @@ private VBox createAssignmentsPage() {
         + "-fx-border-color: " + DARK_GREEN + ";"
         + "-fx-border-radius: 6;"
         + "-fx-background-radius: 6;"
-        + "-fx-font-size: 12px;"
+        + "-fx-font-size: 13px;"
         + "-fx-font-weight: bold;"
         + "-fx-cursor: hand;"
     );
@@ -1892,11 +1832,10 @@ private VBox createAssignmentsPage() {
         pane.setPrefSize(560, 390);
 
         Label icon = new Label("->");
-        Label icon = new Label("Ã¢â€ Âª");
 
         icon.setStyle(
             "-fx-text-fill: #A8D96B;"
-            + "-fx-font-size: 32px;"
+            + "-fx-font-size: 33px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1904,7 +1843,7 @@ private VBox createAssignmentsPage() {
 
         heading.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 28px;"
+            + "-fx-font-size: 29px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1912,7 +1851,7 @@ private VBox createAssignmentsPage() {
 
         subheading.setStyle(
             "-fx-text-fill: #A8D96B;"
-            + "-fx-font-size: 23px;"
+            + "-fx-font-size: 24px;"
             + "-fx-font-weight: bold;"
         );
 
@@ -1923,7 +1862,7 @@ private VBox createAssignmentsPage() {
 
         message.setStyle(
             "-fx-text-fill: white;"
-            + "-fx-font-size: 16px;"
+            + "-fx-font-size: 17px;"
             + "-fx-text-alignment: center;"
         );
 
@@ -1932,12 +1871,11 @@ private VBox createAssignmentsPage() {
         };
 
         Button closeButton = new Button("X");
-        Button closeButton = new Button("Ãƒâ€”");
 
         closeButton.setStyle(
             "-fx-background-color: transparent;"
             + "-fx-text-fill: #FF4D4D;"
-            + "-fx-font-size: 28px;"
+            + "-fx-font-size: 29px;"
             + "-fx-font-weight: bold;"
             + "-fx-cursor: hand;"
         );
@@ -1954,7 +1892,7 @@ private VBox createAssignmentsPage() {
         logoutButton.setStyle(
             "-fx-background-color: #E52525;"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14px;"
+            + "-fx-font-size: 15px;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 25;"
             + "-fx-padding: 12 20;"
@@ -1968,7 +1906,7 @@ private VBox createAssignmentsPage() {
         cancelButton.setStyle(
             "-fx-background-color: transparent;"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14px;"
+            + "-fx-font-size: 15px;"
             + "-fx-border-color: #66877A;"
             + "-fx-border-radius: 25;"
             + "-fx-background-radius: 25;"

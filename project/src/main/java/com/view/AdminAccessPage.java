@@ -73,7 +73,7 @@ public class AdminAccessPage {
         Label logo = new Label("🌿 KrushiNext");
 
         logo.setFont(
-            Font.font("System", FontWeight.BOLD, 30)
+            Font.font("System", FontWeight.BOLD, 31)
         );
 
         logo.setTextFill(Color.WHITE);
@@ -83,7 +83,7 @@ public class AdminAccessPage {
         );
 
         title.setFont(
-            Font.font("System", FontWeight.EXTRA_BOLD, 38)
+            Font.font("System", FontWeight.EXTRA_BOLD, 39)
         );
 
         title.setTextFill(Color.web(lightGreen));
@@ -95,7 +95,7 @@ public class AdminAccessPage {
             + "agricultural activities from one place."
         );
 
-        description.setFont(Font.font(16));
+        description.setFont(Font.font(17));
         description.setTextFill(Color.WHITE);
         description.setWrapText(true);
 
@@ -107,7 +107,7 @@ public class AdminAccessPage {
             feature1, feature2, feature3
         }) {
 
-            feature.setFont(Font.font(14));
+            feature.setFont(Font.font(15));
             feature.setTextFill(Color.WHITE);
         }
 
@@ -159,7 +159,7 @@ public class AdminAccessPage {
         Label heading = new Label("Admin Login");
 
         heading.setFont(
-            Font.font("System", FontWeight.BOLD, 27)
+            Font.font("System", FontWeight.BOLD, 28)
         );
 
         heading.setTextFill(Color.web(darkGreen));
@@ -168,7 +168,7 @@ public class AdminAccessPage {
             "Sign in to access your admin dashboard"
         );
 
-        subtitle.setFont(Font.font(13));
+        subtitle.setFont(Font.font(14));
         subtitle.setTextFill(Color.web(muted));
 
         // ADMIN EMAIL
@@ -320,7 +320,7 @@ public class AdminAccessPage {
             Pos.CENTER
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(root, 700, 600);
 
         primaryStage.setScene(scene);
 
@@ -328,8 +328,8 @@ public class AdminAccessPage {
             "KrushiNext - Admin Login"
         );
 
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+        primaryStage.setMinWidth(700);
+        primaryStage.setMinHeight(600);
 
         primaryStage.show();
     }
@@ -341,7 +341,7 @@ public class AdminAccessPage {
         Label label = new Label(text);
 
         label.setFont(
-            Font.font("System", FontWeight.BOLD, 13)
+            Font.font("System", FontWeight.BOLD, 14)
         );
 
         label.setTextFill(Color.web(darkGreen));
@@ -377,7 +377,7 @@ public class AdminAccessPage {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"

@@ -64,7 +64,9 @@ public class OrderService {
             order.setCropVariety(product.getString("variety"));
             // NurseryProductModel has no growing-duration field.
             order.setGrowingDuration("Not provided by nursery");
-            order.setPaymentStatus("Pending");
+            if (!"Paid".equalsIgnoreCase(order.getPaymentStatus())) {
+                order.setPaymentStatus("Pending");
+            }
             order.setOrderStatus("Pending");
 
             transaction.update(productRef, "quantity", stock - 1);

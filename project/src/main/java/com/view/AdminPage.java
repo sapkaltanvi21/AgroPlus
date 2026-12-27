@@ -126,20 +126,19 @@ public class AdminPage extends Application {
 
                 // =====================================
 
-                Scene scene = new Scene(root, 1366, 768);
+                Scene scene = new Scene(root, 700, 600);
 
                 stage.setTitle("KrushiNext - Admin Dashboard");
 
                 stage.setScene(scene);
 
-                stage.setMinWidth(900);
+                stage.setMinWidth(700);
                 stage.setMinHeight(600);
 
                 stage.setResizable(true);
 
                 stage.show();
 
-                stage.setMaximized(true);
         }
 
         // =========================================
@@ -165,13 +164,13 @@ KrushiNextTheme.applySidebar(sidebar);
                 logoBox.setPadding(new Insets(5, 8, 20, 8));
 
                 Label title = new Label("KrushiNext");
-                title.setFont(Font.font("Arial", FontWeight.BOLD, 25));
+                title.setFont(Font.font("Arial", FontWeight.BOLD, 26));
                 title.setTextFill(Color.WHITE);
 
                 Label subtitle = new Label("ADMIN PORTAL");
                 subtitle.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 11px;" +
+                                "-fx-font-size: 12px;" +
                                 "-fx-font-weight: bold;");
 
                 logoBox.getChildren().addAll(title, subtitle);
@@ -202,7 +201,7 @@ KrushiNextTheme.applySidebar(sidebar);
 
     item.setPadding(new Insets(10, 11, 10, 13));
 
-    item.setFont(Font.font("Arial", 13));
+    item.setFont(Font.font("Arial", 14));
 
     item.setTextFill(Color.WHITE);
     item.setStyle(KrushiNextTheme.NAV_BUTTON_STYLE);
@@ -373,20 +372,20 @@ else if (item.getText().contains("Settings")) {
 
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 42px;" +
+        "-fx-font-size: 43px;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
-        "-fx-font-size: 24px;" +
+        "-fx-font-size: 25px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
@@ -397,7 +396,7 @@ else if (item.getText().contains("Settings")) {
     );
     description.setAlignment(Pos.CENTER);
     description.setStyle(
-        "-fx-font-size: 16px;" +
+        "-fx-font-size: 17px;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
@@ -407,7 +406,7 @@ else if (item.getText().contains("Settings")) {
     confirmButton.setStyle(
         "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
     );
@@ -417,7 +416,7 @@ else if (item.getText().contains("Settings")) {
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
@@ -447,7 +446,7 @@ else if (item.getText().contains("Settings")) {
                 heading.setMaxWidth(Double.MAX_VALUE);
                 heading.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 10px;" +
+                                "-fx-font-size: 11px;" +
                                 "-fx-font-weight: bold;" +
                                 "-fx-letter-spacing: 1.2px;");
                 return heading;
@@ -482,7 +481,7 @@ else if (item.getText().contains("Settings")) {
 
                 Label menu = new Label("☰");
 
-                menu.setFont(Font.font(25));
+                menu.setFont(Font.font(26));
 
                 menu.setTextFill(Color.WHITE);
 
@@ -492,7 +491,7 @@ else if (item.getText().contains("Settings")) {
                                 "Welcome Back, Admin! 🌱");
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 23));
+                                Font.font("Arial", FontWeight.BOLD, 24));
 
                 heading.setTextFill(Color.WHITE);
 
@@ -501,7 +500,7 @@ else if (item.getText().contains("Settings")) {
 
                 description.setTextFill(Color.web(KrushiNextTheme.LIGHT_GREEN));
 
-                description.setFont(Font.font(12));
+                description.setFont(Font.font(13));
 
                 welcome.getChildren().addAll(
                                 heading,
@@ -512,7 +511,7 @@ else if (item.getText().contains("Settings")) {
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
                 Label notification = new Label("🔔  3");
-                notification.setFont(Font.font(17));
+                notification.setFont(Font.font(18));
                 notification.setTextFill(Color.WHITE);
                 notification.setStyle(
                                 "-fx-background-color: rgba(255,255,255,0.14);" +
@@ -573,7 +572,7 @@ else if (item.getText().contains("Settings")) {
                 footer.setPadding(new Insets(8));
 
                 footer.setStyle(
-                                "-fx-text-fill: #647568; -fx-font-size: 11;");
+                                "-fx-text-fill: #647568; -fx-font-size: 12;");
 
                 dashboard.getChildren().add(footer);
 
@@ -598,7 +597,7 @@ else if (item.getText().contains("Settings")) {
                 Label title = new Label("USER DISTRIBUTION");
 
                 title.setStyle(
-                                "-fx-font-size: 17px;" +
+                                "-fx-font-size: 18px;" +
                                                 "-fx-font-weight: bold;" +
                                                 "-fx-text-fill: #10452F;");
                 title.setOpacity(1.0);
@@ -639,6 +638,117 @@ else if (item.getText().contains("Settings")) {
                                 title,
                                 chartHeading,
                                 chart);
+
+                return section;
+        }
+
+        // =========================================
+        // UPCOMING FARM VISITS
+        // =========================================
+
+        private VBox createUpcomingFarmVisits() {
+
+                VBox section = new VBox(9);
+
+                section.setPadding(new Insets(12));
+
+                section.setMaxWidth(Double.MAX_VALUE);
+
+                KrushiNextTheme.applyGlassCard(section);
+                applyCardInteraction(section);
+
+                Label title = new Label("UPCOMING FARM VISITS");
+
+                title.setStyle(
+                                "-fx-font-size: 18px;" +
+                                                "-fx-font-weight: bold;" +
+                                                "-fx-text-fill: #10452F;");
+                title.setOpacity(1.0);
+                title.setVisible(true);
+                title.setManaged(true);
+
+                TableView<String[]> table = new TableView<>();
+
+                TableColumn<String[], String> farmerColumn = new TableColumn<>("Farmer Name");
+
+                farmerColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[0]));
+
+                TableColumn<String[], String> locationColumn = new TableColumn<>("Location");
+
+                locationColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[1]));
+
+                TableColumn<String[], String> dateColumn = new TableColumn<>("Visit Date");
+
+                dateColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[2]));
+
+                TableColumn<String[], String> purposeColumn = new TableColumn<>("Purpose");
+
+                purposeColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[3]));
+
+                TableColumn<String[], String> statusColumn = new TableColumn<>("Status");
+
+                statusColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[4]));
+
+                table.getColumns().addAll(
+                                farmerColumn,
+                                locationColumn,
+                                dateColumn,
+                                purposeColumn,
+                                statusColumn);
+
+                table.setItems(FXCollections.observableArrayList(
+                                new String[] {
+                                                "Rahul Patil",
+                                                "Pune",
+                                                "20 Dec 2026",
+                                                "Crop Inspection",
+                                                "Scheduled"
+                                },
+
+                                new String[] {
+                                                "Amit Shinde",
+                                                "Satara",
+                                                "22 Dec 2026",
+                                                "Soil Checking",
+                                                "Pending"
+                                },
+
+                                new String[] {
+                                                "Sneha Jadhav",
+                                                "Nashik",
+                                                "24 Dec 2026",
+                                                "Farm Monitoring",
+                                                "Scheduled"
+                                },
+
+                                new String[] {
+                                                "Rohit Pawar",
+                                                "Baramati",
+                                                "26 Dec 2026",
+                                                "Crop Progress",
+                                                "Pending"
+                                }));
+
+                table.setColumnResizePolicy(
+        TableView.CONSTRAINED_RESIZE_POLICY);
+
+table.setPrefHeight(190);
+table.setMinHeight(190);
+table.setMaxHeight(190);
+
+table.setMinWidth(0);
+table.setMaxWidth(Double.MAX_VALUE);
+
+hideTableScrollBars(table);
+
+                section.getChildren().addAll(
+                                title,
+                                table);
 
                 return section;
         }
@@ -797,7 +907,7 @@ else if (item.getText().contains("Settings")) {
                 // Icon
                 Label iconLabel = new Label(icon);
 
-                iconLabel.setFont(Font.font(22));
+                iconLabel.setFont(Font.font(23));
                 iconLabel.setTextFill(Color.BLACK);
 
                 iconLabel.setAlignment(Pos.CENTER);
@@ -814,7 +924,7 @@ else if (item.getText().contains("Settings")) {
                 Label count = new Label(number);
 
                 count.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 21));
+                                Font.font("Arial", FontWeight.BOLD, 22));
 
                 count.setTextFill(Color.web(DARK_GREEN));
 
@@ -822,7 +932,7 @@ else if (item.getText().contains("Settings")) {
                 Label name = new Label(title);
 
                 name.setFont(
-                                Font.font("Arial", 12));
+                                Font.font("Arial", 13));
 
                 name.setTextFill(Color.web("#455447"));
 
@@ -834,7 +944,7 @@ else if (item.getText().contains("Settings")) {
                 percentage.setTextFill(Color.web(GREEN));
 
                 percentage.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 11));
+                                Font.font("Arial", FontWeight.BOLD, 12));
 
                 // Text Section
                 VBox details = new VBox(3);
@@ -970,6 +1080,117 @@ else if (item.getText().contains("Settings")) {
         }
 
         // =========================================
+        // QUICK ACTIONS
+        // =========================================
+
+        private VBox createQuickActions() {
+
+                VBox box = createPanel();
+                applyCardInteraction(box);
+
+                Label heading = new Label(
+                                "⚡ Quick Actions");
+
+                applySectionHeadingStyle(heading);
+
+                GridPane grid = new GridPane();
+
+                grid.setHgap(10);
+
+                grid.setVgap(10);
+
+                grid.setMaxWidth(Double.MAX_VALUE);
+
+                String[][] actions = {
+
+                                { "🌱", "Add Crop" },
+                                { "✓", "Verify Users" },
+                                { "▦", "Schedule Visit" },
+                                { "🛒", "View Orders" },
+                                { "🤝", "Manage Buyers" },
+                                { "!", "Check Complaints" }
+                };
+
+                for (int i = 0; i < actions.length; i++) {
+
+                        VBox button = new VBox(6);
+
+                        button.setAlignment(Pos.CENTER);
+
+                        button.setPadding(
+                                        new Insets(7, 5, 7, 5));
+
+                        button.setMinHeight(56);
+
+                        button.setMaxWidth(Double.MAX_VALUE);
+
+                        button.setStyle(
+                                        "-fx-background-color: #E6F5E4;" +
+                                                        "-fx-background-radius: 10;" +
+                                                        "-fx-border-color: #D9EBD7;" +
+                                                        "-fx-border-radius: 10;");
+
+                        Label icon = new Label(actions[i][0]);
+
+                        icon.setFont(Font.font(18));
+                        icon.setTextFill(Color.BLACK);
+
+                        Label name = new Label(actions[i][1]);
+
+                        name.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+                        name.setTextFill(Color.web(DARK_GREEN));
+                        name.setOpacity(1.0);
+                        name.setVisible(true);
+                        name.setManaged(true);
+
+                        name.setWrapText(true);
+
+                        name.setAlignment(Pos.CENTER);
+
+                        button.getChildren().addAll(
+                                        icon,
+                                        name);
+
+                        // Farmer Dashboard-style hover + selected click effect.
+                        applyCardInteraction(button);
+
+                        button.setMinWidth(0);
+
+                        button.setMaxWidth(Double.MAX_VALUE);
+
+                        GridPane.setHgrow(button, Priority.ALWAYS);
+
+                        grid.add(
+                                        button,
+                                        i % 2,
+                                        i / 2);
+
+                        grid.setMinWidth(0);
+
+                        grid.setMaxWidth(Double.MAX_VALUE);
+                }
+
+                for (int i = 0; i < 2; i++) {
+
+                        ColumnConstraints column = new ColumnConstraints();
+
+                        column.setPercentWidth(50);
+
+                        column.setHgrow(Priority.ALWAYS);
+
+                        column.setMinWidth(0);
+
+                        grid.getColumnConstraints().add(column);
+                }
+
+                box.getChildren().addAll(
+                                heading,
+                                grid);
+
+                return box;
+        }
+
+        // =========================================
         // RECENT REGISTRATIONS
         // =========================================
 
@@ -984,7 +1205,7 @@ else if (item.getText().contains("Settings")) {
                 applySectionHeadingStyle(heading);
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 15));
+                                Font.font("Arial", FontWeight.BOLD, 16));
 
                 TableView<String[]> table = new TableView<>();
 
@@ -1095,7 +1316,7 @@ private void hideTableScrollBars(TableView<?> table) {
         // =========================================
 
         private void applySectionHeadingStyle(Label heading) {
-                heading.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+                heading.setFont(Font.font("Arial", FontWeight.BOLD, 17));
                 heading.setTextFill(Color.web(DARK_GREEN));
                 heading.setOpacity(1.0);
                 heading.setVisible(true);

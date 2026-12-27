@@ -41,7 +41,7 @@ public class FarmerAccessPage {
         // BACK TO HOME BUTTON
         Button backButton = new Button("← Back to Home");
 
-        backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+        backButton.setFont(Font.font("Arial", FontWeight.BOLD, 14));
 
         backButton.setStyle(
                 "-fx-background-color: white;" +
@@ -171,7 +171,7 @@ public class FarmerAccessPage {
         );
 
         heading.setFont(
-                Font.font("Arial", FontWeight.BOLD, 25)
+                Font.font("Arial", FontWeight.BOLD, 26)
         );
 
         heading.setTextFill(
@@ -183,7 +183,7 @@ public class FarmerAccessPage {
         );
 
         subtitle.setFont(
-                Font.font("Arial", 14)
+                Font.font("Arial", 15)
         );
 
         subtitle.setTextFill(
@@ -283,13 +283,13 @@ public class FarmerAccessPage {
 
         // SCENE AND STAGE
 
-        Scene scene = new Scene(root, 1200, 750);
+        Scene scene = new Scene(root, 700, 600);
 
         stage.setTitle(
                 "KrushiNext - Farmer Access"
         );
 
-        stage.setMinWidth(850);
+        stage.setMinWidth(700);
         stage.setMinHeight(600);
 
         stage.setScene(scene);
@@ -342,7 +342,7 @@ public class FarmerAccessPage {
         );
 
         bottomText.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         bottomText.setOnMouseClicked(e ->
@@ -601,7 +601,7 @@ public class FarmerAccessPage {
         );
 
         rememberMe.setStyle(
-                "-fx-text-fill: #52665A; -fx-font-size: 12px;"
+                "-fx-text-fill: #52665A; -fx-font-size: 13px;"
         );
 
         Button loginButton = createMainButton(
@@ -617,7 +617,7 @@ public class FarmerAccessPage {
         );
 
         bottomText.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         bottomText.setOnMouseClicked(e ->
@@ -772,7 +772,7 @@ public class FarmerAccessPage {
         field.setPrefHeight(45);
 
         field.setFont(
-                Font.font("Arial", 13)
+                Font.font("Arial", 14)
         );
 
         field.setStyle(
@@ -797,7 +797,7 @@ public class FarmerAccessPage {
         field.setPrefHeight(45);
 
         field.setFont(
-                Font.font("Arial", 13)
+                Font.font("Arial", 14)
         );
 
         field.setStyle(
@@ -825,7 +825,7 @@ public class FarmerAccessPage {
         button.setPrefHeight(48);
 
         button.setFont(
-                Font.font("Arial", FontWeight.BOLD, 14)
+                Font.font("Arial", FontWeight.BOLD, 15)
         );
 
         button.setStyle(
@@ -966,7 +966,7 @@ public class FarmerAccessPage {
         Label name = new Label(title);
 
         name.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         name.setTextFill(

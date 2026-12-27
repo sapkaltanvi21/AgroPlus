@@ -130,7 +130,7 @@ public class FarmerManagementPage {
         String color) {
 
     Label iconLabel = new Label(icon);
-    iconLabel.setFont(Font.font("Arial", FontWeight.BOLD, 23));
+    iconLabel.setFont(Font.font("Arial", FontWeight.BOLD, 24));
     iconLabel.setTextFill(Color.BLACK);
     iconLabel.setAlignment(Pos.CENTER);
     iconLabel.setMinSize(44, 44);
@@ -141,10 +141,10 @@ public class FarmerManagementPage {
     );
 
     Label titleLabel = new Label(title);
-    titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+    titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
     titleLabel.setTextFill(Color.web(KrushiNextTheme.DARK_GREEN));
 
-    count.setFont(Font.font("Arial", FontWeight.BOLD, 25));
+    count.setFont(Font.font("Arial", FontWeight.BOLD, 26));
     count.setTextFill(Color.web(KrushiNextTheme.DARK_GREEN));
 
     VBox card = new VBox(12);
@@ -456,7 +456,7 @@ KrushiNextTheme.applyInput(searchField);
                                 if (node instanceof Label) {
                                         ((Label) node).setTextFill(Color.WHITE);
                                         ((Label) node).setFont(
-                                                        Font.font("Arial", FontWeight.BOLD, 12));
+                                                        Font.font("Arial", FontWeight.BOLD, 13));
                                 }
                         }
                         for (javafx.scene.Node node : table.lookupAll(".scroll-bar")) {
@@ -762,7 +762,7 @@ KrushiNextTheme.applyInput(searchField);
 
                 Label text = new Label(label);
 
-                text.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+                text.setFont(Font.font("Arial", FontWeight.BOLD, 13));
 
                 field.setPrefWidth(240);
 

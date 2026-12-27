@@ -16,20 +16,28 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.controller.OrderController;
+import com.controller.AuthController;
+import com.controller.CallController;
 import com.controller.NurseryProductController;
 import com.controller.CropGuideController;
 import com.model.CropGuideModel;
 import com.model.NurseryProductModel;
 import com.model.OrderModel;
 import com.model.OrderStatsModel;
+import com.model.CallModel;
+import com.service.FirebaseCallService.ConsultationMessage;
 import com.service.CloudinaryService;
+import com.service.CallWindow;
 import com.google.cloud.firestore.ListenerRegistration;
 
 //import java.util.ArrayList;
 // import java.util.List;
 // import com.view.NurseryDashboard.OrderData;
+// import com.view.NurseryDashboard.ReservationData;
 // import javafx.application.Platform;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -108,6 +116,16 @@ public class NurseryDashboard {
     private Node dashboardContent;
     private Timeline clock;
     private Stage primaryStage;
+    private final AuthController authController;
+    private ListenerRegistration incomingCallRegistration;
+    private ListenerRegistration consultationMessageRegistration;
+    private ListenerRegistration activeConversationRegistration;
+    private final Set<String> shownConsultationMessages = new HashSet<>();
+    private String activeConsultationId;
+    private String activeConsultationFarmerId;
+    private VBox consultationMessageList;
+    private Label consultationChatStatus;
+    private TextField consultationReplyField;
     private VBox mainArea;
     private Label totalProductsValue;
     private Label reportTotalProductsValue;
@@ -139,7 +157,11 @@ public class NurseryDashboard {
     // ================= CONSTRUCTOR =================
 
     public NurseryDashboard() {
+        this(null);
+    }
 
+    public NurseryDashboard(AuthController authController) {
+        this.authController = authController;
         addSampleProducts();
         addSampleBuyerLots();
     }
@@ -235,7 +257,7 @@ public class NurseryDashboard {
         // Live clock
         startClock();
 
-        return new Scene(root, 1350, 800);
+        return new Scene(root, 700, 600);
     }
 
     private Label createGreenLabel(String text) {
@@ -246,13 +268,168 @@ public class NurseryDashboard {
 
     public void show(Stage stage) {
     this.primaryStage = stage;
-    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopDashboardListeners());
+    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+        stopDashboardListeners();
+        if (incomingCallRegistration != null) incomingCallRegistration.remove();
+        if (consultationMessageRegistration != null) consultationMessageRegistration.remove();
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
+    });
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("KrushiNext - Nursery Dashboard");
-    stage.setMaximized(true);
+    stage.setMinWidth(700);
+    stage.setMinHeight(600);
     stage.show();
+    startIncomingCallListener();
 }
+
+    private void startIncomingCallListener() {
+        if (authController == null || authController.getLocalId() == null) return;
+        try {
+            CallController calls = new CallController();
+            incomingCallRegistration = calls.listenForIncomingCalls(
+                    authController.getLocalId(), (call, error) -> {
+                        if (error == null && call != null) {
+                            Platform.runLater(() -> showIncomingCall(calls, call));
+                        }
+                    });
+            consultationMessageRegistration = calls.listenForMessagesTo(
+                    authController.getLocalId(), message -> {
+                        if (!shownConsultationMessages.add(message.id())) return;
+                        Platform.runLater(() -> {
+                            activeConsultationId = message.conversationId();
+                            activeConsultationFarmerId = message.senderId();
+                            attachActiveConversationListener(calls);
+                            showIncomingConsultationMessage(calls, message);
+                        });
+                    }, error -> Platform.runLater(() ->
+                            showCallAlert("Chat Unavailable", "Could not receive consultation messages: " + error.getMessage())));
+        } catch (RuntimeException error) {
+            showCallAlert("Calls Unavailable", "Could not listen for incoming calls: " + error.getMessage());
+        }
+    }
+
+    private void showIncomingConsultationMessage(CallController calls, ConsultationMessage message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Consultation message");
+        alert.setHeaderText("Message from farmer");
+        alert.setContentText(message.text());
+        ButtonType reply = new ButtonType("Reply", ButtonBar.ButtonData.OK_DONE);
+        ButtonType openChat = new ButtonType("Open chat", ButtonBar.ButtonData.OTHER);
+        ButtonType close = new ButtonType("Close", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(reply, openChat, close);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == openChat) {
+                showConsultationChat();
+                return;
+            }
+            if (choice != reply) return;
+            TextInputDialog response = new TextInputDialog();
+            response.setTitle("Reply to farmer");
+            response.setHeaderText("Send a consultation reply");
+            response.setContentText("Message:");
+            response.showAndWait().ifPresent(text -> {
+                if (text.isBlank()) return;
+                calls.sendMessage(message.conversationId(), authController.getLocalId(),
+                        "Nursery", message.senderId(), text.trim(), (saved, error) -> {
+                            if (error != null) Platform.runLater(() ->
+                                    showCallAlert("Reply Failed", error.getMessage()));
+                        });
+            });
+        });
+    }
+
+    private void showConsultationChat() {
+        content.getChildren().clear();
+        content.setPadding(new Insets(24));
+        content.setSpacing(14);
+        Label heading = new Label("Consultation Chat");
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 26));
+        heading.setStyle("-fx-text-fill: #0e3d29;");
+        consultationChatStatus = new Label(activeConsultationFarmerId == null
+                ? "Waiting for a farmer to start a consultation." : "Connected to farmer conversation.");
+        consultationMessageList = new VBox(10);
+        consultationMessageList.setPadding(new Insets(14));
+        ScrollPane conversation = new ScrollPane(consultationMessageList);
+        conversation.setFitToWidth(true);
+        VBox.setVgrow(conversation, Priority.ALWAYS);
+        consultationReplyField = new TextField();
+        consultationReplyField.setPromptText("Type your reply to the farmer");
+        HBox.setHgrow(consultationReplyField, Priority.ALWAYS);
+        Button send = new Button("Send reply");
+        Runnable sendReply = () -> {
+            String text = consultationReplyField.getText().trim();
+            if (text.isEmpty()) return;
+            if (activeConsultationId == null || activeConsultationFarmerId == null) {
+                consultationChatStatus.setText("Open a farmer conversation before replying.");
+                return;
+            }
+            CallController calls = new CallController();
+            calls.sendMessage(activeConsultationId, authController.getLocalId(), "Nursery",
+                    activeConsultationFarmerId, text, (saved, error) -> Platform.runLater(() -> {
+                        if (saved) consultationReplyField.clear();
+                        else consultationChatStatus.setText("Reply could not be sent: " + error.getMessage());
+                    }));
+        };
+        send.setOnAction(event -> sendReply.run());
+        consultationReplyField.setOnAction(event -> sendReply.run());
+        HBox composer = new HBox(10, consultationReplyField, send);
+        composer.setAlignment(Pos.CENTER_LEFT);
+        content.getChildren().setAll(heading, consultationChatStatus, conversation, composer);
+        if (activeConsultationId != null) attachActiveConversationListener(new CallController());
+    }
+
+    private void attachActiveConversationListener(CallController calls) {
+        if (activeConsultationId == null || consultationMessageList == null) return;
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
+        consultationChatStatus.setText("Live conversation with farmer");
+        activeConversationRegistration = calls.listenToConversation(activeConsultationId,
+                updates -> Platform.runLater(() -> {
+                    consultationMessageList.getChildren().clear();
+                    for (ConsultationMessage message : updates) {
+                        Label bubble = new Label(message.text() == null ? "" : message.text());
+                        bubble.setWrapText(true);
+                        bubble.setMaxWidth(650);
+                        boolean nurseryMessage = authController.getLocalId().equals(message.senderId());
+                        bubble.setStyle("-fx-background-color: "
+                                + (nurseryMessage ? "#D1F3C8" : "#FFFFFF")
+                                + "; -fx-background-radius: 14; -fx-padding: 10 14 10 14;"
+                                + " -fx-text-fill: #073F2B;");
+                        HBox row = new HBox(bubble);
+                        row.setAlignment(nurseryMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+                        consultationMessageList.getChildren().add(row);
+                    }
+                }), error -> Platform.runLater(() ->
+                        consultationChatStatus.setText("Chat connection failed: " + error.getMessage())));
+    }
+
+    private void showIncomingCall(CallController calls, CallModel call) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Incoming consultation call");
+        alert.setHeaderText("Incoming " + call.getCallType() + " call");
+        alert.setContentText("A farmer is calling your nursery. Accept the call?");
+        ButtonType accept = new ButtonType("Accept call", ButtonBar.ButtonData.OK_DONE);
+        ButtonType decline = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(accept, decline);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == accept) {
+                calls.acceptCall(call.getCallId(), (saved, error) -> Platform.runLater(() -> {
+                    if (error != null) showCallAlert("Call Error", error.getMessage());
+                    else CallWindow.openRoom(call.getRoomName(), call.getCallType());
+                }));
+            } else {
+                calls.rejectCall(call.getCallId(), (saved, error) -> { });
+            }
+        });
+    }
+
+    private void showCallAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message == null ? "An unexpected call or chat error occurred." : message);
+        alert.showAndWait();
+    }
 
     // ================= CLOCK =================
 
@@ -303,12 +480,12 @@ public class NurseryDashboard {
 
         Label logo = new Label("🌳 KrushiNext");
 
-        logo.setFont(Font.font("Arial", 23));
+        logo.setFont(Font.font("Arial", 24));
         logo.setTextFill(Color.WHITE);
 
         Label subtitle = new Label("Nursery & Buyer");
 
-        subtitle.setFont(Font.font("Arial", 13));
+        subtitle.setFont(Font.font("Arial", 14));
         subtitle.setTextFill(Color.web(lightGreen));
 
         VBox logoBox = new VBox(7, logo, subtitle);
@@ -331,10 +508,16 @@ public class NurseryDashboard {
         addNavButton(sidebar, "🌱 Inventory Management",
             () -> inventoryManagement.showInventoryManagement());
 
-        addNavButton(sidebar, "📦 Orders",
+        addNavButton(sidebar, "📦 Orders & Reservations",
                     this::showOrders);
 
+        addNavButton(sidebar, "🛒 Buyer Marketplace",
+                    this::showBuyerMarketplace);
 
+        addNavButton(sidebar, "Consultation Chat", this::showConsultationChat);
+
+        addNavButton(sidebar, "🌾 Crop Auction",
+                    this::showCropAuctionPage);
 
         addNavButton(sidebar,"📈 Sales & Demand Trends",
                     this::showSalesDemandTrends);
@@ -345,6 +528,8 @@ public class NurseryDashboard {
         addNavButton(sidebar, "⭐ Ratings & Reports",
                     this::showRatingAndReportPage);
 
+        addNavButton(sidebar, "⚙ Settings",
+                    this::showSettings);
 
         Region sidebarSpacer = new Region();
         VBox.setVgrow(sidebarSpacer, Priority.ALWAYS);
@@ -390,14 +575,14 @@ public class NurseryDashboard {
 
     Label heading = new Label("🌱 Product Catalogue");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 29));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
         "Explore our crops and discover complete cultivation information."
     );
 
-    subtitle.setFont(Font.font("Arial", 14));
+    subtitle.setFont(Font.font("Arial", 15));
     subtitle.setStyle("-fx-text-fill: #777777;");
 
     // BACK BUTTON
@@ -407,7 +592,7 @@ public class NurseryDashboard {
     backButton.setStyle(
         "-fx-background-color: #004D20;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 7;" +
         "-fx-padding: 10 18;"
@@ -420,7 +605,7 @@ public class NurseryDashboard {
 addProductButton.setStyle(
     "-fx-background-color: #004D20;" +
     "-fx-text-fill: white;" +
-    "-fx-font-size: 13px;" +
+    "-fx-font-size: 14px;" +
     "-fx-font-weight: bold;" +
     "-fx-background-radius: 7;" +
     "-fx-padding: 10 20;" +
@@ -504,19 +689,7 @@ buttonBar.getChildren().addAll(
         emptyMessage.setWrapText(true);
         emptyMessage.setStyle(
             "-fx-text-fill: #626B62;" +
-            "-fx-font-size: 16px;" +
-            "-fx-padding: 24;"
-        );
-        grid.add(emptyMessage, 0, 0, 3, 1);
-
-    if (grid.getChildren().isEmpty()) {
-        Label emptyMessage = new Label(
-            "No products added yet. Click + Add Product to add your first product."
-        );
-        emptyMessage.setWrapText(true);
-        emptyMessage.setStyle(
-            "-fx-text-fill: #626B62;" +
-            "-fx-font-size: 16px;" +
+            "-fx-font-size: 17px;" +
             "-fx-padding: 24;"
         );
         grid.add(emptyMessage, 0, 0, 3, 1);
@@ -565,15 +738,8 @@ for (Product p : customProducts) {
 
     Label productName = new Label(p.emoji + " " + p.name);
 
-    VBox catalogueBody = new VBox(14);
-    catalogueBody.getChildren().addAll(
-        sectionHeading("My Nursery Products"),
-        grid
-    );
-
-    ScrollPane scrollPane = new ScrollPane(catalogueBody);
     productName.setFont(
-        Font.font("Arial", FontWeight.BOLD, 18)
+        Font.font("Arial", FontWeight.BOLD, 19)
     );
 
     Label varietyLabel = new Label(p.variety);
@@ -608,129 +774,6 @@ for (Product p : customProducts) {
         buttonBar,
         grid
     );
-    }
-
-    private void showCropGuideDialog() {
-        Dialog<CropGuideModel> dialog = new Dialog<>();
-        dialog.setTitle("Add Crop Growing Guide");
-        dialog.setHeaderText("Enter guidance from a trusted local source");
-        dialog.initOwner(root.getScene().getWindow());
-
-        ButtonType saveButton = new ButtonType("Save Guide", ButtonBar.ButtonData.OK_DONE);
-        dialog.getDialogPane().getButtonTypes().addAll(saveButton, ButtonType.CANCEL);
-
-        TextField cropName = new TextField();
-        cropName.setPromptText("Crop name");
-        TextField variety = new TextField();
-        variety.setPromptText("Variety (optional)");
-        TextField district = new TextField();
-        district.setPromptText("District or region");
-        TextField season = new TextField();
-        season.setPromptText("Kharif, Rabi, Summer, etc.");
-        TextField sowingWindow = new TextField();
-        sowingWindow.setPromptText("Months or sowing window");
-        TextField temperature = new TextField();
-        temperature.setPromptText("Suitable temperature range");
-        TextArea conditions = new TextArea();
-        conditions.setPromptText("Soil, water and other growing conditions");
-        conditions.setPrefRowCount(3);
-        TextField source = new TextField();
-        source.setPromptText("Official source URL or reference");
-        CheckBox verified = new CheckBox("Reviewed by a KVK or agriculture expert");
-
-        ComboBox<CropGuideModel> existingGuideBox = new ComboBox<>();
-        existingGuideBox.setMaxWidth(Double.MAX_VALUE);
-        existingGuideBox.setPromptText("Select a saved guide to edit or review");
-        try {
-            existingGuideBox.setItems(
-                FXCollections.observableArrayList(cropGuideController.getAll())
-            );
-        } catch (RuntimeException ex) {
-            showMessage("Guides Not Loaded", "Could not load saved crop guides.");
-        }
-        existingGuideBox.valueProperty().addListener((observable, oldGuide, guide) -> {
-            if (guide == null) return;
-            cropName.setText(guide.getCropName());
-            variety.setText(guide.getVariety());
-            district.setText(guide.getDistrict());
-            season.setText(guide.getSeason());
-            sowingWindow.setText(guide.getSowingWindow());
-            temperature.setText(guide.getTemperatureRange());
-            conditions.setText(guide.getGrowingConditions());
-            source.setText(guide.getSource());
-            verified.setSelected(guide.isVerified());
-        });
-
-        GridPane form = new GridPane();
-        form.setHgap(10);
-        form.setVgap(10);
-        form.setPadding(new Insets(12));
-        form.addRow(0, new Label("Saved guides:"), existingGuideBox);
-        form.addRow(1, new Label("Crop:"), cropName);
-        form.addRow(2, new Label("Variety:"), variety);
-        form.addRow(3, new Label("District:"), district);
-        form.addRow(4, new Label("Season:"), season);
-        form.addRow(5, new Label("Sowing window:"), sowingWindow);
-        form.addRow(6, new Label("Temperature:"), temperature);
-        form.addRow(7, new Label("Growing conditions:"), conditions);
-        form.addRow(8, new Label("Source:"), source);
-        form.add(verified, 1, 9);
-        ColumnConstraints labelColumn = new ColumnConstraints();
-        labelColumn.setMinWidth(110);
-        ColumnConstraints inputColumn = new ColumnConstraints();
-        inputColumn.setHgrow(Priority.ALWAYS);
-        form.getColumnConstraints().addAll(labelColumn, inputColumn);
-        dialog.getDialogPane().setContent(form);
-
-        Button saveGuideButton = (Button) dialog.getDialogPane().lookupButton(saveButton);
-        saveGuideButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
-            if (cropName.getText().isBlank() || district.getText().isBlank()
-                    || season.getText().isBlank() || sowingWindow.getText().isBlank()
-                    || temperature.getText().isBlank() || conditions.getText().isBlank()
-                    || source.getText().isBlank()) {
-                showMessage("Missing Guide Details", "Fill the crop, location, season, conditions and source fields.");
-                event.consume();
-            }
-        });
-
-        dialog.setResultConverter(button -> {
-            if (button != saveButton) return null;
-            if (cropName.getText().isBlank() || district.getText().isBlank()
-                    || season.getText().isBlank() || sowingWindow.getText().isBlank()
-                    || temperature.getText().isBlank() || conditions.getText().isBlank()
-                    || source.getText().isBlank()) {
-                showMessage("Missing Guide Details", "Fill the crop, location, season, conditions and source fields.");
-                return null;
-            }
-            CropGuideModel guide = new CropGuideModel();
-            if (existingGuideBox.getValue() != null) {
-                guide.setId(existingGuideBox.getValue().getId());
-            }
-            guide.setCropName(cropName.getText().trim());
-            guide.setVariety(variety.getText().trim());
-            guide.setDistrict(district.getText().trim());
-            guide.setSeason(season.getText().trim());
-            guide.setSowingWindow(sowingWindow.getText().trim());
-            guide.setTemperatureRange(temperature.getText().trim());
-            guide.setGrowingConditions(conditions.getText().trim());
-            guide.setSource(source.getText().trim());
-            guide.setVerified(verified.isSelected());
-            return guide;
-        });
-
-        dialog.showAndWait().ifPresent(guide -> {
-            try {
-                cropGuideController.save(guide);
-                showMessage(
-                    guide.isVerified() ? "Verified Guide Saved" : "Guide Saved for Review",
-                    guide.isVerified()
-                        ? "This guide can now be selected while adding a product."
-                        : "Farmers will not see this guidance until it has been reviewed."
-                );
-            } catch (RuntimeException ex) {
-                showMessage("Guide Not Saved", "Could not save the crop guide to Firestore.");
-            }
-        });
     }
 
     private void showCropGuideDialog() {
@@ -917,7 +960,7 @@ private VBox createCatalogueCard(
     Label productName = new Label(name);
 
     productName.setFont(
-        Font.font("Arial", FontWeight.BOLD, 18)
+        Font.font("Arial", FontWeight.BOLD, 19)
     );
 
     productName.setStyle(
@@ -946,7 +989,7 @@ private VBox createCatalogueCard(
 
     for (Label label : details) {
 
-        label.setFont(Font.font("Arial", 14));
+        label.setFont(Font.font("Arial", 15));
 
         label.setStyle(
             "-fx-text-fill: #777777;"
@@ -982,14 +1025,14 @@ private void showBuyerMarketplace() {
     // PAGE HEADER
 
     Label heading = new Label("🛒 Buyer Marketplace");
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 29));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
             "Connect with buyers and grow your nursery business."
     );
 
-    subtitle.setFont(Font.font("Arial", 14));
+    subtitle.setFont(Font.font("Arial", 15));
     subtitle.setStyle("-fx-text-fill: #666666;");
 
     Button backButton = new Button("⬅ Back to Dashboard");
@@ -1036,7 +1079,7 @@ private void showBuyerMarketplace() {
     Label categoryTitle = new Label("🌱 Plant Categories");
 
     categoryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     ComboBox<String> categoryBox = new ComboBox<>();
@@ -1059,7 +1102,7 @@ private void showBuyerMarketplace() {
     Label buyerTitle = new Label("👥 Available Buyers");
 
     buyerTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     TableView<String[]> buyerTable = new TableView<>();
@@ -1265,7 +1308,7 @@ private void showBuyerMarketplace() {
     Label enquiryTitle = new Label("📩 Buyer Enquiry Management");
 
     enquiryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     TableView<String[]> enquiryTable = new TableView<>();
@@ -1433,7 +1476,7 @@ private void showBuyerMarketplace() {
     );
 
     activityTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     VBox activityBox = new VBox(12);
@@ -1514,7 +1557,7 @@ private VBox createMarketplaceCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 14)
+            Font.font("Arial", FontWeight.BOLD, 15)
     );
 
     titleLabel.setStyle(
@@ -1524,7 +1567,7 @@ private VBox createMarketplaceCard(
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle(
@@ -1568,7 +1611,7 @@ private void showMarketplaceAlert(String message) {
     // Heading
     Label heading = new Label("🌾 Crop Auction Management");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
@@ -1576,7 +1619,7 @@ private void showMarketplaceAlert(String message) {
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px; -fx-text-fill: #607D60;"
+            "-fx-font-size: 15px; -fx-text-fill: #607D60;"
     );
 
     // Back to Dashboard Button
@@ -1585,7 +1628,7 @@ Button backButton = new Button("⬅ Back to Dashboard");
 backButton.setStyle(
         "-fx-background-color: #004D20;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 8;" +
         "-fx-padding: 10 18;" +
@@ -1655,14 +1698,14 @@ private VBox createAuctionCard(String title, String value) {
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #56745A;"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle("-fx-text-fill: #08752E;");
@@ -1689,7 +1732,7 @@ private VBox createAuctionForm() {
 
     Label title = new Label("➕ Add New Crop Auction");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TextField farmer = new TextField();
@@ -1749,7 +1792,7 @@ private VBox createAuctionForm() {
         fieldLabel.setStyle(
             "-fx-text-fill: #06452F;" +
             "-fx-font-weight: bold;" +
-            "-fx-font-size: 13px;"
+            "-fx-font-size: 14px;"
         );
     }
 
@@ -1902,7 +1945,7 @@ private VBox createAvailableAuctions() {
 
     Label title = new Label("🌱 Available Crop Auctions");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TextField search = new TextField();
@@ -2050,7 +2093,7 @@ private VBox createBiddingSection() {
 
     Label title = new Label("🔨 Bidding Management");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TableView<String[]> table = new TableView<>();
@@ -2146,7 +2189,7 @@ private VBox createAuctionResults() {
 
     Label title = new Label("🏆 Auction Results");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TableView<String[]> table = new TableView<>();
@@ -2278,7 +2321,7 @@ public static class Auction {
 
     Label heading = new Label("📈 Sales & Demand Trends");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
@@ -2286,7 +2329,7 @@ public static class Auction {
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #666666;"
     );
 
@@ -2297,7 +2340,7 @@ public static class Auction {
     backButton.setStyle(
             "-fx-background-color: #08752E;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-background-radius: 8;" +
             "-fx-padding: 9 18;"
     );
@@ -2384,13 +2427,111 @@ public static class Auction {
             plantChartBox
     );
 
+    // SEASONAL DEMAND TABLE
+
+    TableView<String[]> seasonalTable = new TableView<>();
+
+    seasonalTable.setColumnResizePolicy(
+            TableView.CONSTRAINED_RESIZE_POLICY
+    );
+
+    seasonalTable.getColumns().addAll(
+
+            createSalesTableColumn("Season", 0),
+
+            createSalesTableColumn("High-Demand Plants", 1),
+
+            createSalesTableColumn("Demand Level", 2)
+    );
+
+    seasonalTable.setItems(
+            FXCollections.observableArrayList(
+
+                    new String[]{
+                            "Summer", "Mango, Neem", "High"
+                    },
+
+                    new String[]{
+                            "Monsoon", "Tulsi, Jasmine", "High"
+                    },
+
+                    new String[]{
+                            "Winter", "Rose, Marigold", "Medium"
+                    },
+
+                    new String[]{
+                            "Spring", "Hibiscus, Sunflower", "High"
+                    }
+            )
+    );
+
+    seasonalTable.setPrefHeight(200);
+
+    VBox seasonalBox = createSalesChartContainer(
+            "🌦️ Seasonal Demand Trends",
+            seasonalTable
+    );
+
+    // LOW STOCK TABLE
+
+    TableView<String[]> stockTable = new TableView<>();
+
+    stockTable.setColumnResizePolicy(
+            TableView.CONSTRAINED_RESIZE_POLICY
+    );
+
+    stockTable.getColumns().addAll(
+
+            createSalesTableColumn("Plant Name", 0),
+
+            createSalesTableColumn("Available Stock", 1),
+
+            createSalesTableColumn("Demand", 2),
+
+            createSalesTableColumn("Status", 3)
+    );
+
+    stockTable.setItems(
+            FXCollections.observableArrayList(
+
+                    new String[]{
+                            "Rose", "10", "High", "Restock Required"
+                    },
+
+                    new String[]{
+                            "Mango", "80", "High", "Available"
+                    },
+
+                    new String[]{
+                            "Tulsi", "5", "Medium", "Low Stock"
+                    },
+
+                    new String[]{
+                            "Neem", "45", "Low", "Available"
+                    },
+
+                    new String[]{
+                            "Jasmine", "8", "High", "Restock Required"
+                    }
+            )
+    );
+
+    stockTable.setPrefHeight(220);
+
+    VBox stockBox = createSalesChartContainer(
+            "⚠️ Low Stock & High Demand Alerts",
+            stockTable
+    );
+
     // ADD EVERYTHING TO CONTENT
 
     content.getChildren().addAll(
             topBar,
             salesCards,
             chartsRow,
-            demandChartBox
+            demandChartBox,
+            seasonalBox,
+            stockBox
     );
 }
 
@@ -2418,7 +2559,7 @@ private VBox createSalesOverviewCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 14)
+            Font.font("Arial", FontWeight.BOLD, 15)
     );
 
     titleLabel.setStyle("-fx-text-fill: #555555;");
@@ -2426,7 +2567,7 @@ private VBox createSalesOverviewCard(
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle("-fx-text-fill: #08752E;");
@@ -2434,7 +2575,7 @@ private VBox createSalesOverviewCard(
     Label descLabel = new Label(description);
 
     descLabel.setStyle(
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-text-fill: #777777;"
     );
 
@@ -2561,7 +2702,7 @@ private VBox createSalesChartContainer(
     Label heading = new Label(title);
 
     heading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 17)
+            Font.font("Arial", FontWeight.BOLD, 18)
     );
 
     heading.setStyle("-fx-text-fill: #004D20;");
@@ -2573,6 +2714,23 @@ private VBox createSalesChartContainer(
 
     return box;
 }
+
+private TableColumn<String[], String> createSalesTableColumn(
+        String title,
+        int index) {
+
+    TableColumn<String[], String> column =
+            new TableColumn<>(title);
+
+    column.setCellValueFactory(data ->
+            new javafx.beans.property.ReadOnlyStringWrapper(
+                    data.getValue()[index]
+            )
+    );
+
+    return column;
+}
+
 
     // ================================================
 // TRANSPORT MANAGEMENT
@@ -2600,7 +2758,7 @@ private void showTransportManagement() {
     // PAGE HEADING
     addPageHeading(
         "🚚 Transport Management",
-        "Manage drivers and plant deliveries."
+        "Manage vehicles, drivers, plant deliveries and transportation expenses."
     );
 
     // BACK TO DASHBOARD BUTTON
@@ -2630,34 +2788,40 @@ private void showTransportManagement() {
     statistics.setVgap(15);
     statistics.setStyle("-fx-text-fill: #246B45;");
 
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
 
         ColumnConstraints column = new ColumnConstraints();
-        column.setPercentWidth(33.33);
+        column.setPercentWidth(25);
 
         statistics.getColumnConstraints().add(column);
     }
 
+    addTransportStat(
+        statistics,
+        "🚚 Total Vehicles",
+        "12",
+        0
+    );
 
     addTransportStat(
         statistics,
         "📦 Total Deliveries",
         String.valueOf(deliveries.size()),
-        0
+        1
     );
 
     addTransportStat(
         statistics,
         "🟡 Pending Deliveries",
         String.valueOf(countDeliveryStatus("Pending")),
-        1
+        2
     );
 
     addTransportStat(
         statistics,
         "✅ Completed Deliveries",
         String.valueOf(countDeliveryStatus("Delivered")),
-        2
+        3
     );
 
     content.getChildren().add(statistics);
@@ -2681,7 +2845,7 @@ private void showTransportManagement() {
     );
 
     vehicleInfo.setStyle(
-        "-fx-font-size: 14px;" + "-fx-text-fill: #246B45;"
+        "-fx-font-size: 15px;" + "-fx-text-fill: #246B45;"
     );
 
     TableView<String[]> vehicleTable =
@@ -3168,7 +3332,7 @@ private void showTransportManagement() {
     Label totalCost = new Label("Total Cost: ₹0.00");
 
     totalCost.setFont(
-        Font.font("Arial", 20)
+        Font.font("Arial", 21)
     );
 
     totalCost.setTextFill(Color.web(natureGreen));
@@ -3244,7 +3408,7 @@ private VBox createDeliveryBoySection(
         "Assign orders to delivery boys and track delivery progress."
     );
 
-    info.setStyle("-fx-text-fill: #246B45; -fx-font-size: 14px;");
+    info.setStyle("-fx-text-fill: #246B45; -fx-font-size: 15px;");
 
     TableView<String[]> table = new TableView<>();
 
@@ -3535,6 +3699,8 @@ for (OrderData order : orderList) {
     return card;
 }
 
+
+// ================================================
 // TRANSPORT STATISTICS CARD
 // ================================================
 
@@ -3559,7 +3725,7 @@ private void addTransportStat(
 
     Label number = new Label(value);
 
-    number.setFont(Font.font("Arial", 25));
+    number.setFont(Font.font("Arial", 26));
 
     number.setTextFill(Color.web(natureGreen));
 
@@ -3595,7 +3761,7 @@ private String buttonStyle() {
     return
         "-fx-background-color: #246B45;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 10 18;" +
         "-fx-background-radius: 7;" +
@@ -3720,7 +3886,7 @@ private void showRatingAndReportPage() {
     Label averageValue = new Label("⭐ 4.5 / 5");
 
     averageValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3743,7 +3909,7 @@ private void showRatingAndReportPage() {
     Label reviewsValue = new Label("120");
 
     reviewsValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3766,7 +3932,7 @@ private void showRatingAndReportPage() {
     Label positiveValue = new Label("95%");
 
     positiveValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3857,20 +4023,18 @@ private void showRatingAndReportPage() {
 
 
     // ======================================
-    // ADD EVERYTHING TO CONTENT
+    // NURSERY REPORTS SECTION
     // ======================================
 
-    content.getChildren().addAll(
+    Label reportHeading =
+        sectionHeading("📊 Nursery Performance Reports");
 
-        ratingHeading,
-        ratingGrid,
+    GridPane reportGrid = new GridPane();
 
-        feedbackHeading,
-        feedbackTable
+    reportGrid.setHgap(15);
+    reportGrid.setVgap(15);
 
 
-    );
-}
     // TOTAL PRODUCTS
     VBox productCard = createReportCard(
         "🌱 Total Products",
@@ -3880,20 +4044,22 @@ private void showRatingAndReportPage() {
     reportTotalProductsValue = (Label) productCard.getChildren().get(1);
 
 
-// ================= SETTINGS =================
-private void showSettings() {
-
-    content.getChildren().clear();
-    
-
-    addPageHeading(
-        "⚙ Settings",
-        "Manage your account and application preferences."
+    // TOTAL ORDERS
+    VBox orderCard = createReportCard(
+        "📦 Total Orders",
+        "150",
+        "Orders received"
     );
 
-    // BACK TO DASHBOARD BUTTON
 
-Button backButton = new Button("← Back to Dashboard");
+    // TOTAL REVENUE
+    VBox revenueCard = createReportCard(
+        "💰 Total Revenue",
+        "₹50,000",
+        "Total nursery earnings"
+    );
+
+
    // AVAILABLE STOCK
     VBox stockCard = createReportCard(
         "🌿 Available Stock",
@@ -3901,17 +4067,13 @@ Button backButton = new Button("← Back to Dashboard");
         "Plants available"
     );
 
-backButton.setStyle(
-    "-fx-background-color: #004D20;" +
-    "-fx-text-fill: white;" +
-    "-fx-font-size: 13px;" +
-    "-fx-font-weight: bold;" +
-    "-fx-padding: 10 18;" +
-    "-fx-background-radius: 8;" +
-    "-fx-cursor: hand;"
-);
 
-backButton.setOnAction(e -> showDashboard());
+    // PENDING ORDERS
+    VBox pendingCard = createReportCard(
+        "⏳ Pending Orders",
+        "14",
+        "Orders awaiting processing"
+    );
 
 
     // MONTHLY SALES
@@ -3973,14 +4135,14 @@ private VBox createReportCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-        "-fx-font-size: 14px;" +
+        "-fx-font-size: 15px;" +
         "-fx-text-fill: " + muted + ";"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setStyle(
-        "-fx-font-size: 25px;" +
+        "-fx-font-size: 26px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3988,7 +4150,7 @@ private VBox createReportCard(
     Label descriptionLabel = new Label(description);
 
     descriptionLabel.setStyle(
-        "-fx-font-size: 12px;" +
+        "-fx-font-size: 13px;" +
         "-fx-text-fill: " + muted + ";"
     );
 
@@ -4018,7 +4180,7 @@ Button backButton = new Button("← Back to Dashboard");
 backButton.setStyle(
     "-fx-background-color: #004D20;" +
     "-fx-text-fill: white;" +
-    "-fx-font-size: 13px;" +
+    "-fx-font-size: 14px;" +
     "-fx-font-weight: bold;" +
     "-fx-padding: 10 18;" +
     "-fx-background-radius: 8;" +
@@ -4342,7 +4504,7 @@ private void addNavButton(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
             "-fx-background-radius: 7;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-cursor: hand;";
     }
 
@@ -4350,7 +4512,7 @@ private void addNavButton(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: #E8EDE5;" +
         "-fx-background-radius: 7;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-cursor: hand;";
 }
 
@@ -4371,17 +4533,17 @@ private void addNavButton(
         KrushiNextTheme.applyHeader(header);
 
         Label heading = new Label("🌿  Welcome to KrushiNext Nursery");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 21));
         heading.setTextFill(Color.WHITE);
 
         dateLabel = new Label();
 
-        dateLabel.setFont(Font.font("Arial", 12));
+        dateLabel.setFont(Font.font("Arial", 13));
         dateLabel.setTextFill(Color.WHITE);
 
         timeLabel = new Label();
 
-        timeLabel.setFont(Font.font("Arial", 14));
+        timeLabel.setFont(Font.font("Arial", 15));
         timeLabel.setTextFill(Color.web(lightGreen));
 
         timeLabel.setStyle("-fx-font-weight: bold;");
@@ -4427,7 +4589,7 @@ private void addNavButton(
             new Label("Sahyadri Agro Nursery");
 
         nurseryName.setTextFill(Color.WHITE);
-        nurseryName.setFont(Font.font("Arial", 13));
+        nurseryName.setFont(Font.font("Arial", 14));
 
         header.getChildren().addAll(
             heading,
@@ -4461,7 +4623,7 @@ private void addNavButton(
         );
 
         text.setTextFill(Color.WHITE);
-        text.setFont(Font.font("Arial", 12));
+        text.setFont(Font.font("Arial", 13));
 
         footer.getChildren().add(text);
 
@@ -4477,13 +4639,13 @@ private void addNavButton(
 
         Label heading = new Label(title);
 
-        heading.setFont(Font.font("Arial", 25));
+        heading.setFont(Font.font("Arial", 26));
         KrushiNextTheme.applyHeading(heading);
         heading.setWrapText(true);
 
         Label sub = new Label(description);
 
-        sub.setFont(Font.font("Arial", 13));
+        sub.setFont(Font.font("Arial", 14));
         KrushiNextTheme.applyMutedText(sub);
         sub.setWrapText(true);
 
@@ -4498,7 +4660,7 @@ private void addNavButton(
 
         addPageHeading(
             "Nursery & Supplier Dashboard",
-            "Manage sapling stock, customer orders, market prices and dispatches."
+            "Manage sapling stock, farmer reservations, market prices and dispatches."
         );
 
         GridPane stats = new GridPane();
@@ -4537,11 +4699,6 @@ private void addNavButton(
         startOrderStatsListener();
         content.getChildren().add(stats);
 
-        HBox ratingCards = new HBox(18);
-        ratingCards.getChildren().addAll(
-            dashboardRatingCard("Average Rating", "☆  4.5 / 5", 200),
-            dashboardRatingCard("Total Reviews", "120", 155),
-            dashboardRatingCard("Positive Reviews", "95%", 175)
         Label productHeading =
             sectionHeading("Featured Products");
 
@@ -4561,8 +4718,6 @@ private void addNavButton(
             productHeading,
             productCards
         );
-
-        content.getChildren().add(ratingCards);
 
 // ================= QUICK ACTIONS =================
 
@@ -4588,6 +4743,8 @@ actions.getChildren().addAll(
     actionButton("🌱 Product Catalogue",
         this::showCatalogue),
 
+    actionButton("🏪 Open Marketplace",
+        this::showMarketplace),
 
     actionButton("📊 Sales & Reports",
         () -> showSimplePage("Sales & Reports"))
@@ -4624,12 +4781,12 @@ card.setPadding(new Insets(12));
 
         Label name = new Label(title);
 
-        name.setFont(Font.font("Arial", 13));
+        name.setFont(Font.font("Arial", 14));
         KrushiNextTheme.applyMutedText(name);
 
         Label number = new Label(value);
 
-        number.setFont(Font.font("Arial", 25));
+        number.setFont(Font.font("Arial", 26));
         number.setTextFill(Color.web(KrushiNextTheme.PRIMARY_GREEN));
 
         number.setStyle("-fx-font-weight: bold;");
@@ -4638,27 +4795,6 @@ card.setPadding(new Insets(12));
 
         grid.add(card, column, row);
         return number;
-    }
-
-    private VBox dashboardRatingCard(String title, String value, double width) {
-        VBox card = new VBox(7);
-        card.setPadding(new Insets(12));
-        card.setPrefSize(width, 90);
-        card.setMinWidth(width);
-        card.setStyle(cardStyle());
-        applyCardHover(card);
-
-        Label name = new Label(title);
-        name.setFont(Font.font("Arial", 13));
-        name.setTextFill(Color.web(muted));
-
-        Label number = new Label(value);
-        number.setFont(Font.font("Arial", 25));
-        number.setTextFill(Color.web(natureGreen));
-        number.setStyle("-fx-font-weight: bold;");
-
-        card.getChildren().addAll(name, number);
-        return card;
     }
 
     private void startProductCountListener() {
@@ -4803,7 +4939,7 @@ card.setPadding(new Insets(12));
             image = imageView;
         } else {
             Label emojiImage = new Label(product.emoji);
-            emojiImage.setFont(Font.font("Arial", 38));
+            emojiImage.setFont(Font.font("Arial", 39));
             emojiImage.setMaxWidth(Double.MAX_VALUE);
             emojiImage.setAlignment(Pos.CENTER);
             image = emojiImage;
@@ -4811,7 +4947,7 @@ card.setPadding(new Insets(12));
 
         Label name = new Label(product.name);
 
-        name.setFont(Font.font("Arial", 17));
+        name.setFont(Font.font("Arial", 18));
         name.setStyle("-fx-font-weight: bold;");
         name.setTextFill(Color.web(darkGreen));
         name.setWrapText(true);
@@ -4857,33 +4993,6 @@ card.setPadding(new Insets(12));
 
 // ================= PRODUCT DATA =================
 
-        String emoji;
-        String name;
-        String variety;
-        int quantity;
-        double price;
-        String imageUrl;
-
-        Product(
-            String emoji,
-            String name,
-            String variety,
-            int quantity,
-            double price,
-            String imageUrl
-        ) {
-
-            this.emoji = emoji;
-            this.name = name;
-            this.variety = variety;
-            this.quantity = quantity;
-            this.price = price;
-            this.imageUrl = imageUrl;
-        }
-
-        Product(String emoji, String name, String variety, int quantity, double price) {
-            this(emoji, name, variety, quantity, price, null);
-        }
 private static class Product {
 
     String emoji;
@@ -5011,7 +5120,7 @@ private static class Product {
     }
 
 // ==========================================
-// ORDERS PAGE
+// ORDERS & RESERVATIONS PAGE
 // ==========================================
 
 private void showOrders() {
@@ -5026,19 +5135,19 @@ private void showOrders() {
 
     // PAGE HEADING
 
-    Label heading = new Label("📦 Orders");
+    Label heading = new Label("📦 Orders & Reservations");
 
     heading.setFont(Font.font("Arial",
-            FontWeight.BOLD, 28));
+            FontWeight.BOLD, 29));
 
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
-            "Manage customer orders."
+            "Manage customer orders, plant bookings and reservations."
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #666666;"
     );
 
@@ -5134,7 +5243,7 @@ private void showOrders() {
     Label orderHeading = new Label("📋 Customer Orders");
 
     orderHeading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 21
+            "Arial", FontWeight.BOLD, 22
     ));
 
     orderHeading.setStyle("-fx-text-fill: #004D20;");
@@ -5278,6 +5387,180 @@ private void showOrders() {
     orderTable.setPrefHeight(270);
     orderTable.setMinHeight(250);
 
+    // ======================================
+    // PLANT RESERVATIONS
+    // ======================================
+
+    Label reservationHeading =
+            new Label("🌱 Plant Reservations");
+
+    reservationHeading.setFont(Font.font(
+            "Arial", FontWeight.BOLD, 22
+    ));
+
+    reservationHeading.setStyle("-fx-text-fill: #004D20;");
+
+    ObservableList<ReservationData> reservationList =
+            FXCollections.observableArrayList(
+
+                    new ReservationData(
+                            "RES001", "Rahul Patil",
+                            "Rose Plant", "10",
+                            "20 Dec 2026", "Pending"
+                    ),
+
+                    new ReservationData(
+                            "RES002", "Priya Sharma",
+                            "Mango Plant", "5",
+                            "22 Dec 2026", "Approved"
+                    ),
+
+                    new ReservationData(
+                            "RES003", "Amit Deshmukh",
+                            "Neem Plant", "15",
+                            "24 Dec 2026", "Completed"
+                    )
+            );
+
+    TableView<ReservationData> reservationTable =
+            new TableView<>();
+
+    reservationTable.setItems(reservationList);
+
+    reservationTable.setColumnResizePolicy(
+            TableView.CONSTRAINED_RESIZE_POLICY
+    );
+
+    TableColumn<ReservationData, String> resIdCol =
+            new TableColumn<>("Reservation ID");
+
+    resIdCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("reservationId")
+    );
+
+    TableColumn<ReservationData, String> resCustomerCol =
+            new TableColumn<>("Customer");
+
+    resCustomerCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("customer")
+    );
+
+    TableColumn<ReservationData, String> resPlantCol =
+            new TableColumn<>("Plant");
+
+    resPlantCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("plant")
+    );
+
+    TableColumn<ReservationData, String> resQtyCol =
+            new TableColumn<>("Quantity");
+
+    resQtyCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("quantity")
+    );
+
+    TableColumn<ReservationData, String> dateCol =
+            new TableColumn<>("Pickup Date");
+
+    dateCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("pickupDate")
+    );
+
+    TableColumn<ReservationData, String> resStatusCol =
+            new TableColumn<>("Status");
+
+    resStatusCol.setCellValueFactory(
+            new javafx.scene.control.cell.PropertyValueFactory<>("status")
+    );
+
+    // RESERVATION ACTION BUTTON
+
+    TableColumn<ReservationData, Void> resActionCol =
+            new TableColumn<>("Action");
+
+    resActionCol.setCellFactory(col -> new TableCell<>() {
+
+        private final Button approveBtn =
+                new Button("Approve");
+
+        private final Button completeBtn =
+                new Button("Complete");
+
+        private final HBox buttons =
+                new HBox(5, approveBtn, completeBtn);
+
+        {
+            approveBtn.setStyle(
+                    "-fx-background-color: #08752E;" +
+                    "-fx-text-fill: white;"
+            );
+
+            completeBtn.setStyle(
+                    "-fx-background-color: #2675B8;" +
+                    "-fx-text-fill: white;"
+            );
+
+            approveBtn.setOnAction(e -> {
+
+                ReservationData reservation =
+                        getTableView().getItems().get(getIndex());
+
+                if (reservation.getStatus().equals("Pending")) {
+
+                    reservation.setStatus("Approved");
+
+                    reservationTable.refresh();
+
+                } else {
+
+                    showOrderAlert(
+                            "Only pending reservations can be approved."
+                    );
+                }
+            });
+
+            completeBtn.setOnAction(e -> {
+
+                ReservationData reservation =
+                        getTableView().getItems().get(getIndex());
+
+                if (reservation.getStatus().equals("Approved")) {
+
+                    reservation.setStatus("Completed");
+
+                    reservationTable.refresh();
+
+                } else {
+
+                    showOrderAlert(
+                            "Approve the reservation first."
+                    );
+                }
+            });
+        }
+
+        @Override
+        protected void updateItem(Void item, boolean empty) {
+
+            super.updateItem(item, empty);
+
+            setGraphic(empty ? null : buttons);
+        }
+    });
+
+    reservationTable.getColumns().addAll(
+            resIdCol,
+            resCustomerCol,
+            resPlantCol,
+            resQtyCol,
+            dateCol,
+            resStatusCol,
+            resActionCol
+    );
+
+    reservationTable.setPrefHeight(220);
+    reservationTable.setMinHeight(200);
+
     // BACK TO DASHBOARD BUTTON
 
     Button backBtn = new Button("⬅ Back to Dashboard");
@@ -5285,7 +5568,7 @@ private void showOrders() {
     backBtn.setStyle(
             "-fx-background-color: #004D20;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 20;" +
             "-fx-background-radius: 8;"
@@ -5307,7 +5590,10 @@ private void showOrders() {
             new Separator(),
             orderHeading,
             searchBox,
-            orderTable
+            orderTable,
+            new Separator(),
+            reservationHeading,
+            reservationTable
     );
     startOrdersPageListener(orderList, orderTable);
 }
@@ -5425,14 +5711,14 @@ private VBox createOrderCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-text-fill: #444444;"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 25
+            "Arial", FontWeight.BOLD, 26
     ));
 
     valueLabel.setStyle(
@@ -5472,7 +5758,7 @@ private void showOrderAlert(String message) {
 
     Alert alert = new Alert(Alert.AlertType.INFORMATION);
 
-    alert.setTitle("Orders");
+    alert.setTitle("Orders & Reservations");
 
     alert.setHeaderText(null);
 
@@ -5577,12 +5863,24 @@ public static class ReservationData {
                 new javafx.beans.property.SimpleStringProperty(status);
     }
 
-    public boolean isUpdating() { return updating; }
-    public void setUpdating(boolean updating) { this.updating = updating; }
+    public String getReservationId() { return reservationId.get(); }
+
+    public String getCustomer() { return customer.get(); }
+
+    public String getPlant() { return plant.get(); }
+
+    public String getQuantity() { return quantity.get(); }
+
+    public String getPickupDate() { return pickupDate.get(); }
+
+    public String getStatus() { return status.get(); }
+
+    public void setStatus(String value) {
+        status.set(value);
+    }
 }
 
 
-// ==========================================
     // ================= MARKETPLACE =================
 
     private void showMarketplace() {
@@ -5750,7 +6048,7 @@ public static class ReservationData {
             name + " page is ready for further development."
         );
 
-        message.setFont(Font.font("Arial", 16));
+        message.setFont(Font.font("Arial", 17));
         message.setTextFill(Color.web(muted));
         message.setWrapText(true);
 
@@ -5776,7 +6074,7 @@ private void showAddProductDialog() {
 
     Label title = new Label("Add Nursery Product");
 
-    title.setFont(Font.font("Arial", 20));
+    title.setFont(Font.font("Arial", 21));
     title.setStyle("-fx-font-weight: bold;");
     title.setTextFill(Color.WHITE);
 
@@ -5785,7 +6083,7 @@ private void showAddProductDialog() {
     closeBtn.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 30px;" +
+        "-fx-font-size: 31px;" +
         "-fx-cursor: hand;"
     );
 
@@ -5828,7 +6126,7 @@ header.setStyle(
         "No guide selected. Growing advice will be marked as unverified."
     );
     guideDetailsLabel.setWrapText(true);
-    guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 12px;");
+    guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 13px;");
     try {
         cropGuideBox.setItems(
             FXCollections.observableArrayList(cropGuideController.getVerified())
@@ -5955,7 +6253,7 @@ header.setStyle(
     "-fx-border-radius: 9;" +
     "-fx-background-radius: 9;" +
     "-fx-padding: 10;" +
-    "-fx-font-size: 14px;";
+    "-fx-font-size: 15px;";
 
     name.setStyle(inputStyle);
     variety.setStyle(inputStyle);
@@ -5990,7 +6288,7 @@ header.setStyle(
     saveBtn.setStyle(
         "-fx-background-color: #21734d;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 14px;" +
+        "-fx-font-size: 15px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 8;" +
         "-fx-padding:6 10;" +
@@ -6000,7 +6298,7 @@ header.setStyle(
         saveBtn.setStyle(
             "-fx-background-color: #155D3B;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 8;" +
             "-fx-padding:6 10;" +
@@ -6012,7 +6310,7 @@ header.setStyle(
         saveBtn.setStyle(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 8;" +
             "-fx-padding: 6 10;" +
@@ -6070,19 +6368,6 @@ header.setStyle(
         cropGuideBox.getValue() == null ? null : cropGuideBox.getValue().getSource(),
         cropGuideBox.getValue() != null && cropGuideBox.getValue().isVerified()
 );
-            // Add product to existing product list
-
-            products.add(
-                new Product(
-                    emoji.getText().isBlank()
-                        ? "🌱" : emoji.getText(),
-                    name.getText().trim(),
-                    "Variety: " + variety.getText().trim(),
-                    qty,
-                    rate,
-                    imageUrl[0]
-                )
-            );
     
         // Save product name
         String productName = name.getText().trim();
@@ -6221,21 +6506,21 @@ private void showLogoutConfirmation() {
     // Logout icon
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 48px;" +
+        "-fx-font-size: 49px;" +
         "-fx-text-fill: #A5E66B;"
     );
 
     // Heading
     Label heading = new Label("Are you sure?");
     heading.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: white;"
     );
 
     Label subheading = new Label("Do you want to log out?");
     subheading.setStyle(
-        "-fx-font-size: 23px;" +
+        "-fx-font-size: 24px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: #A5E66B;"
     );
@@ -6251,7 +6536,7 @@ private void showLogoutConfirmation() {
     message.setAlignment(Pos.CENTER);
     message.setTextAlignment(TextAlignment.CENTER);
     message.setStyle(
-        "-fx-font-size: 17px;" +
+        "-fx-font-size: 18px;" +
         "-fx-text-fill: white;"
     );
 
@@ -6264,7 +6549,7 @@ private void showLogoutConfirmation() {
         "-fx-border-radius: 25;" +
         "-fx-background-radius: 25;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 17px;"
+        "-fx-font-size: 18px;"
     );
 
     Button logout = new Button("Yes, Logout");
@@ -6273,7 +6558,7 @@ private void showLogoutConfirmation() {
         "-fx-background-color: #E52D2D;" +
         "-fx-background-radius: 25;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 17px;" +
+        "-fx-font-size: 18px;" +
         "-fx-font-weight: bold;"
     );
 
@@ -6294,19 +6579,6 @@ private void showLogoutConfirmation() {
     cancel.setOnAction(e -> popup.close());
 
     // Logout action: return to the main HomePage using the same Stage.
-    logout.setOnAction(e -> {
-        stopDashboardListeners();
-        popup.close();
-        try {
-            Stage currentStage = primaryStage;
-            if (currentStage == null && root != null && root.getScene() != null
-                    && root.getScene().getWindow() instanceof Stage) {
-                currentStage = (Stage) root.getScene().getWindow();
-            }
-            if (currentStage != null) {
-                new HomePage().show(currentStage);
-            } else {
-                showMessage("Navigation Error", "Dashboard window was not found.");
 
 
         logout.setOnAction(e -> {
@@ -6367,7 +6639,7 @@ private void showLogoutConfirmation() {
 
             label.setStyle(
                 "-fx-text-fill: #06452F;" +
-                "-fx-font-size: 14px;" +
+                "-fx-font-size: 15px;" +
                 "-fx-font-weight: bold;"
             );
 
@@ -6378,7 +6650,7 @@ private void showLogoutConfirmation() {
 
         Label heading = new Label(text);
 
-        heading.setFont(Font.font("Arial", 22));
+        heading.setFont(Font.font("Arial", 23));
         heading.setTextFill(Color.web(darkGreen));
 
         return heading;
@@ -6398,7 +6670,7 @@ private void showLogoutConfirmation() {
         button.setStyle(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-background-radius: 7;" +
             "-fx-cursor: hand;"
         );
@@ -6513,7 +6785,7 @@ private void showLogoutConfirmation() {
                         if (label instanceof Label) {
                             ((Label) label).setTextFill(Color.WHITE);
                             ((Label) label).setFont(
-                                Font.font("Arial", FontWeight.BOLD, 13)
+                                Font.font("Arial", FontWeight.BOLD, 14)
                             );
                         }
                     }

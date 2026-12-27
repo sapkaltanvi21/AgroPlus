@@ -62,7 +62,7 @@ public class AdminSettings {
 
         Label title = new Label("⚙ Settings");
 
-        title.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+        title.setFont(Font.font("Arial", FontWeight.BOLD, 29));
 
         title.setTextFill(Color.web(DARK_GREEN));
 
@@ -70,7 +70,7 @@ public class AdminSettings {
                 "Manage your account and application preferences."
         );
 
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
 
         subtitle.setTextFill(Color.web(GREY));
 
@@ -527,7 +527,7 @@ public class AdminSettings {
                 Font.font(
                         "Arial",
                         FontWeight.BOLD,
-                        17
+                        18
                 )
         );
 
@@ -568,7 +568,7 @@ public class AdminSettings {
         Label label = new Label(title);
 
         label.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         label.setTextFill(Color.web("#455447"));
@@ -590,6 +590,67 @@ public class AdminSettings {
     }
 
     // =====================================
+    // CHECKBOX
+    // =====================================
+
+    private CheckBox createCheckBox(String text) {
+
+        CheckBox checkBox = new CheckBox(text);
+
+        checkBox.setFont(
+                Font.font("Arial", 14)
+        );
+
+        checkBox.setTextFill(
+                Color.web("#20352A")
+        );
+
+        return checkBox;
+    }
+
+    // =====================================
+    // NOTIFICATION ROW
+    // =====================================
+
+    private HBox createNotificationRow(CheckBox checkBox) {
+
+        HBox row = new HBox();
+
+        row.setAlignment(Pos.CENTER_LEFT);
+
+        row.setPadding(
+                new Insets(10, 12, 10, 12)
+        );
+
+        String rowStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: rgba(54,123,80,0.22);" +
+                "-fx-border-radius: 12;" +
+                "-fx-border-width: 1;";
+        String rowHoverStyle =
+                "-fx-background-color: rgba(255,255,255,0.34);" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
+                "-fx-border-radius: 12;" +
+                "-fx-border-width: 1.4;" +
+                "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.18), 12, 0.15, 0, 4);";
+        row.setStyle(rowStyle);
+        row.setOnMouseEntered(e -> {
+            row.setStyle(rowHoverStyle);
+            row.setTranslateY(-2);
+        });
+        row.setOnMouseExited(e -> {
+            row.setStyle(rowStyle);
+            row.setTranslateY(0);
+        });
+
+        row.getChildren().add(checkBox);
+
+        return row;
+    }
+
+    // =====================================
     // BUTTON
     // =====================================
 
@@ -598,7 +659,7 @@ public class AdminSettings {
         Button button = new Button(text);
 
         button.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         button.setTextFill(Color.WHITE);
@@ -636,7 +697,7 @@ public class AdminSettings {
 
         footer.setStyle(
                 "-fx-text-fill: #647568;" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         return footer;
