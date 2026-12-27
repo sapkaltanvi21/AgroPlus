@@ -126,6 +126,10 @@ public class NurseryProductController {
         return dao.getAllProducts();
     }
 
+    public List<NurseryProductModel> getProductsForNursery(String nurseryUid) {
+        return dao.getProductsForNursery(nurseryUid);
+    }
+
     public ListenerRegistration listenToProductCount(
             java.util.function.BiConsumer<Integer, Throwable> listener) {
         return service.listenToProductCount(listener);

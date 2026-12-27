@@ -42,30 +42,23 @@ public class FirebaseConfig {
         }
 
         InputStream classpathCredentials = FirebaseConfig.class.getClassLoader()
-                .getResourceAsStream("krushinext.json");
+                .getResourceAsStream("backend.json");
         if (classpathCredentials != null) {
             return classpathCredentials;
         }
 
-        String serviceAccountFile =
-                "krushinext-15d2c-firebase-adminsdk-fbsvc-5312dd0203.json";
-        classpathCredentials = FirebaseConfig.class.getClassLoader()
-                .getResourceAsStream(serviceAccountFile);
-        if (classpathCredentials != null) {
-            return classpathCredentials;
+        for (Path localCredentials : new Path[] {
+                Path.of("backend.json"),
+                Path.of("src", "main", "resources", "backend.json"),
+                Path.of("project", "src", "main", "resources", "backend.json") }) {
+            if (Files.isRegularFile(localCredentials)) {
+                return new FileInputStream(localCredentials.toFile());
+            }
         }
 
-        Path localCredentials = Path.of("project", "src", "main", "resources", "krushinext.json");
-        if (Files.isRegularFile(localCredentials)) {
-            return new FileInputStream(localCredentials.toFile());
-        }
-
-        localCredentials = Path.of("project", "src", "main", "resources", serviceAccountFile);
-        if (Files.isRegularFile(localCredentials)) {
-            return new FileInputStream(localCredentials.toFile());
-        }
-
-        throw new IllegalStateException("Firebase service-account JSON was not found.");
+        throw new IllegalStateException(
+                "Firebase service-account JSON was not found. Set GOOGLE_APPLICATION_CREDENTIALS "
+                        + "to its full path, or place the file at project/src/main/resources/krushinext.json.");
     }
 
     public static Firestore getFirestore() {

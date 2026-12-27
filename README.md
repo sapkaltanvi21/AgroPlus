@@ -1,6 +1,27 @@
 # AgroPlus
 my final project
 
+## Run the JavaFX application
+
+Firebase Admin needs a service-account JSON file before the application starts.
+Keep that private key out of Git and do not package it with a distributed desktop
+client. For local development, put your authorized service-account file at
+`project/src/main/resources/backend.json` (this path is ignored by Git), or set
+`GOOGLE_APPLICATION_CREDENTIALS` to the file's full path.
+
+In PowerShell, you can set the variable for the current terminal session and
+start the app with Maven:
+
+```powershell
+$env:GOOGLE_APPLICATION_CREDENTIALS = 'C:\path\to\your\service-account.json'
+cd project
+mvn javafx:run
+```
+
+If no credential file is configured, startup stops with a Firebase credential
+error. The SLF4J “No SLF4J providers” message is a separate logging warning and
+does not provide or replace Firebase credentials.
+
 ## Farmer data storage
 
 Farmer-entered records are stored in Cloud Firestore under the authenticated

@@ -298,6 +298,23 @@ public class OrderService {
         };
     }
 
+    /** Reads one current order snapshot for dashboard startup recovery. */
+    public void getOrderStats(Consumer<OrderStatsModel> onStats,
+            Consumer<Throwable> onFailure) {
+        try {
+            ApiFuture<QuerySnapshot> future = db.collection(ORDERS).get();
+            future.addListener(() -> {
+                try {
+                    onStats.accept(calculateOrderStats(future.get()));
+                } catch (Exception error) {
+                    onFailure.accept(error.getCause() == null ? error : error.getCause());
+                }
+            }, CALLBACK_EXECUTOR);
+        } catch (RuntimeException error) {
+            onFailure.accept(error);
+        }
+    }
+
     private static OrderStatsModel calculateOrderStats(QuerySnapshot snapshot) {
         int pendingOrders = 0;
         BigDecimal totalRevenue = BigDecimal.ZERO;

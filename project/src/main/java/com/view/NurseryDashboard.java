@@ -39,6 +39,7 @@ import com.google.cloud.firestore.ListenerRegistration;
 // import com.view.NurseryDashboard.OrderData;
 // import javafx.application.Platform;
 import javafx.animation.KeyFrame;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -112,12 +113,18 @@ public class NurseryDashboard {
     private Timeline clock;
     private Stage primaryStage;
     private VBox mainArea;
+    private Label availableProductsValue;
     private Label totalProductsValue;
-    private String productCountText = "Loading…";
     private ListenerRegistration productCountRegistration;
+    private long productCountGeneration;
+    private long productCountFallbackStartedGeneration = -1;
+    private PauseTransition productCountLoadTimeout;
     private ListenerRegistration orderStatsRegistration;
     private ListenerRegistration ordersPageRegistration;
     private boolean orderStatsListenerActive;
+    private long orderStatsGeneration;
+    private long orderStatsFallbackStartedGeneration = -1;
+    private PauseTransition orderStatsLoadTimeout;
     private boolean ordersPageActive;
     private Label totalOrdersValue;
     private Label monthlySalesValue;
@@ -531,7 +538,10 @@ buttonBar.getChildren().addAll(
                 if (generation != catalogueProductsGeneration) return;
                 grid.getChildren().clear();
                 if (error != null || products == null) {
-                    loadMessage.setText("Could not load nursery products from Firestore. Check your Firebase connection.");
+                    String detail = error == null ? "Firestore returned no product data."
+                            : error.getMessage() == null ? error.getClass().getSimpleName()
+                            : error.getMessage();
+                    loadMessage.setText("Could not load nursery products from Firestore: " + detail);
                     grid.add(loadMessage, 0, 0, 3, 1);
                     return;
                 }
@@ -564,7 +574,8 @@ buttonBar.getChildren().addAll(
             }));
     } catch (RuntimeException error) {
         grid.getChildren().clear();
-        loadMessage.setText("Could not start the Firestore product listener.");
+        loadMessage.setText("Could not start the Firestore product listener: "
+                + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()));
         grid.add(loadMessage, 0, 0, 3, 1);
     }
     }
@@ -3591,6 +3602,7 @@ private void startNurseryFeedbackListener() {
         return;
     }
     if (nurseryUid == null || nurseryUid.isBlank()) {
+        setNurseryFeedbackUnavailable("The signed-in nursery ID is unavailable.");
         if (primaryStage != null) showMessage("Ratings unavailable", "The signed-in nursery ID is unavailable.");
         return;
     }
@@ -3600,10 +3612,23 @@ private void startNurseryFeedbackListener() {
         nurseryCropFeedback = new ArrayList<>(reviews);
         renderNurseryFeedback();
     }), error -> Platform.runLater(() -> {
-        if (generation == nurseryFeedbackGeneration && primaryStage != null) {
-            showMessage("Ratings unavailable", error.getMessage() == null ? "Could not load crop feedback." : error.getMessage());
+        if (generation == nurseryFeedbackGeneration) {
+            String message = error.getMessage() == null ? "Could not load crop feedback." : error.getMessage();
+            setNurseryFeedbackUnavailable(message);
+            if (primaryStage != null) showMessage("Ratings unavailable", message);
         }
     }));
+}
+
+private void setNurseryFeedbackUnavailable(String message) {
+    for (Label value : new Label[] { dashboardAverageRatingValue, dashboardReviewCountValue,
+            dashboardPositiveReviewValue, nurseryAverageRatingValue,
+            nurseryReviewCountValue, nurseryPositiveReviewValue }) {
+        if (value != null) {
+            value.setText("Unavailable");
+            value.setTooltip(new Tooltip(message));
+        }
+    }
 }
 
 private void renderNurseryFeedback() {
@@ -4156,12 +4181,11 @@ private void addNavButton(
             stats.getColumnConstraints().add(column);
         }
 
-        totalProductsValue = addStatCard(stats, "Available Product",
-            productCountText, 0, 0);
+        availableProductsValue = addStatCard(stats, "Available Product",
+            "Loading…", 0, 0);
+        totalProductsValue = addStatCard(stats, "Total Product",
+            "Loading…", 1, 0);
         startProductCountListener();
-
-        addStatCard(stats, "Total Product",
-            "5000", 1, 0);
 
         totalOrdersValue = addStatCard(stats, "Total Orders", "Loading…", 2, 0);
 
@@ -4290,35 +4314,76 @@ card.setPadding(new Insets(12));
         }
 
         try {
-            productCountRegistration = productController.listenToProductCount((count, error) -> {
+            long generation = ++productCountGeneration;
+            productCountLoadTimeout = new PauseTransition(Duration.seconds(15));
+            productCountLoadTimeout.setOnFinished(event -> {
+                if (generation == productCountGeneration
+                        && availableProductsValue != null
+                        && availableProductsValue.getText().startsWith("Loading")) {
+                    loadProductCountsOnce(generation);
+                }
+            });
+            productCountLoadTimeout.play();
+            productCountRegistration = productController.listenToNurseryProducts(nurseryUid, (products, error) -> {
                 Platform.runLater(() -> {
-                    if (totalProductsValue == null) {
+                    if (generation != productCountGeneration
+                            || availableProductsValue == null || totalProductsValue == null) {
                         return;
                     }
-                    if (error != null) {
-                        setProductCountError(error);
-                    } else if (count != null) {
-                        productCountText = String.valueOf(count);
-                        updateProductCountLabels();
+                    if (productCountLoadTimeout != null) productCountLoadTimeout.stop();
+                    if (error != null || products == null) {
+                        loadProductCountsOnce(generation);
+                    } else {
+                        renderProductCounts(products);
                     }
                 });
             });
+            if (productCountRegistration == null) {
+                setProductCountError(new IllegalStateException("The nursery product listener did not start."));
+            }
         } catch (RuntimeException error) {
-            setProductCountError(error);
+            loadProductCountsOnce(productCountGeneration);
         }
     }
 
-    private void setProductCountError(Throwable error) {
-        productCountText = "Unavailable";
-        updateProductCountLabels();
-        Tooltip tooltip = new Tooltip("Could not load product count from Firebase: " + error.getMessage());
-        if (totalProductsValue != null) totalProductsValue.setTooltip(tooltip);
+    private void loadProductCountsOnce(long generation) {
+        if (generation != productCountGeneration
+                || productCountFallbackStartedGeneration == generation) return;
+        productCountFallbackStartedGeneration = generation;
+        Thread fallback = new Thread(() -> {
+            try {
+                List<NurseryProductModel> products = productController.getProductsForNursery(nurseryUid);
+                Platform.runLater(() -> {
+                    if (generation == productCountGeneration) renderProductCounts(products);
+                });
+            } catch (RuntimeException error) {
+                Platform.runLater(() -> {
+                    if (generation == productCountGeneration) setProductCountError(error);
+                });
+            }
+        }, "nursery-product-dashboard-load");
+        fallback.setDaemon(true);
+        fallback.start();
     }
 
-    private void updateProductCountLabels() {
-        if (totalProductsValue != null) {
-            totalProductsValue.setText(productCountText);
-            totalProductsValue.setTooltip(null);
+    private void renderProductCounts(List<NurseryProductModel> products) {
+        int availableCount = (int) products.stream()
+                .filter(product -> product.getQuantity() > 0)
+                .count();
+        availableProductsValue.setText(String.valueOf(availableCount));
+        totalProductsValue.setText(String.valueOf(products.size()));
+        availableProductsValue.setTooltip(null);
+        totalProductsValue.setTooltip(null);
+    }
+
+    private void setProductCountError(Throwable error) {
+        String message = "Could not load nursery products from Firebase: "
+                + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage());
+        for (Label value : new Label[] { availableProductsValue, totalProductsValue }) {
+            if (value != null) {
+                value.setText("Unavailable");
+                value.setTooltip(new Tooltip(message));
+            }
         }
     }
 
@@ -4326,23 +4391,56 @@ card.setPadding(new Insets(12));
         if (orderStatsRegistration != null || orderStatsListenerActive) return;
         orderStatsListenerActive = true;
         try {
+            long generation = ++orderStatsGeneration;
+            orderStatsLoadTimeout = new PauseTransition(Duration.seconds(15));
+            orderStatsLoadTimeout.setOnFinished(event -> {
+                if (generation == orderStatsGeneration && orderStatsListenerActive
+                        && totalOrdersValue != null
+                        && totalOrdersValue.getText().startsWith("Loading")) {
+                    loadOrderStatsOnce(generation);
+                }
+            });
+            orderStatsLoadTimeout.play();
             orderStatsRegistration = orderController.listenToOrderStats(
                 stats -> Platform.runLater(() -> {
                     if (!orderStatsListenerActive) return;
-                    totalOrdersValue.setText(String.valueOf(stats.getTotalOrders()));
-                    pendingRequestsValue.setText(String.valueOf(stats.getPendingOrders()));
-                    totalRevenueValue.setText(formatRupees(stats.getTotalRevenue()));
-                    monthlySalesValue.setText(formatRupees(stats.getMonthlySales()));
-                    clearOrderStatsTooltips();
+                    if (orderStatsLoadTimeout != null) orderStatsLoadTimeout.stop();
+                    renderOrderStats(stats);
                 }),
                 error -> Platform.runLater(() -> {
-                    if (orderStatsListenerActive) setOrderStatsUnavailable(error);
+                    if (orderStatsLoadTimeout != null) orderStatsLoadTimeout.stop();
+                    if (orderStatsListenerActive) loadOrderStatsOnce(generation);
                 })
             );
         } catch (RuntimeException error) {
-            orderStatsListenerActive = false;
-            setOrderStatsUnavailable(error);
+            if (orderStatsLoadTimeout != null) orderStatsLoadTimeout.stop();
+            loadOrderStatsOnce(orderStatsGeneration);
         }
+    }
+
+    private void loadOrderStatsOnce(long generation) {
+        if (generation != orderStatsGeneration || !orderStatsListenerActive
+                || orderStatsFallbackStartedGeneration == generation) return;
+        orderStatsFallbackStartedGeneration = generation;
+        orderController.getOrderStats(
+                stats -> Platform.runLater(() -> {
+                    if (generation == orderStatsGeneration && orderStatsListenerActive) {
+                        renderOrderStats(stats);
+                    }
+                }),
+                error -> Platform.runLater(() -> {
+                    if (generation == orderStatsGeneration && orderStatsListenerActive) {
+                        setOrderStatsUnavailable(error);
+                    }
+                }));
+    }
+
+    private void renderOrderStats(OrderStatsModel stats) {
+        totalOrdersValue.setText(String.valueOf(stats.getTotalOrders()));
+        pendingRequestsValue.setText(String.valueOf(stats.getPendingOrders()));
+        totalRevenueValue.setText(formatRupees(stats.getTotalRevenue()));
+        monthlySalesValue.setText(formatRupees(stats.getMonthlySales()));
+        clearOrderStatsTooltips();
     }
 
     private void setOrderStatsUnavailable(Throwable error) {
@@ -4387,6 +4485,8 @@ card.setPadding(new Insets(12));
 
     private void stopDashboardListeners() {
         stopCatalogueProductsListener();
+        productCountGeneration++;
+        if (productCountLoadTimeout != null) productCountLoadTimeout.stop();
         stopNurseryFeedbackListener();
         stopTransportAssignmentsListener();
         stopSalesAnalyticsListener();
@@ -4397,6 +4497,8 @@ card.setPadding(new Insets(12));
             inventoryManagement.close();
         }
         orderStatsListenerActive = false;
+        orderStatsGeneration++;
+        if (orderStatsLoadTimeout != null) orderStatsLoadTimeout.stop();
         if (orderStatsRegistration != null) {
             orderStatsRegistration.remove();
             orderStatsRegistration = null;
