@@ -81,13 +81,13 @@ public class InventoryManagement {
         KrushiNextTheme.applyCard(headingBox);
 
         Label heading = new Label("🌱 Inventory Management");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         heading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         Label subtitle = new Label(
             "Manage your nursery plants and monitor stock."
         );
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
         subtitle.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         headingBox.getChildren().addAll(heading, subtitle);
@@ -120,7 +120,7 @@ public class InventoryManagement {
         KrushiNextTheme.applyCard(filterBox);
 
         Label filterHeading = new Label("Search and Filter Plants");
-        filterHeading.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+        filterHeading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
         filterHeading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         searchField = new TextField();
@@ -182,7 +182,7 @@ public class InventoryManagement {
         // ==============================
 
         Label tableHeading = new Label("🌱 Plant Inventory");
-        tableHeading.setFont(Font.font("Arial", FontWeight.BOLD, 21));
+        tableHeading.setFont(Font.font("Arial", FontWeight.BOLD, 22));
         tableHeading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         // ==============================
@@ -509,7 +509,7 @@ public class InventoryManagement {
                             node.setStyle(
                                 "-fx-text-fill: white;" +
                                 "-fx-font-weight: bold;" +
-                                "-fx-font-size: 13px;"
+                                "-fx-font-size: 14px;"
                             )
                         );
                     });
@@ -609,7 +609,7 @@ public class InventoryManagement {
         Label titleLabel = new Label(title);
 
         titleLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 14)
+            Font.font("Arial", FontWeight.BOLD, 15)
         );
 
         titleLabel.setStyle(
@@ -617,7 +617,7 @@ public class InventoryManagement {
         );
 
         valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
         );
 
         valueLabel.setStyle(

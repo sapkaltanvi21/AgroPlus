@@ -218,7 +218,7 @@ private VBox createSummaryCard(
 
     Label icon = new Label(iconText);
 
-    icon.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+    icon.setFont(Font.font("Arial", FontWeight.BOLD, 23));
     icon.setTextFill(Color.BLACK);
     icon.setAlignment(Pos.CENTER);
     icon.setMinSize(44, 44);
@@ -230,7 +230,7 @@ private VBox createSummaryCard(
     );
 
     valueLabel.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 28
+            "Arial", FontWeight.BOLD, 29
     ));
 
     valueLabel.setTextFill(Color.web(DARK_GREEN));
@@ -301,7 +301,7 @@ private void updateSummaryCards() {
 private HBox createSearchFilter() {
 
     Label searchIcon = new Label("⌕");
-    searchIcon.setFont(Font.font(22));
+    searchIcon.setFont(Font.font(23));
     searchIcon.setTextFill(Color.BLACK);
 
     searchField = new TextField();
@@ -425,7 +425,7 @@ private VBox createApplicationTable() {
             "-fx-background-radius: 14;" +
             "-fx-border-color: rgba(255,255,255,0.82);" +
             "-fx-border-radius: 14;" +
-            "-fx-font-size: 12px;"
+            "-fx-font-size: 13px;"
     );
 
     // Application ID
@@ -615,7 +615,7 @@ private void applyVerificationTableTheme(TableView<?> table) {
             if (node instanceof Label) {
                 ((Label) node).setTextFill(Color.WHITE);
                 ((Label) node).setFont(
-                        Font.font("Arial", FontWeight.BOLD, 12)
+                        Font.font("Arial", FontWeight.BOLD, 13)
                 );
             }
         }
@@ -782,7 +782,7 @@ private void addDetailRow(
     Label headingLabel = new Label(heading);
 
     headingLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 12)
+            Font.font("Arial", FontWeight.BOLD, 13)
     );
 
     headingLabel.setTextFill(Color.web(DARK_GREEN));
@@ -791,7 +791,7 @@ private void addDetailRow(
             value == null || value.isEmpty() ? "Not provided" : value
     );
 
-    valueLabel.setFont(Font.font("Arial", 12));
+    valueLabel.setFont(Font.font("Arial", 13));
 
     valueLabel.setTextFill(Color.web("#444444"));
 

@@ -167,13 +167,13 @@ KrushiNextTheme.applySidebar(sidebar);
                 logoBox.setPadding(new Insets(5, 8, 20, 8));
 
                 Label title = new Label("KrushiNext");
-                title.setFont(Font.font("Arial", FontWeight.BOLD, 25));
+                title.setFont(Font.font("Arial", FontWeight.BOLD, 26));
                 title.setTextFill(Color.WHITE);
 
                 Label subtitle = new Label("ADMIN PORTAL");
                 subtitle.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 11px;" +
+                                "-fx-font-size: 12px;" +
                                 "-fx-font-weight: bold;");
 
                 logoBox.getChildren().addAll(title, subtitle);
@@ -206,7 +206,7 @@ KrushiNextTheme.applySidebar(sidebar);
 
     item.setPadding(new Insets(10, 11, 10, 13));
 
-    item.setFont(Font.font("Arial", 13));
+    item.setFont(Font.font("Arial", 14));
 
     item.setTextFill(Color.WHITE);
     item.setStyle(KrushiNextTheme.NAV_BUTTON_STYLE);
@@ -411,20 +411,20 @@ else if (item.getText().contains("Settings")) {
 
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 42px;" +
+        "-fx-font-size: 43px;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
-        "-fx-font-size: 24px;" +
+        "-fx-font-size: 25px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
@@ -435,7 +435,7 @@ else if (item.getText().contains("Settings")) {
     );
     description.setAlignment(Pos.CENTER);
     description.setStyle(
-        "-fx-font-size: 16px;" +
+        "-fx-font-size: 17px;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
@@ -445,7 +445,7 @@ else if (item.getText().contains("Settings")) {
     confirmButton.setStyle(
         "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
     );
@@ -455,7 +455,7 @@ else if (item.getText().contains("Settings")) {
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
@@ -485,7 +485,7 @@ else if (item.getText().contains("Settings")) {
                 heading.setMaxWidth(Double.MAX_VALUE);
                 heading.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 10px;" +
+                                "-fx-font-size: 11px;" +
                                 "-fx-font-weight: bold;" +
                                 "-fx-letter-spacing: 1.2px;");
                 return heading;
@@ -520,7 +520,7 @@ else if (item.getText().contains("Settings")) {
 
                 Label menu = new Label("☰");
 
-                menu.setFont(Font.font(25));
+                menu.setFont(Font.font(26));
 
                 menu.setTextFill(Color.WHITE);
 
@@ -530,7 +530,7 @@ else if (item.getText().contains("Settings")) {
                                 "Welcome Back, Admin! 🌱");
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 23));
+                                Font.font("Arial", FontWeight.BOLD, 24));
 
                 heading.setTextFill(Color.WHITE);
 
@@ -539,7 +539,7 @@ else if (item.getText().contains("Settings")) {
 
                 description.setTextFill(Color.web(KrushiNextTheme.LIGHT_GREEN));
 
-                description.setFont(Font.font(12));
+                description.setFont(Font.font(13));
 
                 welcome.getChildren().addAll(
                                 heading,
@@ -550,7 +550,7 @@ else if (item.getText().contains("Settings")) {
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
                 Label notification = new Label("🔔  3");
-                notification.setFont(Font.font(17));
+                notification.setFont(Font.font(18));
                 notification.setTextFill(Color.WHITE);
                 notification.setStyle(
                                 "-fx-background-color: rgba(255,255,255,0.14);" +
@@ -613,7 +613,7 @@ else if (item.getText().contains("Settings")) {
                 footer.setPadding(new Insets(8));
 
                 footer.setStyle(
-                                "-fx-text-fill: #647568; -fx-font-size: 11;");
+                                "-fx-text-fill: #647568; -fx-font-size: 12;");
 
                 dashboard.getChildren().add(footer);
 
@@ -638,7 +638,7 @@ else if (item.getText().contains("Settings")) {
                 Label title = new Label("USER DISTRIBUTION");
 
                 title.setStyle(
-                                "-fx-font-size: 17px;" +
+                                "-fx-font-size: 18px;" +
                                                 "-fx-font-weight: bold;" +
                                                 "-fx-text-fill: #10452F;");
                 title.setOpacity(1.0);
@@ -701,7 +701,7 @@ else if (item.getText().contains("Settings")) {
                 Label title = new Label("UPCOMING FARM VISITS");
 
                 title.setStyle(
-                                "-fx-font-size: 17px;" +
+                                "-fx-font-size: 18px;" +
                                                 "-fx-font-weight: bold;" +
                                                 "-fx-text-fill: #10452F;");
                 title.setOpacity(1.0);
@@ -951,7 +951,7 @@ hideTableScrollBars(table);
                 // Icon
                 Label iconLabel = new Label(icon);
 
-                iconLabel.setFont(Font.font(22));
+                iconLabel.setFont(Font.font(23));
                 iconLabel.setTextFill(Color.BLACK);
 
                 iconLabel.setAlignment(Pos.CENTER);
@@ -968,7 +968,7 @@ hideTableScrollBars(table);
                 Label count = new Label(number);
 
                 count.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 21));
+                                Font.font("Arial", FontWeight.BOLD, 22));
 
                 count.setTextFill(Color.web(DARK_GREEN));
 
@@ -976,7 +976,7 @@ hideTableScrollBars(table);
                 Label name = new Label(title);
 
                 name.setFont(
-                                Font.font("Arial", 12));
+                                Font.font("Arial", 13));
 
                 name.setTextFill(Color.web("#455447"));
 
@@ -988,7 +988,7 @@ hideTableScrollBars(table);
                 percentage.setTextFill(Color.web(GREEN));
 
                 percentage.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 11));
+                                Font.font("Arial", FontWeight.BOLD, 12));
 
                 // Text Section
                 VBox details = new VBox(3);
@@ -1176,12 +1176,12 @@ hideTableScrollBars(table);
 
                         Label icon = new Label(actions[i][0]);
 
-                        icon.setFont(Font.font(17));
+                        icon.setFont(Font.font(18));
                         icon.setTextFill(Color.BLACK);
 
                         Label name = new Label(actions[i][1]);
 
-                        name.setFont(Font.font("Arial", FontWeight.BOLD, 11));
+                        name.setFont(Font.font("Arial", FontWeight.BOLD, 12));
                         name.setTextFill(Color.web(DARK_GREEN));
                         name.setOpacity(1.0);
                         name.setVisible(true);
@@ -1249,7 +1249,7 @@ hideTableScrollBars(table);
                 applySectionHeadingStyle(heading);
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 15));
+                                Font.font("Arial", FontWeight.BOLD, 16));
 
                 TableView<String[]> table = new TableView<>();
 
@@ -1360,7 +1360,7 @@ private void hideTableScrollBars(TableView<?> table) {
         // =========================================
 
         private void applySectionHeadingStyle(Label heading) {
-                heading.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+                heading.setFont(Font.font("Arial", FontWeight.BOLD, 17));
                 heading.setTextFill(Color.web(DARK_GREEN));
                 heading.setOpacity(1.0);
                 heading.setVisible(true);

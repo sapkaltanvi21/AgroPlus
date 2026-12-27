@@ -97,7 +97,7 @@ public class MapView extends BorderPane {
         locationMarker = new Label("📍");
 
         locationMarker.setStyle(
-                "-fx-font-size: 30px;"
+                "-fx-font-size: 31px;"
         );
 
         locationMarker.setMouseTransparent(true);
@@ -109,7 +109,7 @@ public class MapView extends BorderPane {
         coordinatesLabel.setStyle(
                 "-fx-background-color: white;" +
                 "-fx-padding: 8;" +
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
 
         updateCoordinates();
@@ -164,7 +164,7 @@ public class MapView extends BorderPane {
         zoomOut.setPrefSize(45, 45);
 
         String buttonStyle =
-                "-fx-font-size: 24px;" +
+                "-fx-font-size: 25px;" +
                 "-fx-font-weight: bold;" +
                 "-fx-background-color: white;" +
                 "-fx-text-fill: #123D2B;" +
@@ -291,7 +291,7 @@ public class MapView extends BorderPane {
         attribution.setStyle(
                 "-fx-background-color: white;" +
                 "-fx-padding: 6 10 6 10;" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         BorderPane.setAlignment(

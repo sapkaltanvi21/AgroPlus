@@ -227,7 +227,7 @@ public class AdminBuybackAgreements {
         Label headingLabel = new Label(heading);
 
         headingLabel.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         headingLabel.setTextFill(Color.web(DARK_GREEN));
@@ -239,7 +239,7 @@ public class AdminBuybackAgreements {
         Label iconLabel = new Label(icon);
 
         iconLabel.setFont(
-                Font.font("Arial", FontWeight.BOLD, 22)
+                Font.font("Arial", FontWeight.BOLD, 23)
         );
 
         iconLabel.setTextFill(Color.BLACK);
@@ -258,14 +258,14 @@ public class AdminBuybackAgreements {
         );
 
         countLabel.setFont(
-                Font.font("Arial", FontWeight.BOLD, 29)
+                Font.font("Arial", FontWeight.BOLD, 30)
         );
 
         countLabel.setTextFill(Color.web(DARK_GREEN));
 
         Label descriptionLabel = new Label(description);
 
-        descriptionLabel.setFont(Font.font("Arial", 10));
+        descriptionLabel.setFont(Font.font("Arial", 11));
 
         descriptionLabel.setTextFill(Color.web(GREY));
 
@@ -541,7 +541,7 @@ public class AdminBuybackAgreements {
                                     Font.font(
                                             "Arial",
                                             FontWeight.BOLD,
-                                            10
+                                            11
                                     )
                             );
 
@@ -652,7 +652,7 @@ public class AdminBuybackAgreements {
                 if (node instanceof Label) {
                     ((Label) node).setTextFill(Color.WHITE);
                     ((Label) node).setFont(
-                            Font.font("Arial", FontWeight.BOLD, 12)
+                            Font.font("Arial", FontWeight.BOLD, 13)
                     );
                 }
             }
@@ -1330,7 +1330,7 @@ public class AdminBuybackAgreements {
                 Font.font(
                         "Arial",
                         FontWeight.NORMAL,
-                        13
+                        14
                 )
         );
 

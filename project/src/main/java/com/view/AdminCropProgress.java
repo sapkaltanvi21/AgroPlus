@@ -154,7 +154,7 @@ public class AdminCropProgress {
 
         Label iconLabel = new Label(icon);
 
-        iconLabel.setFont(Font.font(22));
+        iconLabel.setFont(Font.font(23));
         iconLabel.setAlignment(Pos.CENTER);
         iconLabel.setTextFill(Color.BLACK);
         iconLabel.setMinSize(45, 45);
@@ -169,20 +169,20 @@ public class AdminCropProgress {
         Label count = new Label(number);
 
         count.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 26));
+                "Arial", FontWeight.BOLD, 27));
 
         count.setTextFill(Color.web(DARK_GREEN));
 
         Label name = new Label(title);
 
         name.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 14));
+                "Arial", FontWeight.BOLD, 15));
 
         name.setTextFill(Color.web(TEXT_DARK));
 
         Label detail = new Label(description);
 
-        detail.setFont(Font.font("Arial", 11));
+        detail.setFont(Font.font("Arial", 12));
         detail.setTextFill(Color.web(GREY));
 
         card.getChildren().addAll(
@@ -401,7 +401,7 @@ public class AdminCropProgress {
                         container.setAlignment(Pos.CENTER_LEFT);
 
                         percentage.setFont(Font.font(
-                                "Arial", FontWeight.BOLD, 11));
+                                "Arial", FontWeight.BOLD, 12));
 
                         percentage.setTextFill(
                                 Color.web(DARK_GREEN));
@@ -460,7 +460,7 @@ public class AdminCropProgress {
                             badge.setText(status);
 
                             badge.setFont(Font.font(
-                                    "Arial", FontWeight.BOLD, 10));
+                                    "Arial", FontWeight.BOLD, 11));
 
                             badge.setPadding(
                                     new Insets(6, 9, 6, 9));
@@ -545,7 +545,7 @@ public class AdminCropProgress {
                 if (node instanceof Label) {
                     ((Label) node).setTextFill(Color.WHITE);
                     ((Label) node).setFont(
-                            Font.font("Arial", FontWeight.BOLD, 12)
+                            Font.font("Arial", FontWeight.BOLD, 13)
                     );
                 }
             }
@@ -789,7 +789,7 @@ public class AdminCropProgress {
         Label label = new Label(text);
 
         label.setFont(Font.font(
-                "Arial", FontWeight.NORMAL, 13));
+                "Arial", FontWeight.NORMAL, 14));
 
         label.setTextFill(Color.web(TEXT_DARK));
 

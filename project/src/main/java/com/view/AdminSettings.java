@@ -69,7 +69,7 @@ public class AdminSettings {
 
         Label title = new Label("⚙ Settings");
 
-        title.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+        title.setFont(Font.font("Arial", FontWeight.BOLD, 29));
 
         title.setTextFill(Color.web(DARK_GREEN));
 
@@ -77,7 +77,7 @@ public class AdminSettings {
                 "Manage your account and application preferences."
         );
 
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
 
         subtitle.setTextFill(Color.web(GREY));
 
@@ -601,7 +601,7 @@ public class AdminSettings {
                 Font.font(
                         "Arial",
                         FontWeight.BOLD,
-                        17
+                        18
                 )
         );
 
@@ -642,7 +642,7 @@ public class AdminSettings {
         Label label = new Label(title);
 
         label.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         label.setTextFill(Color.web("#455447"));
@@ -672,7 +672,7 @@ public class AdminSettings {
         CheckBox checkBox = new CheckBox(text);
 
         checkBox.setFont(
-                Font.font("Arial", 13)
+                Font.font("Arial", 14)
         );
 
         checkBox.setTextFill(
@@ -733,7 +733,7 @@ public class AdminSettings {
         Button button = new Button(text);
 
         button.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         button.setTextFill(Color.WHITE);
@@ -771,7 +771,7 @@ public class AdminSettings {
 
         footer.setStyle(
                 "-fx-text-fill: #647568;" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         return footer;

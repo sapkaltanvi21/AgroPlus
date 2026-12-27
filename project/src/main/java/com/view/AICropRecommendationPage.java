@@ -97,7 +97,7 @@ public class AICropRecommendationPage {
         );
 
         title.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 28
+            "Arial", FontWeight.BOLD, 29
         ));
 
         title.setTextFill(Color.web(DARK_GREEN));
@@ -107,7 +107,7 @@ public class AICropRecommendationPage {
             "with smart agricultural recommendations."
         );
 
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
         subtitle.setTextFill(Color.web(MUTED_TEXT));
 
         heading.getChildren().addAll(title, subtitle);
@@ -160,19 +160,19 @@ public class AICropRecommendationPage {
         );
 
         Label iconLabel = new Label(icon);
-        iconLabel.setFont(Font.font(23));
+        iconLabel.setFont(Font.font(24));
 
         Label titleLabel = new Label(title);
 
         titleLabel.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 15
+            "Arial", FontWeight.BOLD, 16
         ));
 
         titleLabel.setTextFill(Color.web(DARK_GREEN));
 
         Label descLabel = new Label(description);
 
-        descLabel.setFont(Font.font(12));
+        descLabel.setFont(Font.font(13));
         descLabel.setTextFill(Color.web(MUTED_TEXT));
 
         card.getChildren().addAll(
@@ -233,7 +233,7 @@ public class AICropRecommendationPage {
         );
 
         heading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 19
+            "Arial", FontWeight.BOLD, 20
         ));
 
         heading.setTextFill(Color.web(DARK_GREEN));
@@ -428,7 +428,7 @@ public class AICropRecommendationPage {
         recommendButton.setStyle(
             "-fx-background-color: " + GREEN + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 9;" +
             "-fx-cursor: hand;"
@@ -459,7 +459,7 @@ public class AICropRecommendationPage {
         Label label = new Label(text);
 
         label.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 13
+            "Arial", FontWeight.BOLD, 14
         ));
 
         label.setTextFill(Color.web(TEXT_COLOR));
@@ -479,7 +479,7 @@ public class AICropRecommendationPage {
         );
 
         heading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 20
+            "Arial", FontWeight.BOLD, 21
         ));
 
         heading.setTextFill(Color.web(DARK_GREEN));
@@ -603,12 +603,12 @@ public class AICropRecommendationPage {
         );
 
         Label cropIcon = new Label(crop.icon);
-        cropIcon.setFont(Font.font(35));
+        cropIcon.setFont(Font.font(36));
 
         Label cropName = new Label(crop.name);
 
         cropName.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 18
+            "Arial", FontWeight.BOLD, 19
         ));
 
         cropName.setTextFill(Color.web(DARK_GREEN));
@@ -639,7 +639,7 @@ public class AICropRecommendationPage {
 
         for (Label label : List.of(duration, water, yield)) {
 
-            label.setFont(Font.font(12));
+            label.setFont(Font.font(13));
             label.setTextFill(Color.web(MUTED_TEXT));
         }
 

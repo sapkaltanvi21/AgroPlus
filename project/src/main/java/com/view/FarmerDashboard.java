@@ -428,14 +428,14 @@ public class FarmerDashboard {
 
         Label logo = new Label("🌱 KrushiNext");
         logo.setStyle(
-            "-fx-font-size: 25px;" +
+            "-fx-font-size: 26px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
         );
 
         Label portal = new Label("FARMER PORTAL");
         portal.setStyle(
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + lightGreen + ";"
         );
@@ -517,20 +517,20 @@ popupStage.setResizable(false);
     );
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 42px;" +
+        "-fx-font-size: 43px;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
-        "-fx-font-size: 24px;" +
+        "-fx-font-size: 25px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
@@ -542,7 +542,7 @@ popupStage.setResizable(false);
 
     description.setAlignment(Pos.CENTER);
     description.setStyle(
-        "-fx-font-size: 16px;" +
+        "-fx-font-size: 17px;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
@@ -554,7 +554,7 @@ popupStage.setResizable(false);
     confirmButton.setStyle(
         "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
     );
@@ -566,7 +566,7 @@ popupStage.setResizable(false);
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
@@ -617,7 +617,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
         Label label = new Label(name);
         label.setStyle(
             "-fx-text-fill: " + lightGreen + ";" +
-            "-fx-font-size: 10px;" +
+            "-fx-font-size: 11px;" +
             "-fx-font-weight: bold;"
         );
 
@@ -635,21 +635,21 @@ logout.setMaxWidth(Double.MAX_VALUE);
         button.setStyle(
             "-fx-background-color: transparent;" +
             "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
-            "-fx-font-size: 12px;" +
+            "-fx-font-size: 13px;" +
             "-fx-background-radius: 7;"
         );
 
         button.setOnMouseEntered(e -> button.setStyle(
             "-fx-background-color: " + green + ";" +
             "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-            "-fx-font-size: 12px;" +
+            "-fx-font-size: 13px;" +
             "-fx-background-radius: 7;"
         ));
 
         button.setOnMouseExited(e -> button.setStyle(
             "-fx-background-color: transparent;" +
             "-fx-text-fill: " + KrushiNextTheme.TEXT_LIGHT + ";" +
-            "-fx-font-size: 12px;" +
+            "-fx-font-size: 13px;" +
             "-fx-background-radius: 7;"
         ));
 
@@ -669,7 +669,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     // Good Morning Text
     Label welcome = new Label("Good Morning, Farmer! 👋");
     welcome.setStyle(
-        "-fx-font-size: 23px;" +
+        "-fx-font-size: 24px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
@@ -716,7 +716,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     notificationBadge.setStyle(
         "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 10px;" +
+        "-fx-font-size: 11px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 20;" +
         "-fx-padding: 3 6 3 6;"
@@ -737,7 +737,7 @@ logout.setMaxWidth(Double.MAX_VALUE);
     // Farmer Profile
     Label profile = new Label("👨‍🌾 Farmer");
     profile.setStyle(
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
@@ -1102,7 +1102,7 @@ private VBox createNotification(
 
         Label healthValue = heading("92%  Healthy");
         healthValue.setStyle(
-            "-fx-font-size: 25px;" +
+            "-fx-font-size: 26px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + green + ";"
         );
@@ -1208,7 +1208,7 @@ private VBox createNotification(
             tile.getChildren().add(imageView);
         } else {
             Label placeholder = new Label("🌱");
-            placeholder.setStyle("-fx-font-size: 28px;");
+            placeholder.setStyle("-fx-font-size: 29px;");
             tile.getChildren().add(placeholder);
         }
 
@@ -1217,7 +1217,7 @@ private VBox createNotification(
         name.setMaxWidth(72);
         name.setAlignment(Pos.CENTER);
         name.setStyle(
-            "-fx-font-size: 10px;" +
+            "-fx-font-size: 11px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -1247,7 +1247,7 @@ private VBox createNotification(
 
         Label percent = new Label((int) (progress * 100) + "%");
         percent.setStyle(
-            "-fx-font-size: 12px;" +
+            "-fx-font-size: 13px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -1433,7 +1433,7 @@ private VBox createNotification(
         titleLabel.setWrapText(true);
         titleLabel.setAlignment(Pos.CENTER);
         titleLabel.setStyle(
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -1492,7 +1492,7 @@ private VBox createNotification(
     //     Label name = new Label(crop.name);
     //     name.setWrapText(true);
     //     name.setStyle(
-    //         "-fx-font-size: 15px;" +
+    //         "-fx-font-size: 16px;" +
     //         "-fx-font-weight: bold;" +
     //         "-fx-text-fill: " + darkGreen + ";"
     //     );
@@ -1554,7 +1554,7 @@ private VBox createNotification(
     //     Label name = new Label(crop.name);
     //     name.setWrapText(true);
     //     name.setStyle(
-    //         "-fx-font-size: 15px;" +
+    //         "-fx-font-size: 16px;" +
     //         "-fx-font-weight: bold;" +
     //         "-fx-text-fill: " + darkGreen + ";"
     //     );
@@ -1606,7 +1606,7 @@ private VBox createNotification(
         Label name = new Label(crop.name);
         name.setWrapText(true);
         name.setStyle(
-            "-fx-font-size: 15px;" +
+            "-fx-font-size: 16px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -2229,7 +2229,7 @@ private void renderMyOrders() {
         status.setStyle(
             "-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
             "-fx-font-weight: bold;" +
-            "-fx-font-size: 12px;"
+            "-fx-font-size: 13px;"
         );
 
         orderHeader.getChildren().addAll(orderId, headerSpace, status);
@@ -2249,7 +2249,7 @@ private void renderMyOrders() {
         VBox productDetails = new VBox(7);
         Label productName = heading(order.cropName);
         productName.setStyle(
-            "-fx-font-size: 18px;" +
+            "-fx-font-size: 19px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -2365,7 +2365,7 @@ private HBox createCheckoutTracker(int currentStep) {
         Label stepName = new Label(steps[i]);
 
         stepName.setStyle(
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " +
             (i + 1 <= currentStep ? "#245C40" : "#777777") + ";"
@@ -2638,7 +2638,7 @@ private void showLand() {
         "Your search will show matching verified listings from Firestore."
     );
     initialResults.setStyle(
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
     );
     resultsGrid.add(initialResults, 0, 0);
@@ -2649,7 +2649,7 @@ private void showLand() {
     searchButton.setStyle(
         "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 14px;" +
+        "-fx-font-size: 15px;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 12 25;" +
         "-fx-background-radius: 8;"
@@ -2923,7 +2923,7 @@ private Label landResultsMessage(String text) {
     Label message = new Label(text);
     message.setWrapText(true);
     message.setStyle(
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
     );
     return message;
@@ -2954,7 +2954,7 @@ private VBox createLandCard(
 
     Label nameLabel = new Label(name);
     nameLabel.setStyle(
-        "-fx-font-size: 17px;" +
+        "-fx-font-size: 18px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.DARK_GREEN + ";"
     );
@@ -2979,7 +2979,7 @@ private VBox createLandCard(
     );
 
     priceLabel.setStyle(
-        "-fx-font-size: 16px;" +
+        "-fx-font-size: 17px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";"
     );
@@ -2999,7 +2999,7 @@ private VBox createLandCard(
     );
     sourceLabel.setWrapText(true);
     sourceLabel.setStyle(
-        "-fx-font-size: 12px;" +
+        "-fx-font-size: 13px;" +
         "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";"
     );
 
@@ -4612,7 +4612,7 @@ private void showMessage(String title, String message) {
         Label label = new Label(text);
 
         label.setStyle(
-            "-fx-font-size: 25px;" +
+            "-fx-font-size: 26px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -4626,7 +4626,7 @@ private void showMessage(String title, String message) {
         label.setWrapText(true);
 
         label.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-text-fill: " + muted + ";"
         );
 
@@ -4701,7 +4701,7 @@ private void showMessage(String title, String message) {
         Label label = new Label(text);
         label.setStyle(
             "-fx-text-fill: #073F2B;" +
-            "-fx-font-size: 13px;"
+            "-fx-font-size: 14px;"
         );
         return label;
     }
@@ -4739,7 +4739,7 @@ private void showMessage(String title, String message) {
         Label label = new Label(title);
 
         label.setStyle(
-            "-fx-font-size: 17px;" +
+            "-fx-font-size: 18px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + darkGreen + ";"
         );
@@ -4756,7 +4756,7 @@ private void showMessage(String title, String message) {
         button.setStyle(
             "-fx-background-color: " + green + ";" +
             "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-            "-fx-font-size: 12px;" +
+            "-fx-font-size: 13px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 16 10 16;" +
             "-fx-background-radius: 8;"

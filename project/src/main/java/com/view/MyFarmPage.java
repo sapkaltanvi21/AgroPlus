@@ -59,7 +59,7 @@ public class MyFarmPage {
 
         Label title = new Label("🌱 My Farm");
         title.setStyle(
-            "-fx-font-size: 27px;" +
+            "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
@@ -179,7 +179,7 @@ public class MyFarmPage {
         Label label = new Label(text);
 
         label.setStyle(
-            "-fx-font-size: 20px;" +
+            "-fx-font-size: 21px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
@@ -197,7 +197,7 @@ public class MyFarmPage {
         label.setWrapText(true);
 
         label.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
 
@@ -390,7 +390,7 @@ public class MyFarmPage {
         Label label = new Label(text);
 
         label.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );

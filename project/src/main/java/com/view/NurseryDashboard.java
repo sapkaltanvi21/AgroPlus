@@ -304,12 +304,12 @@ public class NurseryDashboard {
 
         Label logo = new Label("🌳 KrushiNext");
 
-        logo.setFont(Font.font("Arial", 23));
+        logo.setFont(Font.font("Arial", 24));
         logo.setTextFill(Color.WHITE);
 
         Label subtitle = new Label("Nursery & Buyer");
 
-        subtitle.setFont(Font.font("Arial", 13));
+        subtitle.setFont(Font.font("Arial", 14));
         subtitle.setTextFill(Color.web(lightGreen));
 
         VBox logoBox = new VBox(7, logo, subtitle);
@@ -397,14 +397,14 @@ public class NurseryDashboard {
 
     Label heading = new Label("🌱 Product Catalogue");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 29));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
         "Explore our crops and discover complete cultivation information."
     );
 
-    subtitle.setFont(Font.font("Arial", 14));
+    subtitle.setFont(Font.font("Arial", 15));
     subtitle.setStyle("-fx-text-fill: #777777;");
 
     // BACK BUTTON
@@ -414,7 +414,7 @@ public class NurseryDashboard {
     backButton.setStyle(
         "-fx-background-color: #004D20;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 7;" +
         "-fx-padding: 10 18;"
@@ -427,7 +427,7 @@ public class NurseryDashboard {
 addProductButton.setStyle(
     "-fx-background-color: #004D20;" +
     "-fx-text-fill: white;" +
-    "-fx-font-size: 13px;" +
+    "-fx-font-size: 14px;" +
     "-fx-font-weight: bold;" +
     "-fx-background-radius: 7;" +
     "-fx-padding: 10 20;" +
@@ -511,7 +511,7 @@ buttonBar.getChildren().addAll(
         emptyMessage.setWrapText(true);
         emptyMessage.setStyle(
             "-fx-text-fill: #626B62;" +
-            "-fx-font-size: 16px;" +
+            "-fx-font-size: 17px;" +
             "-fx-padding: 24;"
         );
         grid.add(emptyMessage, 0, 0, 3, 1);
@@ -561,7 +561,7 @@ for (Product p : customProducts) {
     Label productName = new Label(p.emoji + " " + p.name);
 
     productName.setFont(
-        Font.font("Arial", FontWeight.BOLD, 18)
+        Font.font("Arial", FontWeight.BOLD, 19)
     );
 
     Label varietyLabel = new Label(p.variety);
@@ -782,7 +782,7 @@ private VBox createCatalogueCard(
     Label productName = new Label(name);
 
     productName.setFont(
-        Font.font("Arial", FontWeight.BOLD, 18)
+        Font.font("Arial", FontWeight.BOLD, 19)
     );
 
     productName.setStyle(
@@ -811,7 +811,7 @@ private VBox createCatalogueCard(
 
     for (Label label : details) {
 
-        label.setFont(Font.font("Arial", 14));
+        label.setFont(Font.font("Arial", 15));
 
         label.setStyle(
             "-fx-text-fill: #777777;"
@@ -847,14 +847,14 @@ private void showBuyerMarketplace() {
     // PAGE HEADER
 
     Label heading = new Label("🛒 Buyer Marketplace");
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 29));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
             "Connect with buyers and grow your nursery business."
     );
 
-    subtitle.setFont(Font.font("Arial", 14));
+    subtitle.setFont(Font.font("Arial", 15));
     subtitle.setStyle("-fx-text-fill: #666666;");
 
     Button backButton = new Button("⬅ Back to Dashboard");
@@ -901,7 +901,7 @@ private void showBuyerMarketplace() {
     Label categoryTitle = new Label("🌱 Plant Categories");
 
     categoryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     ComboBox<String> categoryBox = new ComboBox<>();
@@ -924,7 +924,7 @@ private void showBuyerMarketplace() {
     Label buyerTitle = new Label("👥 Available Buyers");
 
     buyerTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     TableView<String[]> buyerTable = new TableView<>();
@@ -1130,7 +1130,7 @@ private void showBuyerMarketplace() {
     Label enquiryTitle = new Label("📩 Buyer Enquiry Management");
 
     enquiryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     TableView<String[]> enquiryTable = new TableView<>();
@@ -1298,7 +1298,7 @@ private void showBuyerMarketplace() {
     );
 
     activityTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
+            Font.font("Arial", FontWeight.BOLD, 21)
     );
 
     VBox activityBox = new VBox(12);
@@ -1379,7 +1379,7 @@ private VBox createMarketplaceCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 14)
+            Font.font("Arial", FontWeight.BOLD, 15)
     );
 
     titleLabel.setStyle(
@@ -1389,7 +1389,7 @@ private VBox createMarketplaceCard(
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle(
@@ -1433,7 +1433,7 @@ private void showMarketplaceAlert(String message) {
     // Heading
     Label heading = new Label("🌾 Crop Auction Management");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
@@ -1441,7 +1441,7 @@ private void showMarketplaceAlert(String message) {
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px; -fx-text-fill: #607D60;"
+            "-fx-font-size: 15px; -fx-text-fill: #607D60;"
     );
 
     // Back to Dashboard Button
@@ -1450,7 +1450,7 @@ Button backButton = new Button("⬅ Back to Dashboard");
 backButton.setStyle(
         "-fx-background-color: #004D20;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 8;" +
         "-fx-padding: 10 18;" +
@@ -1520,14 +1520,14 @@ private VBox createAuctionCard(String title, String value) {
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #56745A;"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle("-fx-text-fill: #08752E;");
@@ -1554,7 +1554,7 @@ private VBox createAuctionForm() {
 
     Label title = new Label("➕ Add New Crop Auction");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TextField farmer = new TextField();
@@ -1614,7 +1614,7 @@ private VBox createAuctionForm() {
         fieldLabel.setStyle(
             "-fx-text-fill: #06452F;" +
             "-fx-font-weight: bold;" +
-            "-fx-font-size: 13px;"
+            "-fx-font-size: 14px;"
         );
     }
 
@@ -1767,7 +1767,7 @@ private VBox createAvailableAuctions() {
 
     Label title = new Label("🌱 Available Crop Auctions");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TextField search = new TextField();
@@ -1915,7 +1915,7 @@ private VBox createBiddingSection() {
 
     Label title = new Label("🔨 Bidding Management");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TableView<String[]> table = new TableView<>();
@@ -2011,7 +2011,7 @@ private VBox createAuctionResults() {
 
     Label title = new Label("🏆 Auction Results");
 
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 21));
     title.setStyle("-fx-text-fill: #004D20;");
 
     TableView<String[]> table = new TableView<>();
@@ -2143,7 +2143,7 @@ public static class Auction {
 
     Label heading = new Label("📈 Sales & Demand Trends");
 
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
     heading.setStyle("-fx-text-fill: #004D20;");
 
     Label subtitle = new Label(
@@ -2151,7 +2151,7 @@ public static class Auction {
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #666666;"
     );
 
@@ -2162,7 +2162,7 @@ public static class Auction {
     backButton.setStyle(
             "-fx-background-color: #08752E;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-background-radius: 8;" +
             "-fx-padding: 9 18;"
     );
@@ -2381,7 +2381,7 @@ private VBox createSalesOverviewCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 14)
+            Font.font("Arial", FontWeight.BOLD, 15)
     );
 
     titleLabel.setStyle("-fx-text-fill: #555555;");
@@ -2389,7 +2389,7 @@ private VBox createSalesOverviewCard(
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
     );
 
     valueLabel.setStyle("-fx-text-fill: #08752E;");
@@ -2397,7 +2397,7 @@ private VBox createSalesOverviewCard(
     Label descLabel = new Label(description);
 
     descLabel.setStyle(
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-text-fill: #777777;"
     );
 
@@ -2524,7 +2524,7 @@ private VBox createSalesChartContainer(
     Label heading = new Label(title);
 
     heading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 17)
+            Font.font("Arial", FontWeight.BOLD, 18)
     );
 
     heading.setStyle("-fx-text-fill: #004D20;");
@@ -2667,7 +2667,7 @@ private void showTransportManagement() {
     );
 
     vehicleInfo.setStyle(
-        "-fx-font-size: 14px;" + "-fx-text-fill: #246B45;"
+        "-fx-font-size: 15px;" + "-fx-text-fill: #246B45;"
     );
 
     TableView<String[]> vehicleTable =
@@ -3154,7 +3154,7 @@ private void showTransportManagement() {
     Label totalCost = new Label("Total Cost: ₹0.00");
 
     totalCost.setFont(
-        Font.font("Arial", 20)
+        Font.font("Arial", 21)
     );
 
     totalCost.setTextFill(Color.web(natureGreen));
@@ -3230,7 +3230,7 @@ private VBox createDeliveryBoySection(
         "Assign orders to delivery boys and track delivery progress."
     );
 
-    info.setStyle("-fx-text-fill: #246B45; -fx-font-size: 14px;");
+    info.setStyle("-fx-text-fill: #246B45; -fx-font-size: 15px;");
 
     TableView<String[]> table = new TableView<>();
 
@@ -3547,7 +3547,7 @@ private void addTransportStat(
 
     Label number = new Label(value);
 
-    number.setFont(Font.font("Arial", 25));
+    number.setFont(Font.font("Arial", 26));
 
     number.setTextFill(Color.web(natureGreen));
 
@@ -3583,7 +3583,7 @@ private String buttonStyle() {
     return
         "-fx-background-color: #246B45;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 10 18;" +
         "-fx-background-radius: 7;" +
@@ -3708,7 +3708,7 @@ private void showRatingAndReportPage() {
     Label averageValue = new Label("⭐ 4.5 / 5");
 
     averageValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3731,7 +3731,7 @@ private void showRatingAndReportPage() {
     Label reviewsValue = new Label("120");
 
     reviewsValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3754,7 +3754,7 @@ private void showRatingAndReportPage() {
     Label positiveValue = new Label("95%");
 
     positiveValue.setStyle(
-        "-fx-font-size: 27px;" +
+        "-fx-font-size: 28px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3957,14 +3957,14 @@ private VBox createReportCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-        "-fx-font-size: 14px;" +
+        "-fx-font-size: 15px;" +
         "-fx-text-fill: " + muted + ";"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setStyle(
-        "-fx-font-size: 25px;" +
+        "-fx-font-size: 26px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + natureGreen + ";"
     );
@@ -3972,7 +3972,7 @@ private VBox createReportCard(
     Label descriptionLabel = new Label(description);
 
     descriptionLabel.setStyle(
-        "-fx-font-size: 12px;" +
+        "-fx-font-size: 13px;" +
         "-fx-text-fill: " + muted + ";"
     );
 
@@ -4002,7 +4002,7 @@ Button backButton = new Button("← Back to Dashboard");
 backButton.setStyle(
     "-fx-background-color: #004D20;" +
     "-fx-text-fill: white;" +
-    "-fx-font-size: 13px;" +
+    "-fx-font-size: 14px;" +
     "-fx-font-weight: bold;" +
     "-fx-padding: 10 18;" +
     "-fx-background-radius: 8;" +
@@ -4326,7 +4326,7 @@ private void addNavButton(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
             "-fx-background-radius: 7;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-cursor: hand;";
     }
 
@@ -4334,7 +4334,7 @@ private void addNavButton(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: #E8EDE5;" +
         "-fx-background-radius: 7;" +
-        "-fx-font-size: 13px;" +
+        "-fx-font-size: 14px;" +
         "-fx-cursor: hand;";
 }
 
@@ -4355,17 +4355,17 @@ private void addNavButton(
         KrushiNextTheme.applyHeader(header);
 
         Label heading = new Label("🌿  Welcome to KrushiNext Nursery");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 21));
         heading.setTextFill(Color.WHITE);
 
         dateLabel = new Label();
 
-        dateLabel.setFont(Font.font("Arial", 12));
+        dateLabel.setFont(Font.font("Arial", 13));
         dateLabel.setTextFill(Color.WHITE);
 
         timeLabel = new Label();
 
-        timeLabel.setFont(Font.font("Arial", 14));
+        timeLabel.setFont(Font.font("Arial", 15));
         timeLabel.setTextFill(Color.web(lightGreen));
 
         timeLabel.setStyle("-fx-font-weight: bold;");
@@ -4411,7 +4411,7 @@ private void addNavButton(
             new Label("Sahyadri Agro Nursery");
 
         nurseryName.setTextFill(Color.WHITE);
-        nurseryName.setFont(Font.font("Arial", 13));
+        nurseryName.setFont(Font.font("Arial", 14));
 
         header.getChildren().addAll(
             heading,
@@ -4445,7 +4445,7 @@ private void addNavButton(
         );
 
         text.setTextFill(Color.WHITE);
-        text.setFont(Font.font("Arial", 12));
+        text.setFont(Font.font("Arial", 13));
 
         footer.getChildren().add(text);
 
@@ -4461,13 +4461,13 @@ private void addNavButton(
 
         Label heading = new Label(title);
 
-        heading.setFont(Font.font("Arial", 25));
+        heading.setFont(Font.font("Arial", 26));
         KrushiNextTheme.applyHeading(heading);
         heading.setWrapText(true);
 
         Label sub = new Label(description);
 
-        sub.setFont(Font.font("Arial", 13));
+        sub.setFont(Font.font("Arial", 14));
         KrushiNextTheme.applyMutedText(sub);
         sub.setWrapText(true);
 
@@ -4603,12 +4603,12 @@ card.setPadding(new Insets(12));
 
         Label name = new Label(title);
 
-        name.setFont(Font.font("Arial", 13));
+        name.setFont(Font.font("Arial", 14));
         KrushiNextTheme.applyMutedText(name);
 
         Label number = new Label(value);
 
-        number.setFont(Font.font("Arial", 25));
+        number.setFont(Font.font("Arial", 26));
         number.setTextFill(Color.web(KrushiNextTheme.PRIMARY_GREEN));
 
         number.setStyle("-fx-font-weight: bold;");
@@ -4761,7 +4761,7 @@ card.setPadding(new Insets(12));
             image = imageView;
         } else {
             Label emojiImage = new Label(product.emoji);
-            emojiImage.setFont(Font.font("Arial", 38));
+            emojiImage.setFont(Font.font("Arial", 39));
             emojiImage.setMaxWidth(Double.MAX_VALUE);
             emojiImage.setAlignment(Pos.CENTER);
             image = emojiImage;
@@ -4769,7 +4769,7 @@ card.setPadding(new Insets(12));
 
         Label name = new Label(product.name);
 
-        name.setFont(Font.font("Arial", 17));
+        name.setFont(Font.font("Arial", 18));
         name.setStyle("-fx-font-weight: bold;");
         name.setTextFill(Color.web(darkGreen));
         name.setWrapText(true);
@@ -4960,7 +4960,7 @@ private void showOrders() {
     Label heading = new Label("📦 Orders & Reservations");
 
     heading.setFont(Font.font("Arial",
-            FontWeight.BOLD, 28));
+            FontWeight.BOLD, 29));
 
     heading.setStyle("-fx-text-fill: #004D20;");
 
@@ -4969,7 +4969,7 @@ private void showOrders() {
     );
 
     subtitle.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-text-fill: #666666;"
     );
 
@@ -5065,7 +5065,7 @@ private void showOrders() {
     Label orderHeading = new Label("📋 Customer Orders");
 
     orderHeading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 21
+            "Arial", FontWeight.BOLD, 22
     ));
 
     orderHeading.setStyle("-fx-text-fill: #004D20;");
@@ -5217,7 +5217,7 @@ private void showOrders() {
             new Label("🌱 Plant Reservations");
 
     reservationHeading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 21
+            "Arial", FontWeight.BOLD, 22
     ));
 
     reservationHeading.setStyle("-fx-text-fill: #004D20;");
@@ -5390,7 +5390,7 @@ private void showOrders() {
     backBtn.setStyle(
             "-fx-background-color: #004D20;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 20;" +
             "-fx-background-radius: 8;"
@@ -5533,14 +5533,14 @@ private VBox createOrderCard(
     Label titleLabel = new Label(title);
 
     titleLabel.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-text-fill: #444444;"
     );
 
     Label valueLabel = new Label(value);
 
     valueLabel.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 25
+            "Arial", FontWeight.BOLD, 26
     ));
 
     valueLabel.setStyle(
@@ -5870,7 +5870,7 @@ public static class ReservationData {
             name + " page is ready for further development."
         );
 
-        message.setFont(Font.font("Arial", 16));
+        message.setFont(Font.font("Arial", 17));
         message.setTextFill(Color.web(muted));
         message.setWrapText(true);
 
@@ -5896,7 +5896,7 @@ private void showAddProductDialog() {
 
     Label title = new Label("Add Nursery Product");
 
-    title.setFont(Font.font("Arial", 20));
+    title.setFont(Font.font("Arial", 21));
     title.setStyle("-fx-font-weight: bold;");
     title.setTextFill(Color.WHITE);
 
@@ -5905,7 +5905,7 @@ private void showAddProductDialog() {
     closeBtn.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 30px;" +
+        "-fx-font-size: 31px;" +
         "-fx-cursor: hand;"
     );
 
@@ -5948,7 +5948,7 @@ header.setStyle(
         "No guide selected. Growing advice will be marked as unverified."
     );
     guideDetailsLabel.setWrapText(true);
-    guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 12px;");
+    guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 13px;");
     try {
         cropGuideBox.setItems(
             FXCollections.observableArrayList(cropGuideController.getVerified())
@@ -6075,7 +6075,7 @@ header.setStyle(
     "-fx-border-radius: 9;" +
     "-fx-background-radius: 9;" +
     "-fx-padding: 10;" +
-    "-fx-font-size: 14px;";
+    "-fx-font-size: 15px;";
 
     name.setStyle(inputStyle);
     variety.setStyle(inputStyle);
@@ -6110,7 +6110,7 @@ header.setStyle(
     saveBtn.setStyle(
         "-fx-background-color: #21734d;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 14px;" +
+        "-fx-font-size: 15px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 8;" +
         "-fx-padding:6 10;" +
@@ -6120,7 +6120,7 @@ header.setStyle(
         saveBtn.setStyle(
             "-fx-background-color: #155D3B;" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 8;" +
             "-fx-padding:6 10;" +
@@ -6132,7 +6132,7 @@ header.setStyle(
         saveBtn.setStyle(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 8;" +
             "-fx-padding: 6 10;" +
@@ -6328,21 +6328,21 @@ private void showLogoutConfirmation() {
     // Logout icon
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 48px;" +
+        "-fx-font-size: 49px;" +
         "-fx-text-fill: #A5E66B;"
     );
 
     // Heading
     Label heading = new Label("Are you sure?");
     heading.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: white;"
     );
 
     Label subheading = new Label("Do you want to log out?");
     subheading.setStyle(
-        "-fx-font-size: 23px;" +
+        "-fx-font-size: 24px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: #A5E66B;"
     );
@@ -6358,7 +6358,7 @@ private void showLogoutConfirmation() {
     message.setAlignment(Pos.CENTER);
     message.setTextAlignment(TextAlignment.CENTER);
     message.setStyle(
-        "-fx-font-size: 17px;" +
+        "-fx-font-size: 18px;" +
         "-fx-text-fill: white;"
     );
 
@@ -6371,7 +6371,7 @@ private void showLogoutConfirmation() {
         "-fx-border-radius: 25;" +
         "-fx-background-radius: 25;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 17px;"
+        "-fx-font-size: 18px;"
     );
 
     Button logout = new Button("Yes, Logout");
@@ -6380,7 +6380,7 @@ private void showLogoutConfirmation() {
         "-fx-background-color: #E52D2D;" +
         "-fx-background-radius: 25;" +
         "-fx-text-fill: white;" +
-        "-fx-font-size: 17px;" +
+        "-fx-font-size: 18px;" +
         "-fx-font-weight: bold;"
     );
 
@@ -6461,7 +6461,7 @@ private void showLogoutConfirmation() {
 
             label.setStyle(
                 "-fx-text-fill: #06452F;" +
-                "-fx-font-size: 14px;" +
+                "-fx-font-size: 15px;" +
                 "-fx-font-weight: bold;"
             );
 
@@ -6472,7 +6472,7 @@ private void showLogoutConfirmation() {
 
         Label heading = new Label(text);
 
-        heading.setFont(Font.font("Arial", 22));
+        heading.setFont(Font.font("Arial", 23));
         heading.setTextFill(Color.web(darkGreen));
 
         return heading;
@@ -6492,7 +6492,7 @@ private void showLogoutConfirmation() {
         button.setStyle(
             "-fx-background-color: " + natureGreen + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-background-radius: 7;" +
             "-fx-cursor: hand;"
         );
@@ -6607,7 +6607,7 @@ private void showLogoutConfirmation() {
                         if (label instanceof Label) {
                             ((Label) label).setTextFill(Color.WHITE);
                             ((Label) label).setFont(
-                                Font.font("Arial", FontWeight.BOLD, 13)
+                                Font.font("Arial", FontWeight.BOLD, 14)
                             );
                         }
                     }

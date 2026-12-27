@@ -169,7 +169,7 @@ private VBox createCard(
     applyOrderGlassEffect(card);
 
     Label iconLabel = new Label(icon);
-    iconLabel.setFont(Font.font(22));
+    iconLabel.setFont(Font.font(23));
     iconLabel.setTextFill(Color.BLACK);
     iconLabel.setStyle(
             "-fx-text-fill: black;" +
@@ -182,11 +182,11 @@ private VBox createCard(
     );
 
     Label titleLabel = new Label(title);
-    titleLabel.setFont(Font.font("Arial", 13));
+    titleLabel.setFont(Font.font("Arial", 14));
     titleLabel.setTextFill(Color.web("#666666"));
 
     Label valueLabel = new Label(value);
-    valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 23));
+    valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 24));
     valueLabel.setTextFill(Color.web(textColor));
 
     switch (title) {
@@ -313,7 +313,7 @@ KrushiNextTheme.applyInput(paymentStatus);
         clearButton.setStyle(
                 "-fx-background-color: rgba(200,235,203,0.95);" +
                 "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";" +
-                "-fx-font-size: 13px;" +
+                "-fx-font-size: 14px;" +
                 "-fx-font-weight: bold;" +
                 "-fx-background-radius: 22;" +
                 "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
@@ -571,7 +571,7 @@ private void applyOrderTableTheme(TableView<?> table) {
             if (node instanceof Label) {
                 ((Label) node).setTextFill(Color.WHITE);
                 ((Label) node).setFont(
-                        Font.font("Arial", FontWeight.BOLD, 12)
+                        Font.font("Arial", FontWeight.BOLD, 13)
                 );
             }
         }
@@ -698,7 +698,7 @@ private void showOrderDetails(Order order) {
     };
 
     for (Label label : labels) {
-        label.setFont(Font.font("Arial", 14));
+        label.setFont(Font.font("Arial", 15));
         label.setTextFill(Color.web("#20352A"));
     }
 

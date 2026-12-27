@@ -164,7 +164,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                25
+                26
             )
         );
 
@@ -177,7 +177,7 @@ public class NurseryLoginPage {
         );
 
         subtitle.setFont(
-            Font.font(13)
+            Font.font(14)
         );
 
         subtitle.setTextFill(
@@ -275,7 +275,7 @@ public class NurseryLoginPage {
             "-fx-background-color: transparent;"
             + "-fx-text-fill: " + green + ";"
             + "-fx-font-weight: bold;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-cursor: hand;"
         );
 
@@ -769,7 +769,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                13
+                14
             )
         );
 
@@ -800,7 +800,7 @@ public class NurseryLoginPage {
             + "-fx-border-radius: 7;"
             + "-fx-background-radius: 7;"
             + "-fx-padding: 10;"
-            + "-fx-font-size: 13;"
+            + "-fx-font-size: 14;"
         );
     }
 
@@ -823,7 +823,7 @@ public class NurseryLoginPage {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"
