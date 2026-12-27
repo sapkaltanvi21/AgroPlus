@@ -16,15 +16,22 @@ import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 import com.controller.OrderController;
+import com.controller.AuthController;
+import com.controller.CallController;
 import com.controller.NurseryProductController;
 import com.controller.CropGuideController;
 import com.model.CropGuideModel;
 import com.model.NurseryProductModel;
 import com.model.OrderModel;
 import com.model.OrderStatsModel;
+import com.model.CallModel;
+import com.service.FirebaseCallService.ConsultationMessage;
 import com.service.CloudinaryService;
+import com.service.CallWindow;
 import com.google.cloud.firestore.ListenerRegistration;
 
 //import java.util.ArrayList;
@@ -109,6 +116,10 @@ public class NurseryDashboard {
     private Node dashboardContent;
     private Timeline clock;
     private Stage primaryStage;
+    private final AuthController authController;
+    private ListenerRegistration incomingCallRegistration;
+    private ListenerRegistration consultationMessageRegistration;
+    private final Set<String> shownConsultationMessages = new HashSet<>();
     private VBox mainArea;
     private Label totalProductsValue;
     private Label reportTotalProductsValue;
@@ -140,7 +151,11 @@ public class NurseryDashboard {
     // ================= CONSTRUCTOR =================
 
     public NurseryDashboard() {
+        this(null);
+    }
 
+    public NurseryDashboard(AuthController authController) {
+        this.authController = authController;
         addSampleProducts();
         addSampleBuyerLots();
     }
@@ -247,13 +262,84 @@ public class NurseryDashboard {
 
     public void show(Stage stage) {
     this.primaryStage = stage;
-    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopDashboardListeners());
+    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+        stopDashboardListeners();
+        if (incomingCallRegistration != null) incomingCallRegistration.remove();
+        if (consultationMessageRegistration != null) consultationMessageRegistration.remove();
+    });
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("KrushiNext - Nursery Dashboard");
     stage.setMaximized(true);
     stage.show();
+    startIncomingCallListener();
 }
+
+    private void startIncomingCallListener() {
+        if (authController == null || authController.getLocalId() == null) return;
+        try {
+            CallController calls = new CallController();
+            incomingCallRegistration = calls.listenForIncomingCalls(
+                    authController.getLocalId(), (call, error) -> {
+                        if (error == null && call != null) {
+                            Platform.runLater(() -> showIncomingCall(calls, call));
+                        }
+                    });
+            consultationMessageRegistration = calls.listenForMessagesTo(
+                    authController.getLocalId(), message -> {
+                        if (!shownConsultationMessages.add(message.id())) return;
+                        Platform.runLater(() -> showIncomingConsultationMessage(calls, message));
+                    }, error -> Platform.runLater(() ->
+                            showAlert("Chat Unavailable", "Could not receive consultation messages: " + error.getMessage())));
+        } catch (RuntimeException error) {
+            showAlert("Calls Unavailable", "Could not listen for incoming calls: " + error.getMessage());
+        }
+    }
+
+    private void showIncomingConsultationMessage(CallController calls, ConsultationMessage message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Consultation message");
+        alert.setHeaderText("Message from farmer");
+        alert.setContentText(message.text());
+        ButtonType reply = new ButtonType("Reply", ButtonBar.ButtonData.OK_DONE);
+        ButtonType close = new ButtonType("Close", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(reply, close);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice != reply) return;
+            TextInputDialog response = new TextInputDialog();
+            response.setTitle("Reply to farmer");
+            response.setHeaderText("Send a consultation reply");
+            response.setContentText("Message:");
+            response.showAndWait().ifPresent(text -> {
+                if (text.isBlank()) return;
+                calls.sendMessage(message.conversationId(), authController.getLocalId(),
+                        "Nursery", message.senderId(), text.trim(), (saved, error) -> {
+                            if (error != null) Platform.runLater(() ->
+                                    showAlert("Reply Failed", error.getMessage()));
+                        });
+            });
+        });
+    }
+
+    private void showIncomingCall(CallController calls, CallModel call) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Incoming consultation call");
+        alert.setHeaderText("Incoming " + call.getCallType() + " call");
+        alert.setContentText("A farmer is calling your nursery. Accept the call?");
+        ButtonType accept = new ButtonType("Accept call", ButtonBar.ButtonData.OK_DONE);
+        ButtonType decline = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(accept, decline);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == accept) {
+                calls.acceptCall(call.getCallId(), (saved, error) -> Platform.runLater(() -> {
+                    if (error != null) showAlert("Call Error", error.getMessage());
+                    else CallWindow.openRoom(call.getRoomName(), call.getCallType());
+                }));
+            } else {
+                calls.rejectCall(call.getCallId(), (saved, error) -> { });
+            }
+        });
+    }
 
     // ================= CLOCK =================
 

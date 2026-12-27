@@ -6,6 +6,8 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 import com.controller.AuthController;
@@ -15,6 +17,11 @@ import javafx.concurrent.Task;
 import com.service.AudioRecordingService;
 import com.service.SpeechToTextService;
 import com.service.TextToSpeechService;
+import com.service.CallWindow;
+import com.controller.CallController;
+import com.service.FirebaseCallService.NurseryContact;
+import com.service.FirebaseCallService.ConsultationMessage;
+import com.google.cloud.firestore.ListenerRegistration;
 import javafx.scene.paint.Color;
 import javafx.stage.Modality;
 import javafx.stage.StageStyle;
@@ -57,6 +64,7 @@ import com.model.NurseryProductModel;
 import com.model.WeatherModel;
 import com.service.GroqAIService;
 import com.service.CropHealthAIService;
+import com.service.RazorpayPaymentService;
 import javafx.application.Platform;
 
 public class FarmerDashboard {
@@ -78,6 +86,8 @@ public class FarmerDashboard {
     private final OrderController orderController = new OrderController();
     private final String farmerId;
     private boolean confirmingOrder;
+    private RazorpayPaymentService.PaymentResult verifiedCropPayment;
+    private String verifiedCropPaymentProductId;
     private Label notificationBadge;
     private AuthController authController;
     private GrowthController growthController;
@@ -93,9 +103,12 @@ public class FarmerDashboard {
     private SpeechToTextService speechService = new SpeechToTextService();
 
     private boolean isRecording = false;
+    private ListenerRegistration consultationChatRegistration;
+    private String consultationNurseryId;
+    private String consultationNurseryName;
 
     public FarmerDashboard() {
-        this(null);
+        this((AuthController) null);
     }
 
     public FarmerDashboard(AuthController authController) {
@@ -111,6 +124,11 @@ public class FarmerDashboard {
                     authController.getIdToken(),
                     authController.getLocalId());
         }
+    }
+
+    public FarmerDashboard(String farmerId) {
+        this.authController = null;
+        this.farmerId = farmerId;
     }
 
     // CROP INFORMATION
@@ -153,26 +171,42 @@ public class FarmerDashboard {
             this.cultivation = cultivation;
             this.harvesting = harvesting;
             this.description = description;
+            this.productId = null;
+            this.variety = "Not specified";
+            this.stock = 0;
+            this.numericPrice = 0;
         }
 
         CropInfo(String productId, NurseryProductModel product) {
+            this(
+                    product.getName() == null ? "Unnamed Crop" : product.getName(),
+                    product.isGuideVerified() ? safe(product.getSuitableSeason()) : "Not specified",
+                    product.isGuideVerified() ? safe(product.getTemperatureRange()) : "Not specified",
+                    "₹" + String.format("%.2f", product.getPrice()),
+                    String.valueOf(product.getQuantity()),
+                    "Varies",
+                    product.getImageUrl(),
+                    product.isGuideVerified()
+                            ? safe(product.getGrowingConditions())
+                            : "Not provided",
+                    "Follow nursery guidance",
+                    "Follow nursery guidance",
+                    product.isGuideVerified()
+                            ? safe(product.getGrowingConditions())
+                            : "Follow nursery guidance",
+                    "Follow nursery guidance",
+                    product.isGuideVerified()
+                            ? safe(product.getGrowingConditions())
+                            : "Product information supplied by nursery."
+            );
             this.productId = productId;
-            this.name = product.getName() == null ? "Unnamed Crop" : product.getName();
-            this.variety = product.getVariety() == null ? "" : product.getVariety();
+            this.variety = safe(product.getVariety());
             this.stock = product.getQuantity();
             this.numericPrice = product.getPrice();
-            this.price = "₹" + String.format("%.2f", product.getPrice());
-            this.image = product.getImageUrl();
-            this.season = product.getSuitableSeason();
-            this.temperature = product.getTemperatureRange();
-            this.investment = "See nursery details";
-            this.duration = "Varies";
-            this.soil = product.getGrowingConditions();
-            this.water = "Follow nursery guidance";
-            this.sunlight = "Follow nursery guidance";
-            this.cultivation = product.getGrowingConditions();
-            this.harvesting = "Follow nursery guidance";
-            this.description = product.getName() + " is available from the connected nursery catalogue.";
+        }
+
+        private static String safe(String value) {
+            return value == null || value.isBlank() ? "Not specified" : value;
         }
     }
 
@@ -196,12 +230,14 @@ public class FarmerDashboard {
             this.cropName = crop.name;
             this.image = crop.image;
             this.price = crop.price;
-            this.orderDate = java.time.LocalDate.now().toString();
             this.buyerName = buyerName;
             this.mobile = mobile;
             this.address = address;
             this.city = city;
             this.payment = payment;
+            this.orderDate = LocalDate.now().format(
+                DateTimeFormatter.ofPattern("dd MMM yyyy")
+            );
             this.paymentStatus = "Pending";
             this.status = "Pending";
         }
@@ -217,8 +253,8 @@ public class FarmerDashboard {
             this.address = order.getDeliveryAddress();
             this.city = order.getCity();
             this.payment = order.getPaymentMethod();
-            this.paymentStatus = order.getPaymentStatus();
             this.status = order.getOrderStatus();
+            this.paymentStatus = order.getPaymentStatus();
         }
     }
 
@@ -466,6 +502,7 @@ public class FarmerDashboard {
         addMenuButton(menu, "▦  Crop Calendar", "calendar");
         addMenuButton(menu, "💧  Irrigation Management", "irrigation");
         addMenuHeading(menu, "GUIDANCE & LEARNING");
+        // addMenuButton(menu, "♧  Expert Consultation", "experts");
         addMenuButton(menu, "🎙  AI Farming Assistant", "voice");
         addMenuButton(menu, "🏛  Government Schemes", "schemes");
 
@@ -1797,6 +1834,9 @@ private VBox createNotification(
 
 private void showCheckout(CropInfo crop) {
 
+    verifiedCropPayment = null;
+    verifiedCropPaymentProductId = null;
+
     contentArea.getChildren().setAll(
         createCheckoutTracker(1),
         heading("Order Summary"),
@@ -2036,17 +2076,45 @@ private void showCheckoutPayment(
         () -> showCheckoutAddress(crop, name, mobile, address, city)
     );
 
-    Button continueButton = actionButton(
-        "Continue →",
-        () -> showCheckoutConfirm(
-            crop,
-            name,
-            mobile,
-            address,
-            city,
-            paymentChoice.getValue()
-        )
-    );
+    Button continueButton = actionButton("Continue →", () -> { });
+    continueButton.setOnAction(event -> {
+        String selectedPayment = paymentChoice.getValue();
+        if (!"UPI".equalsIgnoreCase(selectedPayment)) {
+            showCheckoutConfirm(crop, name, mobile, address, city, selectedPayment);
+            return;
+        }
+
+        long amountPaise = Math.round(crop.numericPrice * 100.0);
+        if (hasVerifiedCropPayment(crop)) {
+            showCheckoutConfirm(crop, name, mobile, address, city, selectedPayment);
+            return;
+        }
+
+        continueButton.setDisable(true);
+        continueButton.setText("Opening Razorpay...");
+        Task<RazorpayPaymentService.PaymentResult> paymentTask = new Task<>() {
+            @Override
+            protected RazorpayPaymentService.PaymentResult call() throws Exception {
+                return new RazorpayPaymentService().pay(amountPaise, name, mobile, crop.name);
+            }
+        };
+        paymentTask.setOnSucceeded(taskEvent -> {
+            verifiedCropPayment = paymentTask.getValue();
+            verifiedCropPaymentProductId = crop.productId;
+            showCheckoutConfirm(crop, name, mobile, address, city, selectedPayment);
+        });
+        paymentTask.setOnFailed(taskEvent -> {
+            continueButton.setDisable(false);
+            continueButton.setText("Continue →");
+            Throwable error = paymentTask.getException();
+            showMessage("Payment Not Completed", error == null
+                    ? "Razorpay could not verify the payment. The order was not confirmed."
+                    : error.getMessage());
+        });
+        Thread paymentThread = new Thread(paymentTask, "razorpay-crop-payment");
+        paymentThread.setDaemon(true);
+        paymentThread.start();
+    });
 
     HBox buttonBox = new HBox(15);
     buttonBox.setAlignment(Pos.CENTER);
@@ -2057,6 +2125,19 @@ private void showCheckoutPayment(
 
 
 // STEP 4 - CONFIRM ORDER
+
+private boolean hasVerifiedCropPayment(CropInfo crop) {
+    return verifiedCropPayment != null
+            && crop.productId.equals(verifiedCropPaymentProductId)
+            && verifiedCropPayment.amountPaise() == Math.round(crop.numericPrice * 100.0);
+}
+
+private String checkoutPaymentLabel(CropInfo crop, String selectedPayment) {
+    if ("UPI".equalsIgnoreCase(selectedPayment) && hasVerifiedCropPayment(crop)) {
+        return "Razorpay " + verifiedCropPayment.method();
+    }
+    return selectedPayment;
+}
 
 private void showCheckoutConfirm(
     CropInfo crop,
@@ -2086,8 +2167,9 @@ private void showCheckoutConfirm(
         subheading("Mobile: " + mobile),
         subheading("Address: " + address),
         subheading("City: " + city),
-        subheading("Payment Method: " + payment),
-        subheading("Payment Status: Pending until payment is verified")
+        subheading("Payment Method: " + checkoutPaymentLabel(crop, payment)),
+        subheading("Payment Status: " + (hasVerifiedCropPayment(crop)
+                && "UPI".equalsIgnoreCase(payment) ? "Paid" : "Pending until payment is verified"))
     );
 
     contentArea.getChildren().add(order);
@@ -2119,8 +2201,20 @@ private void showCheckoutConfirm(
         newOrder.setMobileNumber(mobile);
         newOrder.setDeliveryAddress(address);
         newOrder.setCity(city);
-        newOrder.setPaymentMethod(payment);
-        newOrder.setPaymentStatus("Pending");
+        newOrder.setPaymentMethod(checkoutPaymentLabel(crop, payment));
+        boolean upiPaid = "UPI".equalsIgnoreCase(payment) && hasVerifiedCropPayment(crop);
+        if ("UPI".equalsIgnoreCase(payment) && !upiPaid) {
+            confirmingOrder = false;
+            confirmButton.setDisable(false);
+            confirmButton.setText("Confirm Order");
+            showMessage("Payment Required", "Complete and verify the UPI payment before confirming this order.");
+            return;
+        }
+        newOrder.setPaymentStatus(upiPaid ? "Paid" : "Pending");
+        if (upiPaid) {
+            newOrder.setRazorpayPaymentId(verifiedCropPayment.paymentId());
+            newOrder.setRazorpayOrderId(verifiedCropPayment.orderId());
+        }
         newOrder.setOrderStatus("Pending");
 
         try {
@@ -2132,8 +2226,9 @@ private void showCheckoutConfirm(
                     showMessage("Order Not Saved", error == null ? "Firebase did not confirm the order." : error.getMessage());
                     return;
                 }
-                myOrders.add(new OrderInfo(savedOrder.getOrderId(), crop, name, mobile,
-                    address, city, payment));
+                myOrders.add(new OrderInfo(savedOrder));
+                verifiedCropPayment = null;
+                verifiedCropPaymentProductId = null;
                 showMessage("Order Confirmed", "Your order was saved to Firebase.\nOrder ID: " + savedOrder.getOrderId());
                 showMyOrders();
             }));
@@ -3831,11 +3926,258 @@ applyToChildren.accept(contentArea);
     }
 
     private void showExperts() {
-        showSimplePage("Expert Consultation",
-            "Dr. Anjali Deshmukh",
-            "Senior Agronomist",
-            "Specialisation: Mushrooms, Saffron & Polyhouse",
-            "Book an expert consultation.");
+        if (consultationChatRegistration != null) {
+            consultationChatRegistration.remove();
+            consultationChatRegistration = null;
+        }
+        contentArea.getChildren().clear();
+
+        Button backButton = actionButton("←", () -> {
+            if (centralAIBackNavigation) {
+                switchView("centralAI");
+            } else {
+                switchView("home");
+            }
+        });
+
+        Label avatar = new Label("E");
+        avatar.setAlignment(Pos.CENTER);
+        avatar.setMinSize(44, 44);
+        avatar.setStyle(
+                "-fx-background-color: " + green + ";"
+                + "-fx-background-radius: 22; -fx-text-fill: white;"
+                + "-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        Label chatTitle = new Label("Expert Consultation");
+        chatTitle.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + darkGreen + ";");
+        Label chatStatus = new Label("Chat");
+        chatStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: " + muted + ";");
+        VBox identity = new VBox(2, chatTitle, chatStatus);
+        HBox.setHgrow(identity, Priority.ALWAYS);
+
+        Button voiceCall = actionButton("☎ Voice", () ->
+                startConsultationCall("voice", chatStatus));
+        voiceCall.setAccessibleText("Start voice call");
+        Button videoCall = actionButton("▣ Video", () ->
+                startConsultationCall("video", chatStatus));
+        videoCall.setAccessibleText("Start video call");
+
+        HBox chatHeader = new HBox(12, backButton, avatar, identity, voiceCall, videoCall);
+        chatHeader.setAlignment(Pos.CENTER_LEFT);
+        chatHeader.setPadding(new Insets(14, 18, 14, 18));
+        chatHeader.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.62);"
+                + "-fx-background-radius: 16 16 0 0;"
+                + "-fx-border-color: rgba(54,123,80,0.24);"
+                + "-fx-border-radius: 16 16 0 0;");
+
+        VBox messages = new VBox(10);
+        messages.setPadding(new Insets(16));
+        messages.setFillWidth(true);
+
+        ScrollPane conversation = new ScrollPane(messages);
+        conversation.setFitToWidth(true);
+        conversation.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        conversation.setStyle("-fx-background: #E7F5E5; -fx-background-color: #E7F5E5;");
+        VBox.setVgrow(conversation, Priority.ALWAYS);
+
+        TextField messageField = new TextField();
+        messageField.setPromptText("Type a message");
+        applyInputStyle(messageField);
+        HBox.setHgrow(messageField, Priority.ALWAYS);
+
+        Button sendButton = actionButton("Send", () -> { });
+        Button microphone = actionButton("🎙", () -> { });
+        microphone.setAccessibleText("Record a voice message");
+        microphone.setOnAction(event -> {
+            if (!isRecording) {
+                try {
+                    audioRecorder = new AudioRecordingService();
+                    audioRecorder.startRecording();
+                    isRecording = true;
+                    microphone.setText("■");
+                } catch (Exception error) {
+                    showMessage("Microphone Error", error.getMessage());
+                }
+                return;
+            }
+
+            try {
+                java.io.File audioFile = audioRecorder.stopRecording();
+                isRecording = false;
+                microphone.setDisable(true);
+                microphone.setText("...");
+                String languageCode = switch (selectedAiLanguage) {
+                    case "Marathi" -> "mr";
+                    case "Hindi" -> "hi";
+                    default -> "en";
+                };
+                Task<String> transcription = new Task<>() {
+                    @Override
+                    protected String call() throws Exception {
+                        return speechService.transcribe(audioFile, languageCode);
+                    }
+                };
+                transcription.setOnSucceeded(taskEvent -> {
+                    String spokenText = transcription.getValue();
+                    if (spokenText != null && !spokenText.isBlank()) {
+                        messageField.setText(spokenText.trim());
+                    } else {
+                        showWarning("I couldn't recognize the message. Please try again.");
+                    }
+                    microphone.setDisable(false);
+                    microphone.setText("🎙");
+                    audioFile.delete();
+                });
+                transcription.setOnFailed(taskEvent -> {
+                    Throwable error = transcription.getException();
+                    showMessage("Speech Recognition Error", error == null
+                            ? "Could not transcribe the recording." : error.getMessage());
+                    microphone.setDisable(false);
+                    microphone.setText("🎙");
+                    audioFile.delete();
+                });
+                Thread transcriptionThread = new Thread(transcription, "expert-chat-transcription");
+                transcriptionThread.setDaemon(true);
+                transcriptionThread.start();
+            } catch (Exception error) {
+                isRecording = false;
+                microphone.setText("🎙");
+                microphone.setDisable(false);
+                showMessage("Recording Error", error.getMessage());
+            }
+        });
+
+        String[] targetNursery = {null};
+        String[] conversationId = {null};
+        CallController chatController = null;
+        try {
+            chatController = new CallController();
+        } catch (RuntimeException error) {
+            chatStatus.setText("Chat is unavailable: " + error.getMessage());
+        }
+        CallController activeChatController = chatController;
+        Runnable sendMessage = () -> {
+            String text = messageField.getText().trim();
+            if (text.isEmpty()) return;
+            if (activeChatController == null || targetNursery[0] == null) {
+                chatStatus.setText("Connecting to nursery chat. Please try again in a moment.");
+                return;
+            }
+            activeChatController.sendMessage(conversationId[0], farmerId, "Farmer",
+                    targetNursery[0], text, (saved, error) -> Platform.runLater(() -> {
+                        if (!saved) chatStatus.setText("Message could not be sent: " + error.getMessage());
+                        else messageField.clear();
+                    }));
+        };
+        sendButton.setOnAction(event -> sendMessage.run());
+        messageField.setOnAction(event -> sendMessage.run());
+
+        HBox composer = new HBox(10, messageField, sendButton, microphone);
+        composer.setAlignment(Pos.CENTER_LEFT);
+        composer.setPadding(new Insets(12, 16, 12, 16));
+        composer.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.62);"
+                + "-fx-background-radius: 0 0 16 16;"
+                + "-fx-border-color: rgba(54,123,80,0.24);"
+                + "-fx-border-radius: 0 0 16 16;");
+
+        VBox chatPanel = new VBox(chatHeader, conversation, composer);
+        chatPanel.setMinHeight(520);
+        chatPanel.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(chatPanel, Priority.ALWAYS);
+        contentArea.getChildren().add(chatPanel);
+
+        if (activeChatController != null && farmerId != null) {
+            Task<List<NurseryContact>> loadNursery = new Task<>() {
+                @Override protected List<NurseryContact> call() throws Exception {
+                    return activeChatController.findNurseries();
+                }
+            };
+            loadNursery.setOnSucceeded(event -> {
+                List<NurseryContact> nurseries = loadNursery.getValue();
+                if (nurseries.isEmpty()) {
+                    chatStatus.setText("No nursery account is available for consultation.");
+                    return;
+                }
+                NurseryContact nursery = nurseries.get(0);
+                consultationNurseryId = nursery.id();
+                consultationNurseryName = nursery.name();
+                targetNursery[0] = nursery.id();
+                String first = farmerId.compareTo(nursery.id()) <= 0 ? farmerId : nursery.id();
+                String second = farmerId.compareTo(nursery.id()) <= 0 ? nursery.id() : farmerId;
+                conversationId[0] = "consultation_" + first + "_" + second;
+                chatTitle.setText(nursery.name());
+                chatStatus.setText("Live consultation chat");
+                consultationChatRegistration = activeChatController.listenToConversation(
+                        conversationId[0], updates -> Platform.runLater(() -> {
+                            messages.getChildren().clear();
+                            for (ConsultationMessage update : updates) {
+                                Label bubble = new Label(update.text() == null ? "" : update.text());
+                                bubble.setWrapText(true);
+                                bubble.setMaxWidth(560);
+                                boolean mine = farmerId.equals(update.senderId());
+                                bubble.setStyle("-fx-background-color: "
+                                        + (mine ? "#D1F3C8" : "#FFFFFF")
+                                        + "; -fx-background-radius: 14; -fx-padding: 10 14 10 14;"
+                                        + " -fx-text-fill: #073F2B; -fx-font-size: 14px;");
+                                HBox row = new HBox(bubble);
+                                row.setAlignment(mine ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+                                messages.getChildren().add(row);
+                            }
+                            conversation.setVvalue(1.0);
+                        }), error -> Platform.runLater(() ->
+                                chatStatus.setText("Chat connection failed: " + error.getMessage())));
+            });
+            loadNursery.setOnFailed(event -> chatStatus.setText("Could not connect to nursery chat: "
+                    + loadNursery.getException().getMessage()));
+            Thread chatLoader = new Thread(loadNursery, "connect-nursery-chat");
+            chatLoader.setDaemon(true);
+            chatLoader.start();
+        }
+    }
+
+    private void startConsultationCall(String callType, Label status) {
+        status.setText("Calling nursery...");
+        if (consultationNurseryId != null) {
+            placeConsultationCall(callType, consultationNurseryId, consultationNurseryName, status);
+            return;
+        }
+        Task<List<NurseryContact>> findNursery = new Task<>() {
+            @Override protected List<NurseryContact> call() throws Exception {
+                return new CallController().findNurseries();
+            }
+        };
+        findNursery.setOnSucceeded(event -> {
+            List<NurseryContact> nurseries = findNursery.getValue();
+            if (nurseries.isEmpty()) {
+                status.setText("No nursery account is available for calling.");
+                return;
+            }
+            NurseryContact nursery = nurseries.get(0);
+            consultationNurseryId = nursery.id();
+            consultationNurseryName = nursery.name();
+            placeConsultationCall(callType, nursery.id(), nursery.name(), status);
+        });
+        findNursery.setOnFailed(event -> status.setText("Could not reach nursery: "
+                + findNursery.getException().getMessage()));
+        Thread callThread = new Thread(findNursery, "start-nursery-call");
+        callThread.setDaemon(true);
+        callThread.start();
+    }
+
+    private void placeConsultationCall(String callType, String nurseryId,
+            String nurseryName, Label status) {
+        String room = "agroplus-" + java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        try {
+            new CallController().startCall(farmerId, nurseryId, callType, room, (saved, error) -> {
+                if (!saved) Platform.runLater(() -> status.setText("Call could not be sent: " + error.getMessage()));
+            });
+            CallWindow.openRoom(room, callType);
+            status.setText("Calling " + nurseryName + "...");
+        } catch (RuntimeException error) {
+            status.setText("Call could not start: " + error.getMessage());
+        }
     }
 
     
@@ -3872,22 +4214,10 @@ applyToChildren.accept(contentArea);
             actionButton("Get Recommendations  →", () -> openCentralAIAssistantSection("ai"))
         );
 
-        VBox weatherCard = panel("☀  Weather & Irrigation Advice");
-        weatherCard.getChildren().addAll(
-            subheading("Check weather information and open your irrigation guidance."),
-            actionButton("View Weather Help  →", () -> openCentralAIAssistantSection("weather"))
-        );
-
         VBox cropHealthCard = panel("🌿  Crop Health Support");
         cropHealthCard.getChildren().addAll(
             subheading("Upload a crop photo for AI disease and fertilizer guidance."),
             actionButton("Check Crop Health  →", () -> openCentralAIAssistantSection("cropHealth")));
-
-        VBox schemesCard = panel("🏛  Government Scheme Help");
-        schemesCard.getChildren().addAll(
-            subheading("Explore farmer schemes, eligibility information and application guidance."),
-            actionButton("Explore Schemes  →", () -> openCentralAIAssistantSection("schemes"))
-        );
 
         VBox expertCard = panel("👨‍🌾  Expert Consultation");
         expertCard.getChildren().addAll(
@@ -3897,10 +4227,8 @@ applyToChildren.accept(contentArea);
 
         helpGrid.add(chatCard, 0, 0);
         helpGrid.add(recommendationCard, 1, 0);
-        helpGrid.add(weatherCard, 0, 1);
-        helpGrid.add(cropHealthCard, 1, 1);
-        helpGrid.add(schemesCard, 0, 2);
-        helpGrid.add(expertCard, 1, 2);
+        helpGrid.add(cropHealthCard, 0, 1);
+        helpGrid.add(expertCard, 1, 1);
 
         javafx.scene.layout.ColumnConstraints firstColumn =
             new javafx.scene.layout.ColumnConstraints();
@@ -3956,6 +4284,12 @@ applyToChildren.accept(contentArea);
         question.setPromptText("Ask your farming question...");
         HBox.setHgrow(question, Priority.ALWAYS);
 
+        Button microphone = actionButton("Tap to Speak", () -> {});
+        Button readAnswer = actionButton("Read Latest Answer", () -> {});
+        Button stopSpeaking = actionButton("Stop Speaking", () -> {});
+        stopSpeaking.setDisable(true);
+        boolean[] autoSpeakNextAnswer = {false};
+
         Button send = actionButton("Send", () -> { });
         send.setOnAction(actionEvent -> {
             String prompt = question.getText().trim();
@@ -3968,6 +4302,7 @@ applyToChildren.accept(contentArea);
             chatLog.appendText("You: " + prompt + "\n\n");
             question.clear();
             send.setDisable(true);
+            microphone.setDisable(true);
             List<GroqAIService.ChatMessage> requestConversation = List.copyOf(aiChatHistory);
             String responseLanguage = selectedAiLanguage;
 
@@ -3983,7 +4318,12 @@ applyToChildren.accept(contentArea);
                 latestAiResponseLanguage = responseLanguage;
                 chatLog.appendText("KrushiNext AI: " + answer + "\n\n");
                 send.setDisable(false);
+                microphone.setDisable(false);
                 chatLog.positionCaret(chatLog.getLength());
+                if (autoSpeakNextAnswer[0]) {
+                    autoSpeakNextAnswer[0] = false;
+                    speakAIAnswer(answer, readAnswer, stopSpeaking);
+                }
             });
             task.setOnFailed(failureEvent -> {
                 Throwable failure = task.getException();
@@ -3992,6 +4332,8 @@ applyToChildren.accept(contentArea);
                         : failure.getMessage();
                 chatLog.appendText("KrushiNext AI: " + message + "\n\n");
                 send.setDisable(false);
+                microphone.setDisable(false);
+                autoSpeakNextAnswer[0] = false;
                 chatLog.positionCaret(chatLog.getLength());
             });
             Thread thread = new Thread(task, "groq-farming-chat");
@@ -3999,51 +4341,13 @@ applyToChildren.accept(contentArea);
             thread.start();
         });
 
-        Button microphone = actionButton("Tap to Speak", () -> {});
-        Button readAnswer = actionButton("Read Latest Answer", () -> {});
-        Button stopSpeaking = actionButton("Stop Speaking", () -> {});
-        stopSpeaking.setDisable(true);
         readAnswer.setOnAction(event -> {
             String answer = latestAIReply();
             if (answer == null) {
                 showWarning("There is no AI response to read yet.");
                 return;
             }
-
-            String responseLanguage = latestAiResponseLanguage;
-            TextToSpeechService.Playback playback =
-                    textToSpeechService.createPlayback(answer, responseLanguage);
-            readAnswer.setDisable(true);
-            stopSpeaking.setDisable(false);
-            stopSpeaking.setOnAction(stopEvent -> {
-                playback.stop();
-                stopSpeaking.setDisable(true);
-            });
-            Task<Void> speechTask = new Task<>() {
-                @Override
-                protected Void call() throws Exception {
-                    playback.speak();
-                    return null;
-                }
-            };
-            speechTask.setOnSucceeded(speechEvent -> {
-                readAnswer.setDisable(false);
-                stopSpeaking.setDisable(true);
-            });
-            speechTask.setOnFailed(failureEvent -> {
-                Throwable failure = speechTask.getException();
-                String message = failure == null || failure.getMessage() == null
-                        ? "Unable to read the AI response aloud."
-                        : failure.getMessage();
-                readAnswer.setDisable(false);
-                stopSpeaking.setDisable(true);
-                if (!playback.wasStopped()) {
-                    showMessage("Speech Playback Error", message);
-                }
-            });
-            Thread speechThread = new Thread(speechTask, "ai-response-speech");
-            speechThread.setDaemon(true);
-            speechThread.start();
+            speakAIAnswer(answer, readAnswer, stopSpeaking);
         });
         microphone.setOnAction(event -> {
 
@@ -4112,12 +4416,22 @@ applyToChildren.accept(contentArea);
 
                     String recognizedText = speechTask.getValue();
 
-                    question.setText(recognizedText);
+                    if (recognizedText == null || recognizedText.isBlank()) {
+                        microphone.setText("Tap to Speak");
+                        microphone.setDisable(false);
+                        showWarning("I couldn't recognize the question. Please try speaking again.");
+                        audioFile.delete();
+                        return;
+                    }
+
+                    question.setText(recognizedText.trim());
 
                     microphone.setText("Tap to Speak");
                     microphone.setDisable(false);
 
                     audioFile.delete();
+                    autoSpeakNextAnswer[0] = true;
+                    send.fire();
 
                 });
 
@@ -4168,6 +4482,45 @@ applyToChildren.accept(contentArea);
             questionRow
         );
         contentArea.getChildren().add(voice);
+    }
+
+    private void speakAIAnswer(
+            String answer,
+            Button readAnswer,
+            Button stopSpeaking) {
+        TextToSpeechService.Playback playback =
+                textToSpeechService.createPlayback(answer, latestAiResponseLanguage);
+        readAnswer.setDisable(true);
+        stopSpeaking.setDisable(false);
+        stopSpeaking.setOnAction(stopEvent -> {
+            playback.stop();
+            stopSpeaking.setDisable(true);
+        });
+        Task<Void> speechTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                playback.speak();
+                return null;
+            }
+        };
+        speechTask.setOnSucceeded(speechEvent -> {
+            readAnswer.setDisable(false);
+            stopSpeaking.setDisable(true);
+        });
+        speechTask.setOnFailed(failureEvent -> {
+            Throwable failure = speechTask.getException();
+            String message = failure == null || failure.getMessage() == null
+                    ? "Unable to read the AI response aloud."
+                    : failure.getMessage();
+            readAnswer.setDisable(false);
+            stopSpeaking.setDisable(true);
+            if (!playback.wasStopped()) {
+                showMessage("Speech Playback Error", message);
+            }
+        });
+        Thread speechThread = new Thread(speechTask, "ai-response-speech");
+        speechThread.setDaemon(true);
+        speechThread.start();
     }
 
     private String latestAIReply() {

@@ -74,7 +74,7 @@ public final class GroqAIService {
         if (answer.isEmpty()) {
             throw new IllegalStateException("Groq returned an empty response. Please try again.");
         }
-        return answer;
+        return plainText(answer);
     }
 
     private String systemPrompt(String language) {
@@ -83,12 +83,30 @@ public final class GroqAIService {
                 : language;
         return "You are KrushiNext, a practical farming assistant for farmers in India. "
                 + "Reply in " + responseLanguage + ". Use clear, concise, actionable advice. "
+                + "Format replies as plain text with readable paragraphs and numbered or bulleted lists. "
+                + "Do not use Markdown markers such as asterisks, hashes, backticks, or pipe tables. "
                 + "Ask for missing crop, location, soil, or symptom details when needed. "
                 + "For pesticide or fertilizer advice, avoid inventing exact doses; recommend "
                 + "following the product label and local agricultural guidance. For severe crop "
                 + "disease or financial/legal scheme eligibility, state uncertainty and suggest "
                 + "a local agriculture officer or official source. Do not claim to have checked "
                 + "live weather, prices, or government records unless they are provided in chat.";
+    }
+
+    private String plainText(String answer) {
+        return answer
+                .replaceAll("(?m)^\\s*\\|?\\s*:?-{3,}.*$", "")
+                .replaceAll("\\*\\*|__|`", "")
+                .replaceAll("(?m)^\\s*#{1,6}\\s*", "")
+                .replaceAll("(?m)^\\s*[-*+]\\s+", "• ")
+                .replaceAll("(?m)^\\s*>\\s?", "")
+                .replaceAll("\\[([^\\]]+)\\]\\([^)]+\\)", "$1")
+                .replaceAll("(?m)^\\s*\\|\\s*", "")
+                .replaceAll("\\|\\s*(?=\\n|$)", "")
+                .replace("|", " • ")
+                .replace("*", "")
+                .replaceAll("\\n[ \\t]*\\n(?:[ \\t]*\\n)+", "\n\n")
+                .trim();
     }
 
     private String errorFor(int statusCode, JSONObject result) {

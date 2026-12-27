@@ -34,9 +34,7 @@ public class AdminPage extends Application {
         private Label activeNavItem;
         private FarmerManagementPage farmerManagementPage;
         private AdminNurseryManagement nurseryManagementPage;
-        private AdminAccountVerification accountVerificationPage;
         private AdminCropProgress cropProgressPage;
-        private AdminBuybackAgreements buybackPage;
         private AdminOrderPayments orderPaymentsPage;
         private AdminNotifications notificationsPage;
         private AdminSettings settingsPage;
@@ -186,9 +184,7 @@ KrushiNextTheme.applySidebar(sidebar);
                                 "⌂   Dashboard",
                                 "🚜   Farmer Management",
                                 "🌱   Nursery Management",
-                                "✓   Account Verification",
                                 "▥   Crop Progress",
-                                "🤝   Buyback Agreements",
                                 "🛒   Orders & Payments",
                                 "♧   Notifications",
                                 "⚙   Settings",
@@ -198,7 +194,7 @@ KrushiNextTheme.applySidebar(sidebar);
 
     if (i == 0) sidebar.getChildren().add(createSidebarHeading("OVERVIEW"));
     if (i == 1) sidebar.getChildren().add(createSidebarHeading("MANAGEMENT"));
-    if (i == 7) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
+    if (i == 5) sidebar.getChildren().add(createSidebarHeading("ADMIN TOOLS"));
 
     Label item = new Label(menuItems[i]);
 
@@ -280,15 +276,7 @@ item.setOnMouseClicked(e -> {
         );
 
     }
-    else if (item.getText().contains("Account Verification")) {
-
-    if (accountVerificationPage == null) {
-        accountVerificationPage = new AdminAccountVerification();
-    }
-
-    showPage(accountVerificationPage.getPageContent());
-}
-else if (item.getText().contains("Crop Progress")) {
+    else if (item.getText().contains("Crop Progress")) {
 
     if (cropProgressPage == null) {
 
@@ -297,32 +285,6 @@ else if (item.getText().contains("Crop Progress")) {
     }
 
     showPage(cropProgressPage.getPageContent());
-
-}
-else if (item.getText().contains("Buyback Agreements")) {
-
-    System.out.println("Buyback Clicked!");
-
-    try {
-
-
-        if (buybackPage == null) {
-
-            buybackPage = new AdminBuybackAgreements();
-
-        }
-
-        showPage(
-                buybackPage.getPageContent()
-        );
-
-        System.out.println("Buyback Page Opened!");
-
-    } catch (Exception ex) {
-
-        ex.printStackTrace();
-
-    }
 
 }
 else if (item.getText().contains("Orders & Payments")) {
@@ -599,9 +561,7 @@ else if (item.getText().contains("Settings")) {
                                 createStatisticsCards(),
                                 createLineChart(),
                                 createUserDistribution(),
-                                createQuickActions(),
-                                createRecentRegistrations(),
-                                createUpcomingFarmVisits());
+                                createRecentRegistrations());
 
                 Label footer = new Label(
                                 "© 2026 KrushiNext | Grow Smarter, Farm Greener.");
@@ -812,15 +772,12 @@ hideTableScrollBars(table);
 
                                 { "👥", "1,248", "Total Users", "+5%", "#E5F6E5" },
 
-                                { "◷", "124", "Pending Approvals", "+12%", "#FFF5D9" },
 
                                 { "🌱", "36", "Total Crops", "+1%", "#E5F6E5" },
 
-                                { "▦", "42", "Scheduled Visits", "+8%", "#E5F0FF" },
 
                                 { "🛒", "820", "Completed Transactions", "+12%", "#F0E9FC" },
 
-                                { "🤝", "18", "Buyback Agreements", "+3%", "#E5F6EF" }
                 };
 
                 for (int i = 0; i < cardData.length; i++) {

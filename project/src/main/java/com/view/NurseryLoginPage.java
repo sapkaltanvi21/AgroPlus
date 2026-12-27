@@ -556,10 +556,10 @@ public class NurseryLoginPage {
             "Creating Account..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<AuthController> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected AuthController call() {
 
                 AuthController auth = new AuthController();
 
@@ -594,7 +594,7 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                return auth;
             }
         };
 
@@ -669,10 +669,10 @@ public class NurseryLoginPage {
             "Please Wait..."
         );
 
-        Task<Boolean> task = new Task<>() {
+        Task<AuthController> task = new Task<>() {
 
             @Override
-            protected Boolean call() {
+            protected AuthController call() {
 
                 AuthController auth = new AuthController();
 
@@ -710,7 +710,7 @@ public class NurseryLoginPage {
                     );
                 }
 
-                return true;
+                return auth;
             }
         };
 
@@ -725,7 +725,7 @@ public class NurseryLoginPage {
             // DIRECTLY OPEN NURSERY DASHBOARD
 
             NurseryDashboard dashboard =
-                new NurseryDashboard();
+                new NurseryDashboard(task.getValue());
 
             dashboard.show(primaryStage);
 

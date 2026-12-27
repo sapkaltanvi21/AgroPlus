@@ -1,34 +1,36 @@
 package com.service;
 
-import java.io.IOException;
-import java.io.OutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Base64;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+import javafx.application.Platform;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import org.json.JSONObject;
 
 public final class TextToSpeechService {
 
-    private static final String POWERSHELL_SCRIPT =
-            "$ErrorActionPreference = 'Stop'; "
-            + "try { "
-            + "Add-Type -AssemblyName System.Speech; "
-            + "$language = [Console]::In.ReadLine(); "
-            + "$text = [Text.Encoding]::UTF8.GetString("
-            + "[Convert]::FromBase64String([Console]::In.ReadToEnd())); "
-            + "$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-            + "$voice = $synth.GetInstalledVoices() | "
-            + "Where-Object { $_.Enabled -and "
-            + "$_.VoiceInfo.Culture.Name.StartsWith($language) } | "
-            + "Select-Object -First 1; "
-            + "if ($null -eq $voice) { "
-            + "throw ('No installed speech voice supports language: ' + $language) "
-            + "}; "
-            + "$synth.SelectVoice($voice.VoiceInfo.Name); "
-            + "$synth.Speak($text); "
-            + "} catch { "
-            + "[Console]::Error.WriteLine($_.Exception.Message); "
-            + "exit 1 "
-            + "}";
+    private static final String API_URL = "https://api.sarvam.ai/text-to-speech";
+    private static final String MODEL_ID = "bulbul:v3";
+    // Paste your Sarvam API key here.
+    private static final String API_KEY = "sk_6k1y6bhw_5a7aWl2EDadTh8apDwWrEmv3";
+    private static final int MAX_TEXT_LENGTH = 2500;
+
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(20))
+            .build();
 
     public Playback createPlayback(String text, String language) {
         if (text == null || text.isBlank()) {
@@ -36,82 +38,182 @@ public final class TextToSpeechService {
         }
 
         String languageCode = switch (language) {
-            case "English" -> "en";
-            case "Marathi" -> "mr";
-            case "Hindi" -> "hi";
+            case "English" -> "en-IN";
+            case "Marathi" -> "mr-IN";
+            case "Hindi" -> "hi-IN";
             default -> throw new IllegalArgumentException("Unsupported speech language.");
         };
-
         return new Playback(text, languageCode);
     }
 
-    public static final class Playback {
+    public final class Playback {
         private final String text;
         private final String languageCode;
         private final AtomicBoolean stopped = new AtomicBoolean();
-        private volatile Process process;
+        private volatile MediaPlayer mediaPlayer;
+        private volatile CountDownLatch playbackFinished;
 
         private Playback(String text, String languageCode) {
             this.text = text;
             this.languageCode = languageCode;
         }
 
-        public void speak() throws IOException, InterruptedException {
+        public void speak() throws Exception {
+            if (stopped.get()) {
+                return;
+            }
+            if (API_KEY.startsWith("PASTE_")) {
+                throw new IllegalStateException(
+                        "Paste your Sarvam API key into TextToSpeechService.java first.");
+            }
+            for (String part : splitText(text)) {
+                if (stopped.get()) {
+                    return;
+                }
+                synthesizeAndPlay(part);
+            }
+        }
+
+        private void synthesizeAndPlay(String part) throws Exception {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(API_URL))
+                    .timeout(Duration.ofSeconds(120))
+                    .header("api-subscription-key", API_KEY)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(new JSONObject()
+                            .put("text", part)
+                            .put("language_code", languageCode)
+                            .put("model", MODEL_ID)
+                            .put("speaker", speakerForLanguage())
+                            .put("output_audio_codec", "mp3")
+                            .toString()))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(
+                    request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                throw new IllegalStateException(apiError(response));
+            }
             if (stopped.get()) {
                 return;
             }
 
-            String encodedScript = Base64.getEncoder().encodeToString(
-                    POWERSHELL_SCRIPT.getBytes(StandardCharsets.UTF_16LE));
-            Process currentProcess = new ProcessBuilder(
-                    "powershell.exe",
-                    "-NoProfile",
-                    "-NonInteractive",
-                    "-EncodedCommand",
-                    encodedScript)
-                    .redirectErrorStream(true)
-                    .start();
-            process = currentProcess;
-
+            JSONObject result = new JSONObject(response.body());
+            if (result.optJSONArray("audios") == null
+                    || result.getJSONArray("audios").isEmpty()) {
+                throw new IllegalStateException("Sarvam returned no speech audio.");
+            }
+            byte[] audio = Base64.getDecoder().decode(
+                    result.getJSONArray("audios").getString(0));
+            Path audioFile = Files.createTempFile("krushinext-speech-", ".mp3");
             try {
-                if (stopped.get()) {
-                    currentProcess.destroyForcibly();
-                    return;
-                }
-
-                byte[] encodedText = Base64.getEncoder()
-                        .encode(text.getBytes(StandardCharsets.UTF_8));
-                try (OutputStream input = currentProcess.getOutputStream()) {
-                    input.write((languageCode + System.lineSeparator())
-                            .getBytes(StandardCharsets.US_ASCII));
-                    input.write(encodedText);
-                }
-
-                String output = new String(
-                        currentProcess.getInputStream().readAllBytes(),
-                        StandardCharsets.UTF_8).trim();
-                int exitCode = currentProcess.waitFor();
-                if (stopped.get()) {
-                    return;
-                }
-                if (exitCode != 0) {
-                    throw new IllegalStateException(output.isBlank()
-                            ? "Unable to read the AI response aloud."
-                            : output);
-                }
-            } catch (IOException | InterruptedException exception) {
-                currentProcess.destroyForcibly();
-                throw exception;
+                Files.write(audioFile, audio);
+                playAudio(audioFile);
             } finally {
-                process = null;
+                Files.deleteIfExists(audioFile);
+            }
+        }
+
+        private List<String> splitText(String value) {
+            List<String> parts = new ArrayList<>();
+            String remaining = value.strip();
+            while (remaining.length() > MAX_TEXT_LENGTH) {
+                int end = MAX_TEXT_LENGTH;
+                int boundary = Math.max(remaining.lastIndexOf('\n', end),
+                        Math.max(remaining.lastIndexOf(". ", end),
+                        Math.max(remaining.lastIndexOf("? ", end),
+                        Math.max(remaining.lastIndexOf("! ", end),
+                                remaining.lastIndexOf(' ', end)))));
+                if (boundary >= MAX_TEXT_LENGTH / 2) {
+                    end = boundary + (remaining.charAt(boundary) == ' ' ? 1 : 0);
+                }
+                if (end > 0 && end < remaining.length()
+                        && Character.isHighSurrogate(remaining.charAt(end - 1))
+                        && Character.isLowSurrogate(remaining.charAt(end))) {
+                    end--;
+                }
+                parts.add(remaining.substring(0, end).strip());
+                remaining = remaining.substring(end).strip();
+            }
+            if (!remaining.isEmpty()) {
+                parts.add(remaining);
+            }
+            return parts;
+        }
+
+        private String speakerForLanguage() {
+            return switch (languageCode) {
+                case "en-IN" -> "ishita";
+                case "mr-IN" -> "ritu";
+                case "hi-IN" -> "priya";
+                default -> throw new IllegalStateException("Unsupported speech language.");
+            };
+        }
+
+        private String apiError(HttpResponse<String> response) {
+            try {
+                String message = new JSONObject(response.body())
+                        .optJSONObject("error")
+                        .optString("message", "");
+                if (!message.isBlank()) {
+                    return "Sarvam TTS failed: " + message;
+                }
+            } catch (RuntimeException ignored) {
+                // Use a concise status message if the API did not return its usual JSON error.
+            }
+            return "Sarvam TTS request failed (HTTP " + response.statusCode() + ").";
+        }
+
+        private void playAudio(Path audioFile) throws InterruptedException {
+            CountDownLatch finished = new CountDownLatch(1);
+            AtomicReference<String> playbackError = new AtomicReference<>();
+            playbackFinished = finished;
+            Platform.runLater(() -> {
+                if (stopped.get()) {
+                    finished.countDown();
+                    return;
+                }
+                try {
+                    MediaPlayer player = new MediaPlayer(
+                            new Media(audioFile.toUri().toString()));
+                    mediaPlayer = player;
+                    player.setOnEndOfMedia(() -> {
+                        player.dispose();
+                        mediaPlayer = null;
+                        finished.countDown();
+                    });
+                    player.setOnError(() -> {
+                        playbackError.set(player.getError() == null
+                                ? "JavaFX could not play the generated speech audio."
+                                : player.getError().getMessage());
+                        player.dispose();
+                        mediaPlayer = null;
+                        finished.countDown();
+                    });
+                    player.play();
+                } catch (RuntimeException exception) {
+                    playbackError.set(exception.getMessage());
+                    finished.countDown();
+                }
+            });
+            finished.await();
+            if (!stopped.get() && playbackError.get() != null) {
+                throw new IllegalStateException(playbackError.get());
             }
         }
 
         public void stop() {
             stopped.set(true);
-            Process currentProcess = process;
-            if (currentProcess != null && currentProcess.isAlive()) {
-                currentProcess.destroyForcibly();
+            MediaPlayer currentPlayer = mediaPlayer;
+            if (currentPlayer != null) {
+                Platform.runLater(() -> {
+                    currentPlayer.stop();
+                    currentPlayer.dispose();
+                    mediaPlayer = null;
+                    CountDownLatch finished = playbackFinished;
+                    if (finished != null) {
+                        finished.countDown();
+                    }
+                });
             }
         }
 

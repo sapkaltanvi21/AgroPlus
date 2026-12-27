@@ -18,12 +18,6 @@ public class AdminSettings {
 
     private ComboBox<String> languageBox;
     private ComboBox<String> dateFormatBox;
-
-    private CheckBox farmerNotification;
-    private CheckBox verificationNotification;
-    private CheckBox orderNotification;
-    private CheckBox paymentNotification;
-
     // =====================================
     // MAIN PAGE
     // =====================================
@@ -40,7 +34,6 @@ public class AdminSettings {
                 createPageHeader(),
                 createProfileSection(),
                 createGeneralSettings(),
-                createNotificationSettings(),
                 createSecuritySettings(),
                 createFooter()
         );
@@ -272,73 +265,6 @@ public class AdminSettings {
         card.getChildren().addAll(
                 heading,
                 grid,
-                saveButton
-        );
-
-        return card;
-    }
-
-    // =====================================
-    // NOTIFICATION SETTINGS
-    // =====================================
-
-    private VBox createNotificationSettings() {
-
-        VBox card = createCard();
-
-        Label heading = createSectionTitle(
-                "🔔  Notification Preferences"
-        );
-
-        farmerNotification = createCheckBox(
-                "New Farmer Registration"
-        );
-
-        verificationNotification = createCheckBox(
-                "Account Verification"
-        );
-
-        orderNotification = createCheckBox(
-                "New Orders"
-        );
-
-        paymentNotification = createCheckBox(
-                "Payment Updates"
-        );
-
-        farmerNotification.setSelected(true);
-
-        verificationNotification.setSelected(true);
-
-        orderNotification.setSelected(true);
-
-        paymentNotification.setSelected(true);
-
-        VBox options = new VBox(13);
-
-        options.getChildren().addAll(
-                createNotificationRow(farmerNotification),
-                createNotificationRow(verificationNotification),
-                createNotificationRow(orderNotification),
-                createNotificationRow(paymentNotification)
-        );
-
-        Button saveButton = createButton(
-                "Save Preferences"
-        );
-
-        saveButton.setOnAction(e -> {
-
-            showMessage(
-                    "Success",
-                    "Notification preferences saved successfully."
-            );
-
-        });
-
-        card.getChildren().addAll(
-                heading,
-                options,
                 saveButton
         );
 
