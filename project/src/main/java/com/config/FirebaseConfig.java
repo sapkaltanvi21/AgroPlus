@@ -47,7 +47,20 @@ public class FirebaseConfig {
             return classpathCredentials;
         }
 
+        String serviceAccountFile =
+                "krushinext-15d2c-firebase-adminsdk-fbsvc-5312dd0203.json";
+        classpathCredentials = FirebaseConfig.class.getClassLoader()
+                .getResourceAsStream(serviceAccountFile);
+        if (classpathCredentials != null) {
+            return classpathCredentials;
+        }
+
         Path localCredentials = Path.of("project", "src", "main", "resources", "krushinext.json");
+        if (Files.isRegularFile(localCredentials)) {
+            return new FileInputStream(localCredentials.toFile());
+        }
+
+        localCredentials = Path.of("project", "src", "main", "resources", serviceAccountFile);
         if (Files.isRegularFile(localCredentials)) {
             return new FileInputStream(localCredentials.toFile());
         }

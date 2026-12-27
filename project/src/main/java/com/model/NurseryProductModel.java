@@ -16,6 +16,7 @@ public class NurseryProductModel {
     private String growingConditions;
     private String guideSource;
     private boolean guideVerified;
+    private String nurseryUid;
 
     public NurseryProductModel() {
     }
@@ -137,4 +138,6 @@ public class NurseryProductModel {
     public void setGuideSource(String guideSource) { this.guideSource = guideSource; }
     public boolean isGuideVerified() { return guideVerified; }
     public void setGuideVerified(boolean guideVerified) { this.guideVerified = guideVerified; }
+    public String getNurseryUid() { return nurseryUid; }
+    public void setNurseryUid(String nurseryUid) { this.nurseryUid = nurseryUid; }
 }

@@ -3,6 +3,8 @@ package com.service;
 import java.util.function.BiConsumer;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 
@@ -37,6 +39,41 @@ public class NurseryProductService {
                 onFailure.accept(error);
             }
         }, CALLBACK_EXECUTOR);
+    }
+
+    /** Streams only products owned by the currently logged-in nursery. */
+    public ListenerRegistration listenToNurseryProducts(String nurseryUid,
+            BiConsumer<List<NurseryProductModel>, Throwable> listener) {
+        if (nurseryUid == null || nurseryUid.isBlank()) {
+            listener.accept(List.of(), new IllegalStateException("The logged-in nursery ID is unavailable."));
+            return () -> { };
+        }
+        AtomicBoolean active = new AtomicBoolean(true);
+        ListenerRegistration registration = db.collection("nursery_products").addSnapshotListener((snapshot, error) -> {
+            if (!active.get()) return;
+            if (error != null) {
+                listener.accept(List.of(), error);
+                return;
+            }
+            if (snapshot == null) return;
+            List<NurseryProductModel> products = new java.util.ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                Map<String, Object> data = document.getData();
+                if (data == null || !belongsToNursery(data, nurseryUid)) continue;
+                NurseryProductModel product = document.toObject(NurseryProductModel.class);
+                if (product != null) products.add(product);
+            }
+            listener.accept(products, null);
+        });
+        return () -> { active.set(false); registration.remove(); };
+    }
+
+    private static boolean belongsToNursery(Map<String, Object> values, String nurseryUid) {
+        for (String field : List.of("nurseryUid", "nurseryId", "ownerUid", "userId", "uid")) {
+            Object owner = values.get(field);
+            if (owner != null && nurseryUid.equals(String.valueOf(owner))) return true;
+        }
+        return false;
     }
 
     public void fetchProduct(String productId, BiConsumer<NurseryProductModel, Throwable> callback) {

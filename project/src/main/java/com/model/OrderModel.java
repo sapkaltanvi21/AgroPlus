@@ -8,6 +8,8 @@ public class OrderModel {
     private String documentId;
     private String orderId;
     private String productId;
+    private String nurseryId;
+    private String nurseryName;
     private String farmerId;
     private String cropName;
     private String cropImageUrl;
@@ -29,6 +31,8 @@ public class OrderModel {
         Map<String, Object> values = new LinkedHashMap<>();
         values.put("orderId", orderId);
         values.put("productId", productId);
+        values.put("nurseryId", nurseryId);
+        values.put("nurseryName", nurseryName);
         values.put("farmerId", farmerId);
         values.put("cropName", cropName);
         values.put("cropImageUrl", cropImageUrl);
@@ -52,6 +56,10 @@ public class OrderModel {
     public void setOrderId(String orderId) { this.orderId = orderId; }
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
+    public String getNurseryId() { return nurseryId; }
+    public void setNurseryId(String nurseryId) { this.nurseryId = nurseryId; }
+    public String getNurseryName() { return nurseryName; }
+    public void setNurseryName(String nurseryName) { this.nurseryName = nurseryName; }
     public String getFarmerId() { return farmerId; }
     public void setFarmerId(String farmerId) { this.farmerId = farmerId; }
     public String getCropName() { return cropName; }

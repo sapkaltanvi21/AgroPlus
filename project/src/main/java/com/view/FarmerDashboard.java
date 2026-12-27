@@ -6,7 +6,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import com.controller.AuthController;
 import com.controller.GrowthController;
 import com.controller.FarmerDataController;
@@ -45,10 +47,14 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.stage.WindowEvent;
 import javafx.scene.shape.SVGPath;
 import com.controller.WeatherController;
 import com.controller.NurseryProductController;
 import com.controller.OrderController;
+import com.controller.CropFeedbackController;
+import com.google.cloud.firestore.ListenerRegistration;
+import com.model.CropFeedbackModel;
 import com.model.OrderModel;
 import com.model.NurseryProductModel;
 import com.model.WeatherModel;
@@ -71,6 +77,7 @@ public class FarmerDashboard {
     private final NurseryProductController nurseryProductController =
         new NurseryProductController();
     private final OrderController orderController = new OrderController();
+    private final CropFeedbackController cropFeedbackController = new CropFeedbackController();
     private final String farmerId;
     private boolean confirmingOrder;
     private Label notificationBadge;
@@ -78,6 +85,16 @@ public class FarmerDashboard {
     private GrowthController growthController;
     private FarmerDataController farmerDataController;
     private final List<OrderInfo> myOrders = new ArrayList<>();
+    private ListenerRegistration myOrdersListener;
+    private ListenerRegistration deliveryStatusesListener;
+    private ListenerRegistration farmerFeedbackListener;
+    private final Map<String, String> deliveryStatusesByOrderId = new HashMap<>();
+    private final Map<String, CropFeedbackModel> reviewsByOrderId = new HashMap<>();
+    private final Map<String, CropFeedbackModel.NurseryIdentity> nurseryByProductId = new HashMap<>();
+    private final Set<String> nurseryLookupInFlight = new HashSet<>();
+    private long myOrdersListenerGeneration;
+    private boolean myOrdersPageVisible;
+    private boolean cropReviewFormOpen;
 
     public FarmerDashboard() {
         this(null);
@@ -115,6 +132,7 @@ public class FarmerDashboard {
         String harvesting;
         String description;
         String productId;
+        String nurseryUid;
         String variety;
         int stock;
         double numericPrice;
@@ -142,14 +160,17 @@ public class FarmerDashboard {
 
         CropInfo(String productId, NurseryProductModel product) {
             this.productId = productId;
+            this.nurseryUid = product.getNurseryUid();
             this.name = product.getName() == null ? "Unnamed Crop" : product.getName();
             this.variety = product.getVariety() == null ? "" : product.getVariety();
             this.stock = product.getQuantity();
             this.numericPrice = product.getPrice();
             this.price = "₹" + String.format("%.2f", product.getPrice());
             this.image = product.getImageUrl();
-            this.season = product.getSuitableSeason();
-            this.temperature = product.getTemperatureRange();
+            this.season = product.getSuitableSeason() == null || product.getSuitableSeason().isBlank()
+                    ? "Not provided" : product.getSuitableSeason();
+            this.temperature = product.getTemperatureRange() == null || product.getTemperatureRange().isBlank()
+                    ? "Not provided" : product.getTemperatureRange();
             this.investment = "See nursery details";
             this.duration = "Varies";
             this.soil = product.getGrowingConditions();
@@ -162,6 +183,8 @@ public class FarmerDashboard {
     }
 
     private static class OrderInfo {
+        final String documentId;
+        final String productId;
         final String orderId;
         final String cropName;
         final String image;
@@ -173,10 +196,15 @@ public class FarmerDashboard {
         final String city;
         final String payment;
         final String paymentStatus;
-        final String status;
+        String nurseryId;
+        String nurseryName;
+        String status;
+        final int quantity;
 
         OrderInfo(String orderId, CropInfo crop, String buyerName, String mobile,
                   String address, String city, String payment) {
+            this.documentId = "";
+            this.productId = crop.productId;
             this.orderId = orderId;
             this.cropName = crop.name;
             this.image = crop.image;
@@ -189,9 +217,14 @@ public class FarmerDashboard {
             this.payment = payment;
             this.paymentStatus = "Pending";
             this.status = "Pending";
+            this.quantity = 1;
+            this.nurseryId = "";
+            this.nurseryName = "Loading nursery...";
         }
 
         OrderInfo(OrderModel order) {
+            this.documentId = order.getDocumentId();
+            this.productId = order.getProductId();
             this.orderId = order.getOrderId();
             this.cropName = order.getCropName();
             this.image = order.getCropImageUrl();
@@ -204,6 +237,9 @@ public class FarmerDashboard {
             this.payment = order.getPaymentMethod();
             this.paymentStatus = order.getPaymentStatus();
             this.status = order.getOrderStatus();
+            this.quantity = order.getQuantity();
+            this.nurseryId = order.getNurseryId();
+            this.nurseryName = order.getNurseryName();
         }
     }
 
@@ -371,6 +407,7 @@ public class FarmerDashboard {
         stage.setMinWidth(950);
         stage.setMinHeight(650);
         stage.setScene(scene);
+        stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopMyOrdersListeners());
         stage.show();
 }
 
@@ -458,6 +495,7 @@ public class FarmerDashboard {
         addMenuHeading(menu, "ACCOUNT");
         addMenuButton(menu, "📦  My Orders", "orders");
         addMenuButton(menu, "🔔  Notifications", "notifications");
+        addMenuButton(menu, "⭐  Rating & Feedback", "feedback");
         //addMenuButton(menu, "❔  Help & Support", "settings");
         addMenuButton(menu, "⚙  Settings", "settings");
 
@@ -583,6 +621,7 @@ popupStage.setScene(popupScene);
 
     // Logout action
     confirmButton.setOnAction(e -> {
+        stopMyOrdersListeners();
         popupStage.close();
         new FarmerAccessPage().show(primaryStage);
     });
@@ -758,6 +797,12 @@ logout.setMaxWidth(Double.MAX_VALUE);
 
     private void switchView(String page) {
 
+        if (!"orders".equals(page)) {
+            myOrdersPageVisible = false;
+            cropReviewFormOpen = false;
+            stopMyOrdersListeners();
+        }
+
         contentArea.getChildren().clear();
 
         switch (page) {
@@ -870,6 +915,10 @@ logout.setMaxWidth(Double.MAX_VALUE);
             case "notifications":
                showNotifications();
                break;
+
+            case "feedback":
+                showRatingFeedback();
+                break;
 
             default:
                 showHome();
@@ -2095,6 +2144,7 @@ private void showCheckoutConfirm(
 
         OrderModel newOrder = new OrderModel();
         newOrder.setProductId(crop.productId);
+        newOrder.setNurseryId(crop.nurseryUid);
         newOrder.setFarmerId(farmerId);
         newOrder.setCropName(crop.name);
         newOrder.setCropImageUrl(crop.image);
@@ -2142,6 +2192,8 @@ private void showCheckoutConfirm(
 // ================= MY ORDERS =================
 
 private void showMyOrders() {
+    myOrdersPageVisible = true;
+    cropReviewFormOpen = false;
     contentArea.getChildren().setAll(
         heading("My Orders"),
         subheading("Loading your Firebase orders…")
@@ -2154,21 +2206,150 @@ private void showMyOrders() {
         addBackButton();
         return;
     }
-    orderController.getOrders(farmerId, (orders, error) -> Platform.runLater(() -> {
-        myOrders.clear();
-        if (error != null) {
+    startMyOrdersListeners();
+    renderMyOrders();
+}
+
+private void startMyOrdersListeners() {
+    boolean startingFromClosed = myOrdersListener == null
+        && deliveryStatusesListener == null && farmerFeedbackListener == null;
+    long generation = startingFromClosed
+        ? ++myOrdersListenerGeneration : myOrdersListenerGeneration;
+    if (myOrdersListener == null) {
+        try {
+            myOrdersListener = orderController.listenToFarmerOrders(farmerId,
+                orders -> Platform.runLater(() -> {
+                    if (generation != myOrdersListenerGeneration || !myOrdersPageVisible) return;
+                    myOrders.clear();
+                    if (orders != null) {
+                        for (OrderModel order : orders) {
+                            OrderInfo info = new OrderInfo(order);
+                            String deliveryStatus = deliveryStatusesByOrderId.get(info.orderId);
+                            if (deliveryStatus != null) info.status = deliveryStatus;
+                            myOrders.add(info);
+                            resolveOrderNursery(info, generation);
+                        }
+                    }
+                    if (!cropReviewFormOpen) renderMyOrders();
+                }),
+                error -> Platform.runLater(() -> {
+                    if (generation != myOrdersListenerGeneration || !myOrdersPageVisible) return;
+                    contentArea.getChildren().setAll(
+                        heading("My Orders"),
+                        subheading("Orders could not be loaded from Firebase. "
+                            + (error.getMessage() == null ? "Please try again." : error.getMessage()))
+                    );
+                    addBackButton();
+                }));
+        } catch (RuntimeException error) {
             contentArea.getChildren().setAll(
                 heading("My Orders"),
-                subheading("Orders could not be loaded from Firebase. Please try again.")
+                subheading("Orders could not be loaded from Firebase. "
+                    + (error.getMessage() == null ? "Please try again." : error.getMessage()))
             );
             addBackButton();
-            return;
         }
-        if (orders != null) {
-            for (OrderModel order : orders) myOrders.add(new OrderInfo(order));
+    }
+
+    if (deliveryStatusesListener == null) {
+        try {
+            deliveryStatusesListener = cropFeedbackController.listenToFarmerDeliveryStatuses(farmerId,
+                statuses -> Platform.runLater(() -> {
+                    if (generation != myOrdersListenerGeneration || !myOrdersPageVisible) return;
+                    deliveryStatusesByOrderId.clear();
+                    deliveryStatusesByOrderId.putAll(statuses);
+                    for (OrderInfo order : myOrders) {
+                        String status = deliveryStatusesByOrderId.get(order.orderId);
+                        if (status != null) order.status = status;
+                    }
+                    if (!cropReviewFormOpen) renderMyOrders();
+                }),
+                error -> Platform.runLater(() -> {
+                    if (generation == myOrdersListenerGeneration && myOrdersPageVisible) {
+                        showMessage("Delivery updates", error.getMessage() == null
+                            ? "Could not load live delivery status." : error.getMessage());
+                    }
+                }));
+        } catch (RuntimeException error) {
+            showMessage("Delivery updates", error.getMessage() == null
+                ? "Could not connect to live delivery status." : error.getMessage());
         }
-        renderMyOrders();
-    }));
+    }
+
+    if (farmerFeedbackListener == null) {
+        try {
+            farmerFeedbackListener = cropFeedbackController.listenToFarmerFeedback(farmerId,
+                feedback -> Platform.runLater(() -> {
+                    if (generation != myOrdersListenerGeneration || !myOrdersPageVisible) return;
+                    reviewsByOrderId.clear();
+                    for (CropFeedbackModel review : feedback) {
+                        reviewsByOrderId.put(review.getOrderId(), review);
+                    }
+                    if (!cropReviewFormOpen) renderMyOrders();
+                }),
+                error -> Platform.runLater(() -> {
+                    if (generation == myOrdersListenerGeneration && myOrdersPageVisible) {
+                        showMessage("Crop feedback", error.getMessage() == null
+                            ? "Could not load submitted feedback." : error.getMessage());
+                    }
+                }));
+        } catch (RuntimeException error) {
+            showMessage("Crop feedback", error.getMessage() == null
+                ? "Could not connect to crop feedback." : error.getMessage());
+        }
+    }
+}
+
+private void stopMyOrdersListeners() {
+    myOrdersListenerGeneration++;
+    if (myOrdersListener != null) {
+        myOrdersListener.remove();
+        myOrdersListener = null;
+    }
+    if (deliveryStatusesListener != null) {
+        deliveryStatusesListener.remove();
+        deliveryStatusesListener = null;
+    }
+    if (farmerFeedbackListener != null) {
+        farmerFeedbackListener.remove();
+        farmerFeedbackListener = null;
+    }
+    deliveryStatusesByOrderId.clear();
+    reviewsByOrderId.clear();
+    nurseryLookupInFlight.clear();
+    myOrdersPageVisible = false;
+    cropReviewFormOpen = false;
+}
+
+private void resolveOrderNursery(OrderInfo order, long generation) {
+    if (order.productId == null || order.productId.isBlank()
+            || order.nurseryId != null && !order.nurseryId.isBlank()
+                && order.nurseryName != null && !order.nurseryName.isBlank()) return;
+    CropFeedbackModel.NurseryIdentity cached = nurseryByProductId.get(order.productId);
+    if (cached != null) {
+        order.nurseryId = cached.nurseryId();
+        order.nurseryName = cached.nurseryName();
+        return;
+    }
+    if (!nurseryLookupInFlight.add(order.productId)) return;
+    cropFeedbackController.resolveNurseryForProduct(order.productId, (identity, error) ->
+        Platform.runLater(() -> {
+            nurseryLookupInFlight.remove(order.productId);
+            if (generation != myOrdersListenerGeneration || !myOrdersPageVisible) return;
+            if (error != null || identity == null) {
+                order.nurseryName = "Nursery details unavailable";
+                if (!cropReviewFormOpen) renderMyOrders();
+                return;
+            }
+            nurseryByProductId.put(order.productId, identity);
+            for (OrderInfo current : myOrders) {
+                if (order.productId.equals(current.productId)) {
+                    current.nurseryId = identity.nurseryId();
+                    current.nurseryName = identity.nurseryName();
+                }
+            }
+            if (!cropReviewFormOpen) renderMyOrders();
+        }));
 }
 
 private void renderMyOrders() {
@@ -2230,6 +2411,8 @@ private void renderMyOrders() {
             imageView.setFitHeight(105);
             imageView.setPreserveRatio(true);
             productRow.getChildren().add(imageView);
+        } else {
+            productRow.getChildren().add(subheading("Crop image unavailable"));
         }
 
         VBox productDetails = new VBox(7);
@@ -2243,8 +2426,10 @@ private void renderMyOrders() {
         productDetails.getChildren().addAll(
             productName,
             subheading("Price: " + order.price),
-            subheading("Quantity: 1"),
+            subheading("Quantity: " + order.quantity),
             subheading("Order Date: " + order.orderDate),
+            subheading("Nursery: " + (order.nurseryName == null || order.nurseryName.isBlank()
+                ? "Loading nursery..." : order.nurseryName)),
             subheading("Payment Method: " + order.payment),
             subheading("Payment Status: " + order.paymentStatus)
         );
@@ -2257,8 +2442,26 @@ private void renderMyOrders() {
             () -> showOrderTracking(order)
         );
 
-        HBox buttonRow = new HBox(trackButton);
+        HBox buttonRow = new HBox(10);
         buttonRow.setAlignment(Pos.CENTER_RIGHT);
+        buttonRow.getChildren().add(trackButton);
+
+        if ("Delivered".equalsIgnoreCase(order.status)) {
+            CropFeedbackModel review = reviewsByOrderId.get(order.orderId);
+            if (review == null) {
+                buttonRow.getChildren().add(actionButton("Rate This Crop",
+                    () -> showCropRatingForm(order)));
+            } else {
+                Label submitted = subheading("Feedback Submitted");
+                submitted.setStyle("-fx-text-fill: " + KrushiNextTheme.PRIMARY_GREEN
+                    + "; -fx-font-weight: bold;");
+                productDetails.getChildren().addAll(
+                    submitted,
+                    subheading("Your rating: " + starText(review.getRating())),
+                    subheading("Your feedback: " + review.getFeedback())
+                );
+            }
+        }
 
         orderCard.getChildren().addAll(
             orderHeader,
@@ -2270,6 +2473,130 @@ private void renderMyOrders() {
 
         contentArea.getChildren().add(orderCard);
     }
+}
+
+private void showCropRatingForm(OrderInfo order) {
+    if (!"Delivered".equalsIgnoreCase(order.status)) {
+        showMessage("Crop Feedback", "You can rate this crop after the order is Delivered.");
+        return;
+    }
+    if (reviewsByOrderId.containsKey(order.orderId)) {
+        showMyOrders();
+        return;
+    }
+    cropReviewFormOpen = true;
+    contentArea.getChildren().clear();
+    contentArea.getChildren().addAll(
+        heading("Rate This Crop"),
+        subheading("Order ID: " + order.orderId),
+        actionButton("← Back to My Orders", this::showMyOrders)
+    );
+
+    VBox reviewCard = panel("Crop Feedback");
+    HBox cropHeading = new HBox(14);
+    cropHeading.setAlignment(Pos.CENTER_LEFT);
+    Image image = loadCropImage(order.image);
+    if (image != null) {
+        ImageView imageView = new ImageView(image);
+        imageView.setFitWidth(105);
+        imageView.setFitHeight(90);
+        imageView.setPreserveRatio(true);
+        cropHeading.getChildren().add(imageView);
+    }
+    VBox cropDetails = new VBox(6);
+    cropDetails.getChildren().addAll(
+        heading(order.cropName),
+        subheading("Nursery: " + (order.nurseryName == null || order.nurseryName.isBlank()
+            ? "Loading nursery..." : order.nurseryName)),
+        subheading("Nursery ID: " + (order.nurseryId == null || order.nurseryId.isBlank()
+            ? "Resolving from crop product..." : order.nurseryId)),
+        subheading("Order ID: " + order.orderId)
+    );
+    HBox.setHgrow(cropDetails, Priority.ALWAYS);
+    cropHeading.getChildren().add(cropDetails);
+
+    final int[] selectedRating = {0};
+    HBox stars = new HBox(8);
+    Label[] starLabels = new Label[5];
+    for (int i = 0; i < 5; i++) {
+        final int rating = i + 1;
+        Label star = new Label("☆");
+        star.setStyle("-fx-font-size: 32px; -fx-text-fill: #D4A017; -fx-cursor: hand;");
+        star.setOnMouseClicked(event -> {
+            selectedRating[0] = rating;
+            for (int j = 0; j < starLabels.length; j++) {
+                starLabels[j].setText(j < rating ? "★" : "☆");
+            }
+        });
+        starLabels[i] = star;
+        stars.getChildren().add(star);
+    }
+
+    TextArea writtenFeedback = new TextArea();
+    writtenFeedback.setPromptText("Write feedback about this crop (up to 2000 characters)...");
+    writtenFeedback.setWrapText(true);
+    writtenFeedback.setPrefRowCount(4);
+    Label validation = subheading("Select 1–5 stars and write your feedback.");
+    Button submit = actionButton("Submit Feedback", () -> { });
+    submit.setOnAction(event -> {
+        if (selectedRating[0] < 1 || selectedRating[0] > 5) {
+            validation.setText("Please select a rating from 1 to 5 stars.");
+            return;
+        }
+        String text = writtenFeedback.getText() == null ? "" : writtenFeedback.getText().trim();
+        if (text.isBlank() || text.length() > 2000) {
+            validation.setText("Feedback must contain 1 to 2000 characters.");
+            return;
+        }
+        if (order.documentId == null || order.documentId.isBlank()) {
+            validation.setText("This order is missing its Firestore document ID. Please reload My Orders.");
+            return;
+        }
+        submit.setDisable(true);
+        submit.setText("Submitting...");
+        cropFeedbackController.submitFeedback(order.documentId, farmerId, selectedRating[0], text,
+            (saved, error) -> Platform.runLater(() -> {
+                if (error != null || !Boolean.TRUE.equals(saved)) {
+                    submit.setDisable(false);
+                    submit.setText("Submit Feedback");
+                    validation.setText(error == null ? "Feedback could not be saved."
+                        : error.getMessage());
+                    return;
+                }
+                CropFeedbackModel submittedReview = new CropFeedbackModel();
+                submittedReview.setFeedbackId(order.documentId);
+                submittedReview.setOrderId(order.orderId);
+                submittedReview.setFarmerId(farmerId);
+                submittedReview.setFarmerName(order.buyerName);
+                submittedReview.setNurseryId(order.nurseryId);
+                submittedReview.setNurseryName(order.nurseryName);
+                submittedReview.setCropId(order.productId);
+                submittedReview.setCropName(order.cropName);
+                submittedReview.setCropImageUrl(order.image);
+                submittedReview.setRating(selectedRating[0]);
+                submittedReview.setFeedback(text);
+                submittedReview.setOrderStatus("Delivered");
+                reviewsByOrderId.put(order.orderId, submittedReview);
+                showMessage("Feedback Submitted", "Your crop rating and feedback were saved.");
+                showMyOrders();
+            }));
+    });
+    reviewCard.getChildren().addAll(
+        cropHeading,
+        subheading("Rate this crop:"),
+        stars,
+        subheading("Your feedback:"),
+        writtenFeedback,
+        validation,
+        submit
+    );
+    contentArea.getChildren().add(reviewCard);
+}
+
+private String starText(int rating) {
+    int safeRating = Math.max(0, Math.min(5, rating));
+    return "★".repeat(safeRating) + "☆".repeat(5 - safeRating)
+        + " (" + safeRating + "/5)";
 }
 
 private void showOrderTracking(OrderInfo order) {
@@ -2309,6 +2636,91 @@ private void showOrderTracking(OrderInfo order) {
     );
 
     contentArea.getChildren().addAll(orderDetails, tracking);
+}
+
+private void showRatingFeedback() {
+
+    contentArea.getChildren().clear();
+
+    contentArea.getChildren().addAll(
+        heading("⭐ Rating & Feedback"),
+        subheading("Share your experience with the Nursery.")
+    );
+
+    addBackButton();
+
+    VBox feedbackCard = panel("🌱 Nursery Feedback");
+
+    Label nurseryName = heading("Green Valley Nursery");
+    Label nurseryId = subheading("Nursery ID: NURSERY001");
+
+    Label ratingLabel = subheading("Rate this Nursery:");
+
+    final int[] selectedRating = {0};
+
+    HBox stars = new HBox(10);
+    stars.setAlignment(Pos.CENTER_LEFT);
+
+    Label[] starLabels = new Label[5];
+
+    for (int i = 0; i < 5; i++) {
+
+        final int rating = i + 1;
+
+        Label star = new Label("☆");
+        star.setStyle("-fx-font-size: 30px; -fx-text-fill: #D4A017;");
+
+        star.setOnMouseClicked(e -> {
+            selectedRating[0] = rating;
+
+            for (int j = 0; j < 5; j++) {
+                starLabels[j].setText(j < rating ? "★" : "☆");
+            }
+        });
+
+        starLabels[i] = star;
+        stars.getChildren().add(star);
+    }
+
+    TextArea feedbackArea = new TextArea();
+    feedbackArea.setPromptText("Write your feedback about this Nursery...");
+    feedbackArea.setWrapText(true);
+    feedbackArea.setPrefRowCount(4);
+
+    Button submitButton = actionButton("Submit Feedback", () -> {
+
+        if (selectedRating[0] == 0) {
+            new Alert(Alert.AlertType.WARNING, "Please select a star rating.").showAndWait();
+            return;
+        }
+
+        if (feedbackArea.getText().isBlank()) {
+            new Alert(Alert.AlertType.WARNING, "Please write your feedback.").showAndWait();
+            return;
+        }
+
+        new Alert(Alert.AlertType.INFORMATION,
+    "Thank you! Your feedback has been submitted successfully."
+).showAndWait();
+        selectedRating[0] = 0;
+        feedbackArea.clear();
+
+        for (Label star : starLabels) {
+            star.setText("☆");
+        }
+    });
+
+    feedbackCard.getChildren().addAll(
+        nurseryName,
+        nurseryId,
+        ratingLabel,
+        stars,
+        subheading("Your Feedback:"),
+        feedbackArea,
+        submitButton
+    );
+
+    contentArea.getChildren().add(feedbackCard);
 }
 
 

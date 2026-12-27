@@ -11,20 +11,34 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 
 import javafx.scene.control.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
 import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.SimpleIntegerProperty;
-import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 
+import com.controller.NurseryProductController;
+import com.dao.NurseryProductDao.InventoryItem;
+import com.google.cloud.firestore.ListenerRegistration;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 public class InventoryManagement {
 
     private final VBox content;
     private final Runnable backAction;
+    private final String nurseryUid;
+    private final NurseryProductController productController = new NurseryProductController();
 
     private final ObservableList<Plant> plants =
             FXCollections.observableArrayList();
@@ -35,37 +49,42 @@ public class InventoryManagement {
     private Label totalStockLabel;
     private Label lowStockLabel;
     private Label outOfStockLabel;
+    private Label inventoryValueLabel;
+    private Label dataMessageLabel;
 
     private TextField searchField;
     private ComboBox<String> categoryFilter;
     private ComboBox<String> statusFilter;
 
     private TableView<Plant> inventoryTable;
+    private boolean updatingCategoryOptions;
 
-    private int nextId = 5;
+    private ListenerRegistration inventoryListener;
+    private long listenerGeneration;
 
     private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
     private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
     private final String LIGHT_GREEN = KrushiNextTheme.LIGHT_GREEN;
     private final String BACKGROUND = KrushiNextTheme.BACKGROUND;
 
-    public InventoryManagement(VBox content, Runnable backAction) {
+    public InventoryManagement(VBox content, Runnable backAction, String nurseryUid) {
         this.content = content;
         this.backAction = backAction;
-        addSamplePlants();
+        this.nurseryUid = nurseryUid;
     }
 
-    private void addSamplePlants() {
-
-        plants.addAll(
-            new Plant("P001", "Rose", "Flower", 120, 50),
-            new Plant("P002", "Mango", "Fruit", 15, 80),
-            new Plant("P003", "Neem", "Tree", 0, 40),
-            new Plant("P004", "Tulsi", "Medicinal", 75, 30)
-        );
+    public void close() {
+        listenerGeneration++;
+        if (inventoryListener != null) {
+            inventoryListener.remove();
+            inventoryListener = null;
+        }
     }
 
     public void showInventoryManagement() {
+
+        close();
+        long currentGeneration = listenerGeneration;
 
         content.getChildren().clear();
         content.setSpacing(20);
@@ -103,12 +122,16 @@ public class InventoryManagement {
         totalStockLabel = new Label("0");
         lowStockLabel = new Label("0");
         outOfStockLabel = new Label("0");
+        inventoryValueLabel = new Label("—");
 
         summaryCards.getChildren().addAll(
             createSummaryCard("🌿 Total Products", totalProductsLabel),
-            createSummaryCard("📦 Total Stock", totalStockLabel),
+            createSummaryCard("📦 Total Available Stock", totalStockLabel),
             createSummaryCard("⚠ Low Stock", lowStockLabel),
             createSummaryCard("❌ Out of Stock", outOfStockLabel)
+        );
+        summaryCards.getChildren().add(
+            createSummaryCard("Total Inventory Value", inventoryValueLabel)
         );
 
         // ==============================
@@ -138,22 +161,14 @@ public class InventoryManagement {
         );
 
         categoryFilter = new ComboBox<>();
-        categoryFilter.getItems().addAll(
-            "All Categories",
-            "Flower",
-            "Fruit",
-            "Tree",
-            "Medicinal",
-            "Indoor",
-            "Other"
-        );
         categoryFilter.setValue("All Categories");
+        categoryFilter.getItems().setAll("All Categories");
         styleComboBox(categoryFilter);
 
         statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll(
             "All Statuses",
-            "Available",
+            "In Stock",
             "Low Stock",
             "Out of Stock"
         );
@@ -235,6 +250,33 @@ public class InventoryManagement {
         });
 
         // ==============================
+        // PRODUCT IMAGE COLUMN
+        TableColumn<Plant, String> imageColumn = new TableColumn<>("Image");
+        imageColumn.setCellValueFactory(data ->
+            new SimpleStringProperty(data.getValue().getImageUrl()));
+        imageColumn.setCellFactory(column -> new TableCell<>() {
+            private final ImageView imageView = new ImageView();
+            @Override
+            protected void updateItem(String imageUrl, boolean empty) {
+                super.updateItem(imageUrl, empty);
+                if (empty || imageUrl == null || imageUrl.isBlank()) {
+                    setGraphic(null);
+                    setText("—");
+                } else {
+                    try {
+                        imageView.setImage(new Image(imageUrl, 48, 38, true, true, true));
+                        imageView.setFitWidth(48);
+                        imageView.setFitHeight(38);
+                        setText(null);
+                        setGraphic(imageView);
+                    } catch (RuntimeException error) {
+                        setGraphic(null);
+                        setText("—");
+                    }
+                }
+            }
+        });
+
         // PRODUCT ID COLUMN
         // ==============================
 
@@ -243,7 +285,7 @@ public class InventoryManagement {
 
         idColumn.setCellValueFactory(
             data -> new SimpleStringProperty(
-                data.getValue().getId()
+                display(data.getValue().getId())
             )
         );
 
@@ -252,24 +294,11 @@ public class InventoryManagement {
         // ==============================
 
         TableColumn<Plant, String> nameColumn =
-                new TableColumn<>("Plant Name");
+                new TableColumn<>("Product Name");
 
         nameColumn.setCellValueFactory(
             data -> new SimpleStringProperty(
-                data.getValue().getName()
-            )
-        );
-
-        // ==============================
-        // CATEGORY COLUMN
-        // ==============================
-
-        TableColumn<Plant, String> categoryColumn =
-                new TableColumn<>("Category");
-
-        categoryColumn.setCellValueFactory(
-            data -> new SimpleStringProperty(
-                data.getValue().getCategory()
+                display(data.getValue().getName())
             )
         );
 
@@ -278,10 +307,10 @@ public class InventoryManagement {
         // ==============================
 
         TableColumn<Plant, Number> quantityColumn =
-                new TableColumn<>("Quantity");
+                new TableColumn<>("Available Stock");
 
         quantityColumn.setCellValueFactory(
-            data -> new SimpleIntegerProperty(
+            data -> new SimpleObjectProperty<>(
                 data.getValue().getQuantity()
             )
         );
@@ -294,10 +323,15 @@ public class InventoryManagement {
                 new TableColumn<>("Price");
 
         priceColumn.setCellValueFactory(
-            data -> new SimpleDoubleProperty(
+            data -> new SimpleObjectProperty<>(
                 data.getValue().getPrice()
             )
         );
+
+        TableColumn<Plant, String> descriptionColumn =
+                new TableColumn<>("Product Description");
+        descriptionColumn.setCellValueFactory(data ->
+            new SimpleStringProperty(display(data.getValue().getDescription())));
 
         priceColumn.setCellFactory(column ->
             new TableCell<Plant, Number>() {
@@ -309,7 +343,7 @@ public class InventoryManagement {
 
                     setText(
                         empty || item == null
-                        ? null
+                        ? "—"
                         : "₹" + String.format("%.2f", item.doubleValue())
                     );
 
@@ -350,7 +384,7 @@ public class InventoryManagement {
 
                         setText(item);
 
-                        if (item.equals("Available")) {
+                        if (item.equals("In Stock")) {
 
                             setStyle(
                                 "-fx-text-fill: #08784F;" +
@@ -364,6 +398,8 @@ public class InventoryManagement {
                                 "-fx-font-weight: bold;"
                             );
 
+                        } else if (item.equals("Unknown")) {
+                            setStyle("-fx-text-fill: #68776D;");
                         } else {
 
                             setStyle(
@@ -461,11 +497,12 @@ public class InventoryManagement {
         );
 
         inventoryTable.getColumns().addAll(
+            imageColumn,
             idColumn,
             nameColumn,
-            categoryColumn,
             quantityColumn,
             priceColumn,
+            descriptionColumn,
             statusColumn,
             actionColumn
         );
@@ -522,7 +559,9 @@ public class InventoryManagement {
             (observable, oldValue, newValue) -> applyFilters()
         );
 
-        categoryFilter.setOnAction(e -> applyFilters());
+        categoryFilter.setOnAction(e -> {
+            if (!updatingCategoryOptions) applyFilters();
+        });
         statusFilter.setOnAction(e -> applyFilters());
 
         SortedList<Plant> sortedPlants =
@@ -549,22 +588,57 @@ public class InventoryManagement {
             "-fx-cursor: hand;"
         );
 
-        backButton.setOnAction(e -> backAction.run());
+        backButton.setOnAction(e -> {
+            close();
+            backAction.run();
+        });
 
         // ==============================
         // ADD ALL COMPONENTS
         // ==============================
 
+        dataMessageLabel = new Label("Loading inventory from Firestore...");
         content.getChildren().addAll(
             headingBox,
             backButton,
             summaryCards,
             filterBox,
+            dataMessageLabel,
             tableHeading,
             inventoryTable
         );
 
         updateSummary();
+        inventoryListener = productController.listenToNurseryInventory(
+            nurseryUid,
+            (records, error) -> Platform.runLater(() -> {
+                if (currentGeneration != listenerGeneration) return;
+                if (error != null) {
+                    String detail = error.getMessage() == null
+                        ? "Unknown Firebase error." : error.getMessage();
+                    dataMessageLabel.setText(plants.isEmpty()
+                        ? "Inventory could not be loaded from Firestore: " + detail
+                        : "Could not refresh inventory. Showing the last loaded information. " + detail);
+                    dataMessageLabel.setVisible(true);
+                    return;
+                }
+                Map<String, Plant> loadedByProductId = new LinkedHashMap<>();
+                for (InventoryItem record : records == null ? List.<InventoryItem>of() : records) {
+                    if (record == null || record.getDocumentId() == null) continue;
+                    loadedByProductId.putIfAbsent(
+                        record.getDocumentId(), new Plant(record));
+                }
+                List<Plant> loaded = new ArrayList<>(loadedByProductId.values());
+                plants.setAll(loaded);
+                updateCategoryOptions();
+                dataMessageLabel.setText(loaded.isEmpty()
+                    ? "No products were found for this nursery." : "");
+                dataMessageLabel.setVisible(loaded.isEmpty());
+                updateSummary();
+                applyFilters();
+                inventoryTable.refresh();
+            })
+        );
     }
 
     // ==============================
@@ -634,31 +708,72 @@ public class InventoryManagement {
     // ==============================
 
     private void applyFilters() {
+        if (filteredPlants == null) return;
 
-        String search = searchField.getText()
-                .toLowerCase().trim();
+        String search = searchField == null
+            ? "" : safe(searchField.getText()).toLowerCase(Locale.ROOT).trim();
 
-        String category = categoryFilter.getValue();
-        String status = statusFilter.getValue();
+        String category = categoryFilter == null
+            ? "All Categories" : safe(categoryFilter.getValue());
+        String status = statusFilter == null
+            ? "All Statuses" : safe(statusFilter.getValue());
 
         filteredPlants.setPredicate(plant -> {
+            if (plant == null) return false;
 
             boolean matchesSearch =
-                plant.getName().toLowerCase().contains(search)
-                || plant.getId().toLowerCase().contains(search);
+                safe(plant.getName()).toLowerCase(Locale.ROOT).contains(search)
+                || safe(plant.getId()).toLowerCase(Locale.ROOT).contains(search);
 
             boolean matchesCategory =
-                category.equals("All Categories")
-                || plant.getCategory().equals(category);
+                "All Categories".equals(category)
+                || Objects.equals(category, plant.getCategory());
 
             boolean matchesStatus =
-                status.equals("All Statuses")
-                || plant.getStatus().equals(status);
+                "All Statuses".equals(status)
+                || Objects.equals(status, safe(plant.getStatus()));
 
             return matchesSearch
                     && matchesCategory
                     && matchesStatus;
         });
+    }
+
+    private void updateCategoryOptions() {
+        if (categoryFilter == null) return;
+
+        String selected = safe(categoryFilter.getValue());
+        LinkedHashSet<String> categories = new LinkedHashSet<>();
+        for (Plant plant : plants) {
+            if (plant != null && plant.getCategory() != null
+                    && !plant.getCategory().isBlank()) {
+                categories.add(plant.getCategory());
+            }
+        }
+        List<String> options = new ArrayList<>();
+        options.add("All Categories");
+        options.addAll(categories);
+        String nextSelection = options.contains(selected) ? selected : "All Categories";
+        if (categoryFilter.getItems().equals(options)
+                && Objects.equals(categoryFilter.getValue(), nextSelection)) return;
+
+        updatingCategoryOptions = true;
+        try {
+            if (!categoryFilter.getItems().equals(options)) {
+                categoryFilter.getItems().setAll(options);
+            }
+            categoryFilter.setValue(nextSelection);
+        } finally {
+            updatingCategoryOptions = false;
+        }
+    }
+
+    private static String safe(String value) {
+        return value == null ? "" : value;
+    }
+
+    private static String display(String value) {
+        return value == null || value.isBlank() ? "—" : value;
     }
 
     // ==============================
@@ -670,10 +785,12 @@ public class InventoryManagement {
         int totalStock = 0;
         int lowStock = 0;
         int outOfStock = 0;
+        double inventoryValue = 0;
+        boolean hasInventoryValue = false;
 
         for (Plant plant : plants) {
 
-            totalStock += plant.getQuantity();
+            if (plant.getQuantity() != null) totalStock += plant.getQuantity();
 
             if (plant.getStatus().equals("Low Stock")) {
 
@@ -682,6 +799,10 @@ public class InventoryManagement {
             } else if (plant.getStatus().equals("Out of Stock")) {
 
                 outOfStock++;
+            }
+            if (plant.getQuantity() != null && plant.getPrice() != null) {
+                inventoryValue += plant.getQuantity() * plant.getPrice();
+                hasInventoryValue = true;
             }
         }
 
@@ -700,6 +821,8 @@ public class InventoryManagement {
         outOfStockLabel.setText(
             String.valueOf(outOfStock)
         );
+        inventoryValueLabel.setText(hasInventoryValue
+            ? "₹" + String.format("%.2f", inventoryValue) : "Not available");
     }
 
     // ==============================
@@ -735,14 +858,8 @@ public class InventoryManagement {
 
         ComboBox<String> categoryBox = new ComboBox<>();
 
-        categoryBox.getItems().addAll(
-            "Flower",
-            "Fruit",
-            "Tree",
-            "Medicinal",
-            "Indoor",
-            "Other"
-        );
+        categoryBox.getItems().setAll(categoryFilter.getItems().stream()
+                .filter(category -> !category.equals("All Categories")).toList());
 
         categoryBox.setPromptText("Select category");
 
@@ -751,19 +868,21 @@ public class InventoryManagement {
 
         TextField priceField = new TextField();
         priceField.setPromptText("Enter price");
+        TextField unitField = new TextField();
+        unitField.setPromptText("Unit (if available)");
+        TextField descriptionField = new TextField();
+        descriptionField.setPromptText("Product description (if available)");
 
         if (existingPlant != null) {
 
-            nameField.setText(existingPlant.getName());
+            nameField.setText(safe(existingPlant.getName()));
             categoryBox.setValue(existingPlant.getCategory());
-
-            quantityField.setText(
-                String.valueOf(existingPlant.getQuantity())
-            );
-
-            priceField.setText(
-                String.valueOf(existingPlant.getPrice())
-            );
+            quantityField.setText(existingPlant.getQuantity() == null
+                ? "" : String.valueOf(existingPlant.getQuantity()));
+            priceField.setText(existingPlant.getPrice() == null
+                ? "" : String.valueOf(existingPlant.getPrice()));
+            unitField.setText(safe(existingPlant.getUnit()));
+            descriptionField.setText(safe(existingPlant.getDescription()));
         }
 
         GridPane grid = new GridPane();
@@ -783,6 +902,10 @@ public class InventoryManagement {
 
         grid.add(new Label("Price (₹):"), 0, 3);
         grid.add(priceField, 1, 3);
+        grid.add(new Label("Unit:"), 0, 4);
+        grid.add(unitField, 1, 4);
+        grid.add(new Label("Description:"), 0, 5);
+        grid.add(descriptionField, 1, 5);
 
         dialog.getDialogPane().setContent(grid);
 
@@ -804,23 +927,21 @@ public class InventoryManagement {
                     );
 
                     if (name.isEmpty()
-                            || category == null
                             || quantity < 0
                             || price < 0) {
 
                         throw new IllegalArgumentException();
                     }
 
-                    String id = existingPlant == null
-                            ? String.format("P%03d", nextId++)
-                            : existingPlant.getId();
-
                     return new Plant(
-                        id,
+                        existingPlant == null ? null : existingPlant.getId(),
                         name,
                         category,
                         quantity,
-                        price
+                        price,
+                        existingPlant == null ? null : existingPlant.getImageUrl(),
+                        unitField.getText().trim(),
+                        descriptionField.getText().trim()
                     );
 
                 } catch (Exception ex) {
@@ -840,23 +961,18 @@ public class InventoryManagement {
         Optional<Plant> result = dialog.showAndWait();
 
         result.ifPresent(plant -> {
-
-            if (existingPlant == null) {
-
-                plants.add(plant);
-
-            } else {
-
-                existingPlant.setName(plant.getName());
-                existingPlant.setCategory(plant.getCategory());
-                existingPlant.setQuantity(plant.getQuantity());
-                existingPlant.setPrice(plant.getPrice());
-
-                inventoryTable.refresh();
+            if (existingPlant == null) return;
+            Map<String, Object> changes = new LinkedHashMap<>();
+            changes.put("name", plant.getName());
+            changes.put("quantity", plant.getQuantity());
+            changes.put("price", plant.getPrice());
+            if (plant.getCategory() != null && !plant.getCategory().isBlank()) {
+                changes.put("category", plant.getCategory());
             }
-
-            updateSummary();
-            applyFilters();
+            if (!plant.getUnit().isBlank()) changes.put("unit", plant.getUnit());
+            if (!plant.getDescription().isBlank()) changes.put("description", plant.getDescription());
+            submitWrite(() -> productController.updateNurseryInventoryProduct(
+                nurseryUid, existingPlant.getId(), changes));
         });
     }
 
@@ -867,7 +983,7 @@ public class InventoryManagement {
     private void updateStock(Plant plant) {
 
         TextInputDialog dialog = new TextInputDialog(
-            String.valueOf(plant.getQuantity())
+            plant.getQuantity() == null ? "" : String.valueOf(plant.getQuantity())
         );
 
         dialog.setTitle("Update Stock");
@@ -890,11 +1006,8 @@ public class InventoryManagement {
                     throw new NumberFormatException();
                 }
 
-                plant.setQuantity(quantity);
-
-                inventoryTable.refresh();
-                updateSummary();
-                applyFilters();
+                submitWrite(() -> productController.updateNurseryInventoryProduct(
+                    nurseryUid, plant.getId(), Map.of("quantity", quantity)));
 
             } catch (NumberFormatException ex) {
 
@@ -929,11 +1042,20 @@ public class InventoryManagement {
         if (result.isPresent()
                 && result.get() == ButtonType.OK) {
 
-            plants.remove(plant);
-
-            updateSummary();
-            applyFilters();
+            submitWrite(() -> productController.deleteNurseryInventoryProduct(
+                nurseryUid, plant.getId()));
         }
+    }
+
+    private void submitWrite(Runnable write) {
+        java.util.concurrent.CompletableFuture.runAsync(() -> {
+            try {
+                write.run();
+            } catch (RuntimeException error) {
+                Platform.runLater(() -> showAlert("Inventory Update Failed",
+                    error.getMessage() == null ? "Firestore operation failed." : error.getMessage()));
+            }
+        });
     }
 
     // ==============================
@@ -974,24 +1096,38 @@ public class InventoryManagement {
 
     public static class Plant {
 
-        private String id;
-        private String name;
-        private String category;
-        private int quantity;
-        private double price;
+        private final String id;
+        private final String name;
+        private final String category;
+        private final Integer quantity;
+        private final Double price;
+        private final String imageUrl;
+        private final String unit;
+        private final String description;
 
         public Plant(
                 String id,
                 String name,
                 String category,
-                int quantity,
-                double price) {
-
+                Integer quantity,
+                Double price,
+                String imageUrl,
+                String unit,
+                String description) {
             this.id = id;
             this.name = name;
             this.category = category;
             this.quantity = quantity;
             this.price = price;
+            this.imageUrl = imageUrl;
+            this.unit = unit == null ? "" : unit;
+            this.description = description == null ? "" : description;
+        }
+
+        public Plant(InventoryItem item) {
+            this(item.getDocumentId(), item.getName(), item.getCategory(),
+                    item.getQuantity(), item.getPrice(), item.getImageUrl(),
+                    item.getUnit(), item.getDescription());
         }
 
         public String getId() {
@@ -1006,16 +1142,21 @@ public class InventoryManagement {
             return category;
         }
 
-        public int getQuantity() {
+        public Integer getQuantity() {
             return quantity;
         }
 
-        public double getPrice() {
+        public Double getPrice() {
             return price;
         }
 
+        public String getImageUrl() { return imageUrl; }
+        public String getUnit() { return unit; }
+        public String getDescription() { return description; }
+
         public String getStatus() {
 
+            if (quantity == null) return "Unknown";
             if (quantity == 0) {
                 return "Out of Stock";
             }
@@ -1024,23 +1165,7 @@ public class InventoryManagement {
                 return "Low Stock";
             }
 
-            return "Available";
-        }
-
-        public void setName(String name) {
-            this.name = name;
-        }
-
-        public void setCategory(String category) {
-            this.category = category;
-        }
-
-        public void setQuantity(int quantity) {
-            this.quantity = quantity;
-        }
-
-        public void setPrice(double price) {
-            this.price = price;
+            return "In Stock";
         }
     }
 }

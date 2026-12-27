@@ -669,12 +669,11 @@ public class NurseryLoginPage {
             "Please Wait..."
         );
 
+        AuthController auth = new AuthController();
         Task<Boolean> task = new Task<>() {
 
             @Override
             protected Boolean call() {
-
-                AuthController auth = new AuthController();
 
                 // STEP 1: FIREBASE LOGIN
 
@@ -725,7 +724,7 @@ public class NurseryLoginPage {
             // DIRECTLY OPEN NURSERY DASHBOARD
 
             NurseryDashboard dashboard =
-                new NurseryDashboard();
+                new NurseryDashboard(auth.getLocalId());
 
             dashboard.show(primaryStage);
 

@@ -33,6 +33,11 @@ public class OrderController {
         service.getOrders(farmerId, callback);
     }
 
+    public ListenerRegistration listenToFarmerOrders(String farmerId,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        return service.listenToFarmerOrders(farmerId, onOrders, onFailure);
+    }
+
     public ListenerRegistration listenToOrderStats(
             Consumer<OrderStatsModel> onStats, Consumer<Throwable> onFailure) {
         return service.listenToOrderStats(onStats, onFailure);

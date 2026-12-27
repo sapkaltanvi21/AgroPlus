@@ -14,7 +14,9 @@ import javafx.scene.shape.Rectangle;
 import javafx.application.Platform;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import com.controller.DeliveryAssignmentController;
 import com.google.cloud.firestore.ListenerRegistration;
@@ -26,6 +28,7 @@ public class DeliveryPartnerDashboard {
     private final String partnerId;
     private final DeliveryAssignmentController assignmentController = new DeliveryAssignmentController();
     private ListenerRegistration assignmentListener;
+    private ListenerRegistration partnerProfileListener;
     private final List<DeliveryAssignmentModel> assignments = new ArrayList<>();
     private final Set<String> processingAssignments = new HashSet<>();
     private DeliveryAssignmentModel activeAssignment;
@@ -37,6 +40,10 @@ public class DeliveryPartnerDashboard {
     private final Label[] scheduleStatuses = new Label[3];
     private Label routePickupLabel, routeDestinationLabel, routeDescriptionLabel;
     private int scheduleRowIndex;
+    private Map<String, Object> partnerProfile = Map.of();
+    private Label headerDutyLabel;
+    private Label headerPartnerNameLabel;
+    private String dutyStatusText = "Duty status not set";
 
     public DeliveryPartnerDashboard() { this(null); }
 
@@ -71,7 +78,7 @@ public class DeliveryPartnerDashboard {
     private Button notifyFarmerButton;
 
     private int currentStep = 2;
-    private boolean onDuty = true;
+    private boolean onDuty;
 
     // MAIN DASHBOARD
 
@@ -115,15 +122,28 @@ public class DeliveryPartnerDashboard {
     }
 
     private void startListening() {
-        if (assignmentListener != null || partnerId == null || partnerId.isBlank()) return;
-        try {
-            assignmentListener = assignmentController.listen(partnerId, (records, stats) ->
-                Platform.runLater(() -> applySnapshot(records, stats)), error ->
-                Platform.runLater(() -> showInfo("Firebase connection", error.getMessage() == null
-                    ? "Could not load delivery assignments." : error.getMessage())));
-        } catch (RuntimeException error) {
-            showInfo("Firebase connection", error.getMessage() == null
-                ? "Could not connect to Firestore." : error.getMessage());
+        if (partnerId == null || partnerId.isBlank()) return;
+        if (assignmentListener == null) {
+            try {
+                assignmentListener = assignmentController.listen(partnerId, (records, stats) ->
+                    Platform.runLater(() -> applySnapshot(records, stats)), error ->
+                    Platform.runLater(() -> showInfo("Firebase connection", error.getMessage() == null
+                        ? "Could not load delivery assignments." : error.getMessage())));
+            } catch (RuntimeException error) {
+                showInfo("Firebase connection", error.getMessage() == null
+                    ? "Could not connect to Firestore." : error.getMessage());
+            }
+        }
+        if (partnerProfileListener == null) {
+            try {
+                partnerProfileListener = assignmentController.listenToPartnerProfile(partnerId,
+                        profile -> Platform.runLater(() -> applyPartnerProfile(profile)),
+                        error -> Platform.runLater(() -> showInfo("Partner profile", error.getMessage() == null
+                                ? "Could not load delivery partner information." : error.getMessage())));
+            } catch (RuntimeException error) {
+                showInfo("Partner profile", error.getMessage() == null
+                        ? "Could not connect to the partner profile." : error.getMessage());
+            }
         }
     }
 
@@ -131,6 +151,55 @@ public class DeliveryPartnerDashboard {
         if (assignmentListener != null) {
             assignmentListener.remove();
             assignmentListener = null;
+        }
+        if (partnerProfileListener != null) {
+            partnerProfileListener.remove();
+            partnerProfileListener = null;
+        }
+    }
+
+    private void applyPartnerProfile(Map<String, Object> profile) {
+        partnerProfile = profile == null ? Map.of() : new LinkedHashMap<>(profile);
+        Object duty = partnerProfile.get("dutyStatus");
+        if (duty instanceof Boolean) {
+            onDuty = (Boolean) duty;
+            dutyStatusText = onDuty ? "On Duty" : "Off Duty";
+        } else if (duty instanceof String && !((String) duty).isBlank()) {
+            dutyStatusText = ((String) duty).trim();
+            onDuty = "On Duty".equalsIgnoreCase(dutyStatusText);
+        } else {
+            onDuty = false;
+            dutyStatusText = "Duty status not set";
+        }
+        updateHeaderProfile();
+        if ("settings".equals(currentPage) && pageScroll != null) {
+            pageScroll.setContent(pageContent(currentPage));
+        }
+        activeAssignment = selectActiveAssignment();
+        updateDashboardDetails();
+    }
+
+    private String partnerProfileValue(String... keys) {
+        for (String key : keys) {
+            Object value = partnerProfile.get(key);
+            if (value instanceof String && !((String) value).isBlank()) return ((String) value).trim();
+        }
+        return "Not provided";
+    }
+
+    private void updateHeaderProfile() {
+        if (headerPartnerNameLabel != null) {
+            headerPartnerNameLabel.setText(partnerProfileValue("name"));
+        }
+        if (headerDutyLabel != null) {
+            headerDutyLabel.setText(dutyStatusText);
+            headerDutyLabel.setStyle(
+                "-fx-background-color: " + (onDuty ? "rgba(221,244,217,0.95)" : "rgba(255,232,205,0.96)") + ";"
+                + "-fx-text-fill: " + DARK_GREEN + ";"
+                + "-fx-background-radius: 20;"
+                + "-fx-font-size: 12px;"
+                + "-fx-font-weight: bold;"
+            );
         }
     }
 
@@ -151,8 +220,13 @@ public class DeliveryPartnerDashboard {
     private DeliveryAssignmentModel selectActiveAssignment() {
         if (partnerId == null) return null;
         for (DeliveryAssignmentModel a : assignments) {
-            if (partnerId.equals(a.getDeliveryPartnerId()) && !a.isFarmerNotified()) return a;
+            String status = a.getDeliveryStatus();
+            boolean closed = "Rejected".equalsIgnoreCase(status) || "Cancelled".equalsIgnoreCase(status)
+                    || "Canceled".equalsIgnoreCase(status);
+            if (partnerId.equals(a.getDeliveryPartnerId()) && !closed
+                    && !("Delivered".equalsIgnoreCase(status) && a.isFarmerNotified())) return a;
         }
+        if (!onDuty) return null;
         for (DeliveryAssignmentModel a : assignments) {
             if ((a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank())
                     && "Pending".equalsIgnoreCase(a.getAssignmentStatus())) return a;
@@ -172,7 +246,7 @@ public class DeliveryPartnerDashboard {
             if (pickupExtra != null) pickupExtra.setText("No active cargo");
             if (deliveryName != null) deliveryName.setText("Farmer details unavailable");
             if (deliveryAddress != null) deliveryAddress.setText("No delivery address provided");
-            if (deliveryExtra != null) deliveryExtra.setText("Delivery payout: INR 30");
+            if (deliveryExtra != null) deliveryExtra.setText("Delivery payout: INR 0");
         } else {
             timelineHeading.setText("Active Assignment: Order #" + activeAssignment.getOrderId());
             timelineSubtitle.setText(activeAssignment.getProductName() + " | " + activeAssignment.getFarmerName());
@@ -181,7 +255,7 @@ public class DeliveryPartnerDashboard {
             if (pickupExtra != null) pickupExtra.setText("Cargo: " + activeAssignment.getProductName() + " x " + activeAssignment.getQuantity());
             if (deliveryName != null) deliveryName.setText(activeAssignment.getFarmerName());
             if (deliveryAddress != null) deliveryAddress.setText(activeAssignment.getDeliveryLocation());
-            if (deliveryExtra != null) deliveryExtra.setText("Delivery payout: INR 30");
+            if (deliveryExtra != null) deliveryExtra.setText("Delivery payout: " + money(activeAssignment.getDeliveryCharge()));
             String status = activeAssignment.getDeliveryStatus();
             currentStep = activeAssignment.isFarmerNotified() ? 7 : switch (status == null ? "Pending" : status) {
                 case "Accepted" -> 3;
@@ -360,7 +434,8 @@ public class DeliveryPartnerDashboard {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label duty = new Label("On Duty");
+        Label duty = new Label(dutyStatusText);
+        headerDutyLabel = duty;
         duty.setPadding(new Insets(8, 13, 8, 13));
 
         duty.setStyle(
@@ -371,7 +446,8 @@ public class DeliveryPartnerDashboard {
             + "-fx-font-weight: bold;"
         );
 
-        Label name = new Label("Delivery Partner");
+        Label name = new Label(partnerProfileValue("name"));
+        headerPartnerNameLabel = name;
 
         name.setStyle(
             "-fx-text-fill: white;"
@@ -386,6 +462,7 @@ public class DeliveryPartnerDashboard {
             duty,
             name
         );
+        updateHeaderProfile();
 
         return header;
     }
@@ -707,7 +784,10 @@ public class DeliveryPartnerDashboard {
     }
 
     private void setActionButtonsDisabled(boolean disabled) {
-        if (acceptButton != null) acceptButton.setDisable(disabled || currentStep != 2);
+        if (acceptButton != null) acceptButton.setDisable(disabled || currentStep != 2 || activeAssignment == null
+                || !"Pending".equalsIgnoreCase(activeAssignment.getAssignmentStatus()) || !onDuty
+                || !(activeAssignment.getDeliveryPartnerId() == null || activeAssignment.getDeliveryPartnerId().isBlank()
+                    || partnerId != null && partnerId.equals(activeAssignment.getDeliveryPartnerId())));
         if (pickedUpButton != null) pickedUpButton.setDisable(disabled || currentStep != 3);
         if (transitButton != null) transitButton.setDisable(disabled || currentStep != 4);
         if (deliveredButton != null) deliveredButton.setDisable(disabled || currentStep != 5);
@@ -786,7 +866,10 @@ public class DeliveryPartnerDashboard {
 
         boolean unassigned = activeAssignment != null && (activeAssignment.getDeliveryPartnerId() == null
             || activeAssignment.getDeliveryPartnerId().isBlank());
-        acceptButton.setDisable(currentStep != 2 || !unassigned);
+        boolean pendingForThisPartner = activeAssignment != null
+            && "Pending".equalsIgnoreCase(activeAssignment.getAssignmentStatus())
+            && (unassigned || partnerId != null && partnerId.equals(activeAssignment.getDeliveryPartnerId()));
+        acceptButton.setDisable(currentStep != 2 || !pendingForThisPartner || !onDuty);
         pickedUpButton.setDisable(currentStep != 3);
         transitButton.setDisable(currentStep != 4);
         deliveredButton.setDisable(currentStep != 5);
@@ -798,7 +881,7 @@ public class DeliveryPartnerDashboard {
     private HBox createLocationCards() {
         HBox row = new HBox(18);
         VBox pickup = createLocationCard("PICKUP LOCATION (NURSERY)", "Loading nursery details...", "Pickup location unavailable", "No active cargo", false);
-        VBox delivery = createLocationCard("DELIVERY LOCATION (FARMER)", "Loading farmer details...", "Delivery location unavailable", "Delivery payout: INR 30", true);
+        VBox delivery = createLocationCard("DELIVERY LOCATION (FARMER)", "Loading farmer details...", "Delivery location unavailable", "Delivery payout: INR 0", true);
         HBox.setHgrow(pickup, Priority.ALWAYS); HBox.setHgrow(delivery, Priority.ALWAYS);
         row.getChildren().addAll(pickup, delivery); return row;
     }
@@ -861,17 +944,16 @@ public class DeliveryPartnerDashboard {
             if (isDelivery) {
                 showInfo(
                     "Contact Farmer",
-                    "Farmer: Rajesh Patil\n"
-                    + "Farm: Patil Agro Estate\n"
-                    + "Location: Dindori Road, Nashik\n"
-                    + "Phone: Demo contact information"
+                    "Farmer: " + (activeAssignment == null ? "Not provided" : blankFallback(activeAssignment.getFarmerName(), "Not provided")) + "\n"
+                    + "Location: " + (activeAssignment == null ? "Not provided" : activeAssignment.getDeliveryLocation()) + "\n"
+                    + "Phone: " + (activeAssignment == null ? "Not provided" : blankFallback(activeAssignment.getFarmerPhone(), "Not provided"))
                 );
             } else {
                 showInfo(
                     "Contact Nursery",
-                    "Nursery: Sahyadri Agro Nursery\n"
-                    + "Location: Manchar Agri Park, Pune\n"
-                    + "Phone: Demo contact information"
+                    "Nursery: " + (activeAssignment == null ? "Not provided" : blankFallback(activeAssignment.getNurseryName(), "Not provided")) + "\n"
+                    + "Location: " + (activeAssignment == null ? "Not provided" : activeAssignment.getPickupLocation()) + "\n"
+                    + "Phone: " + (activeAssignment == null ? "Not provided" : blankFallback(activeAssignment.getNurseryPhone(), "Not provided"))
                 );
             }
         });
@@ -1027,7 +1109,9 @@ public class DeliveryPartnerDashboard {
         boolean found = false;
         for (DeliveryAssignmentModel a : assignments) {
             boolean open = a.getDeliveryPartnerId() == null || a.getDeliveryPartnerId().isBlank();
-            if (!open || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())) continue;
+            boolean assignedToMe = partnerId != null && partnerId.equals(a.getDeliveryPartnerId());
+            if ((!open && !assignedToMe) || !"Pending".equalsIgnoreCase(a.getAssignmentStatus())
+                    || !"Pending".equalsIgnoreCase(a.getDeliveryStatus())) continue;
             found = true;
             VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
             Label order = new Label("Order #" + a.getOrderId());
@@ -1035,10 +1119,11 @@ public class DeliveryPartnerDashboard {
             Label nursery = new Label("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " | " + a.getPickupLocation());
             Label farmer = new Label("Delivery: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " | " + a.getDeliveryLocation());
             Label cargo = new Label("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " x " + a.getQuantity());
-            Label payout = new Label("Delivery Payout: \u20B930");
+            Label payout = new Label("Delivery Payout: " + money(a.getDeliveryCharge()));
             Label time = new Label("Assignment status: " + a.getAssignmentStatus());
             for (Label label : new Label[]{nursery, farmer, cargo, payout, time}) { label.setStyle("-fx-text-fill: " + TEXT + ";-fx-font-size: 13px;"); label.setWrapText(true); }
             Button accept = actionButton("Accept Assignment", true);
+            accept.setDisable(!onDuty);
             accept.setOnAction(e -> {
                 if (!processingAssignments.add(a.getDocumentId())) return;
                 accept.setDisable(true);
@@ -1048,7 +1133,25 @@ public class DeliveryPartnerDashboard {
                     else showInfo("Assignment Accepted", "Order #" + a.getOrderId() + " has been accepted.");
                 }));
             });
-            card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, accept);
+            Button reject = actionButton("Reject Assignment", false);
+            reject.setDisable(!open || !onDuty);
+            reject.setOnAction(e -> {
+                Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                        "Reject order #" + a.getOrderId() + "?", ButtonType.CANCEL, ButtonType.OK);
+                confirm.setHeaderText("Reject delivery assignment");
+                if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+                if (!processingAssignments.add(a.getDocumentId())) return;
+                reject.setDisable(true);
+                assignmentController.reject(a.getDocumentId(), partnerId, "Declined by delivery partner", (ok, error) -> Platform.runLater(() -> {
+                    processingAssignments.remove(a.getDocumentId());
+                    if (error != null || !Boolean.TRUE.equals(ok)) {
+                        reject.setDisable(false);
+                        showInfo("Assignment", error == null ? "Could not reject assignment." : error.getMessage());
+                    } else showInfo("Assignment Rejected", "Order #" + a.getOrderId() + " was rejected.");
+                }));
+            });
+            HBox actions = new HBox(10, accept, reject);
+            card.getChildren().addAll(order, nursery, farmer, cargo, payout, time, actions);
             content.getChildren().add(card);
         }
         if (!found) content.getChildren().add(emptyState("No pending delivery assignments are available."));
@@ -1068,7 +1171,10 @@ public class DeliveryPartnerDashboard {
         content.getChildren().add(pageHeading("Active Deliveries", "Track your currently assigned delivery"));
         boolean found = false;
         for (DeliveryAssignmentModel a : assignments) {
-            if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
+            String status = a.getDeliveryStatus();
+            if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId())
+                    || "Delivered".equalsIgnoreCase(status) || "Rejected".equalsIgnoreCase(status)
+                    || "Cancelled".equalsIgnoreCase(status) || "Canceled".equalsIgnoreCase(status)) continue;
             found = true; VBox card = new VBox(12); card.setPadding(new Insets(22)); applyCardStyle(card);
             card.getChildren().addAll(
                 detailLabel("Order #" + a.getOrderId(), true),
@@ -1076,7 +1182,7 @@ public class DeliveryPartnerDashboard {
                 detailLabel("Pickup: " + blankFallback(a.getNurseryName(), "Nursery details unavailable") + " | " + a.getPickupLocation(), false),
                 detailLabel("Destination: " + blankFallback(a.getFarmerName(), "Farmer details unavailable") + " | " + a.getDeliveryLocation(), false),
                 detailLabel("Cargo: " + blankFallback(a.getProductName(), "Product details unavailable") + " x " + a.getQuantity(), false),
-                detailLabel("Delivery payout: \u20B930", false));
+                detailLabel("Delivery payout: " + money(a.getDeliveryCharge()), false));
             content.getChildren().add(card);
         }
         if (!found) content.getChildren().add(emptyState("You have no active deliveries."));
@@ -1098,7 +1204,7 @@ public class DeliveryPartnerDashboard {
         for (DeliveryAssignmentModel a : assignments) {
             if (partnerId == null || !partnerId.equals(a.getDeliveryPartnerId()) || !"Delivered".equalsIgnoreCase(a.getDeliveryStatus())) continue;
             found = true;
-            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", "\u20B930", a.getAssignedAt() == null ? "Date unavailable" : a.getAssignedAt().toDate().toString()));
+            content.getChildren().add(createHistoryCard(a.getOrderId(), a.getPickupLocation() + " to " + a.getDeliveryLocation(), "Delivered", money(a.getDeliveryCharge()), a.getDeliveredAt() == null ? "Date unavailable" : a.getDeliveredAt().toDate().toString()));
         }
         if (!found) content.getChildren().add(emptyState("No completed deliveries yet."));
         return content;
@@ -1154,26 +1260,24 @@ public class DeliveryPartnerDashboard {
     private VBox createEarningsPage() {
         VBox content = createPageContainer();
         content.getChildren().add(pageHeading("Earnings", "Your delivery payment summary"));
-        long completed = assignments.stream().filter(a -> partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())).count();
+        List<DeliveryAssignmentModel> completedRows = assignments.stream().filter(a -> partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())).toList();
+        long completed = completedRows.size();
         java.time.LocalDate today = java.time.LocalDate.now(java.time.ZoneId.systemDefault());
-        long completedToday = assignments.stream().filter(a -> partnerId != null
-            && partnerId.equals(a.getDeliveryPartnerId())
-            && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())
-            && a.getDeliveredAt() != null
+        long completedToday = completedRows.stream().filter(a -> a.getDeliveredAt() != null
             && a.getDeliveredAt().toDate().toInstant().atZone(java.time.ZoneId.systemDefault())
                 .toLocalDate().equals(today)).count();
         HBox cards = new HBox(16);
         cards.getChildren().addAll(
-            createKpiCard("Total Earnings", "\u20B9" + String.format("%,d", completed * 30), GREEN),
-            createKpiCard("Today's Earnings", "\u20B9" + String.format("%,d", completedToday * 30), GREEN),
+            createKpiCard("Total Earnings", money(completedRows.stream().mapToLong(DeliveryAssignmentModel::getDeliveryCharge).sum()), GREEN),
+            createKpiCard("Today's Earnings", money(completedRows.stream().filter(a -> a.getDeliveredAt() != null && a.getDeliveredAt().toDate().toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate().equals(today)).mapToLong(DeliveryAssignmentModel::getDeliveryCharge).sum()), GREEN),
             createKpiCard("Completed Deliveries", String.valueOf(completed), GREEN));
         for (Node node : cards.getChildren()) HBox.setHgrow(node, Priority.ALWAYS);
         VBox details = new VBox(14); details.setPadding(new Insets(22)); applyCardStyle(details);
-        details.getChildren().add(pageHeading("Recent Delivery Payments", "Fixed payment of \u20B930 per completed delivery"));
+        details.getChildren().add(pageHeading("Recent Delivery Payments", "Recorded delivery charges from completed assignments"));
         boolean found = false;
         for (DeliveryAssignmentModel a : assignments) {
             if (partnerId != null && partnerId.equals(a.getDeliveryPartnerId()) && "Delivered".equalsIgnoreCase(a.getDeliveryStatus())) {
-                details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), "\u20B930")); found = true;
+                details.getChildren().add(createEarningRow("Order #" + a.getOrderId(), money(a.getDeliveryCharge()))); found = true;
             }
         }
         if (!found) details.getChildren().add(new Label("No completed delivery payments yet."));
@@ -1224,28 +1328,21 @@ public class DeliveryPartnerDashboard {
             )
         );
 
-        content.getChildren().addAll(
-            createNotificationCard(
-                "New Delivery Assignment",
-                "You have received a new delivery assignment: Order #KN-4824.",
-                "Today | 10:00 AM"
-            ),
-            createNotificationCard(
-                "Nursery Confirmation",
-                "Sahyadri Agro Nursery has confirmed the order.",
-                "Today | 09:30 AM"
-            ),
-            createNotificationCard(
-                "Route Information",
-                "Your assigned delivery route is Pune-Nashik.",
-                "Today | 09:00 AM"
-            ),
-            createNotificationCard(
-                "Payment Update",
-                "Your previous delivery payment has been recorded.",
-                "Yesterday"
-            )
-        );
+        List<AssignmentNotice> notices = new ArrayList<>();
+        for (DeliveryAssignmentModel a : assignments) {
+            boolean mine = partnerId != null && partnerId.equals(a.getDeliveryPartnerId());
+            if (a.getAssignedAt() != null && (mine || "Pending".equalsIgnoreCase(a.getAssignmentStatus()))) notices.add(new AssignmentNotice("New Delivery Assignment", "Order #" + a.getOrderId() + " is available for delivery.", a.getAssignedAt()));
+            if (mine && a.getAcceptedAt() != null) notices.add(new AssignmentNotice("Assignment Accepted", "You accepted order #" + a.getOrderId() + ".", a.getAcceptedAt()));
+            if (mine && a.getPickedUpAt() != null) notices.add(new AssignmentNotice("Order Picked Up", "Order #" + a.getOrderId() + " was picked up.", a.getPickedUpAt()));
+            if (mine && a.getInTransitAt() != null) notices.add(new AssignmentNotice("Delivery In Transit", "Order #" + a.getOrderId() + " is in transit.", a.getInTransitAt()));
+            if (mine && a.getDeliveredAt() != null) notices.add(new AssignmentNotice("Order Delivered", "Order #" + a.getOrderId() + " was delivered.", a.getDeliveredAt()));
+            if (mine && a.getRejectedAt() != null) notices.add(new AssignmentNotice("Assignment Rejected", "Order #" + a.getOrderId() + " was rejected.", a.getRejectedAt()));
+            if (mine && a.isFarmerNotified() && a.getFarmerNotifiedAt() != null) notices.add(new AssignmentNotice("Farmer Notified", "The farmer was notified for order #" + a.getOrderId() + ".", a.getFarmerNotifiedAt()));
+            if (mine && a.getPaymentStatus() != null && !a.getPaymentStatus().isBlank() && a.getPaymentUpdatedAt() != null) notices.add(new AssignmentNotice("Payment " + a.getPaymentStatus(), "Recorded payment status for order #" + a.getOrderId() + ".", a.getPaymentUpdatedAt()));
+        }
+        notices.sort((left, right) -> right.timestamp.compareTo(left.timestamp));
+        if (notices.isEmpty()) content.getChildren().add(emptyState("No saved delivery activity yet."));
+        else for (AssignmentNotice notice : notices) content.getChildren().add(createNotificationCard(notice.title, notice.message, notice.timestamp.toDate().toString()));
 
         return content;
     }
@@ -1290,6 +1387,21 @@ public class DeliveryPartnerDashboard {
         return card;
     }
 
+    private static final class AssignmentNotice {
+        private final String title;
+        private final String message;
+        private final com.google.cloud.Timestamp timestamp;
+        private AssignmentNotice(String title, String message, com.google.cloud.Timestamp timestamp) {
+            this.title = title;
+            this.message = message;
+            this.timestamp = timestamp;
+        }
+    }
+
+    private String money(long amount) {
+        return "INR " + String.format("%,d", amount);
+    }
+
     // PROFILE & SETTINGS PAGE
 
     private VBox createSettingsPage() {
@@ -1316,11 +1428,12 @@ public class DeliveryPartnerDashboard {
         );
 
         profile.getChildren().addAll(
-            createProfileRow("Name", "Suresh Jadhav"),
+            createProfileRow("Name", partnerProfileValue("name")),
             createProfileRow("Role", "Delivery Partner"),
-            createProfileRow("Route", "Pune-Nashik"),
-            createProfileRow("Email", "suresh@example.com"),
-            createProfileRow("Phone", "Demo phone information")
+            createProfileRow("Route", partnerProfileValue("assignedRoute", "route")),
+            createProfileRow("Email", partnerProfileValue("email")),
+            createProfileRow("Phone", partnerProfileValue("mobile", "phone")),
+            createProfileRow("Partner ID", partnerId == null ? "Not provided" : partnerId)
         );
 
         VBox preferences = new VBox(14);
@@ -1336,7 +1449,7 @@ public class DeliveryPartnerDashboard {
         );
 
         Label dutyStatus = new Label(
-            "Duty Status: " + (onDuty ? "On Duty" : "Off Duty")
+            "Duty Status: " + dutyStatusText
         );
 
         dutyStatus.setStyle(
@@ -1352,20 +1465,24 @@ public class DeliveryPartnerDashboard {
 
         dutyButton.setOnAction(e -> {
 
-            onDuty = !onDuty;
-
-            dutyStatus.setText(
-                "Duty Status: " + (onDuty ? "On Duty" : "Off Duty")
-            );
-
-            dutyButton.setText(
-                onDuty ? "Go Off Duty" : "Go On Duty"
-            );
-
-            showInfo(
-                "Duty Status Updated",
-                "You are now " + (onDuty ? "On Duty." : "Off Duty.")
-            );
+            if (partnerId == null || partnerId.isBlank()) { showInfo("Duty Status", "Partner account ID is unavailable."); return; }
+            boolean requestedDuty = !onDuty;
+            dutyButton.setDisable(true);
+            assignmentController.updateDutyStatus(partnerId, requestedDuty, (ok, error) -> Platform.runLater(() -> {
+                dutyButton.setDisable(false);
+                if (error != null || !Boolean.TRUE.equals(ok)) {
+                    showInfo("Duty Status", error == null ? "Could not save duty status." : error.getMessage());
+                    return;
+                }
+                onDuty = requestedDuty;
+                dutyStatusText = onDuty ? "On Duty" : "Off Duty";
+                dutyStatus.setText("Duty Status: " + dutyStatusText);
+                dutyButton.setText(onDuty ? "Go Off Duty" : "Go On Duty");
+                updateHeaderProfile();
+                activeAssignment = selectActiveAssignment();
+                updateDashboardDetails();
+                showInfo("Duty Status Updated", "You are now " + dutyStatusText + ".");
+            }));
         });
 
         preferences.getChildren().addAll(

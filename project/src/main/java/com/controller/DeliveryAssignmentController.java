@@ -1,6 +1,7 @@
 package com.controller;
 
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
@@ -19,9 +20,20 @@ public class DeliveryAssignmentController {
         return service.listenToAssignments(partnerId, onData, onFailure);
     }
 
+    public ListenerRegistration listenToAllAssignments(
+            Consumer<List<DeliveryAssignmentModel>> onData,
+            Consumer<Throwable> onFailure) {
+        return service.listenToAllAssignments(onData, onFailure);
+    }
+
     public void accept(String documentId, String partnerId,
             BiConsumer<Boolean, Throwable> callback) {
         service.acceptAssignment(documentId, partnerId, callback);
+    }
+
+    public void reject(String documentId, String partnerId, String reason,
+            BiConsumer<Boolean, Throwable> callback) {
+        service.rejectAssignment(documentId, partnerId, reason, callback);
     }
 
     public void advance(String documentId, String partnerId, String status,
@@ -32,5 +44,15 @@ public class DeliveryAssignmentController {
     public void notifyFarmer(String documentId, String partnerId,
             BiConsumer<Boolean, Throwable> callback) {
         service.markFarmerNotified(documentId, partnerId, callback);
+    }
+
+    public ListenerRegistration listenToPartnerProfile(String partnerId,
+            Consumer<Map<String, Object>> onProfile, Consumer<Throwable> onFailure) {
+        return service.listenToPartnerProfile(partnerId, onProfile, onFailure);
+    }
+
+    public void updateDutyStatus(String partnerId, boolean onDuty,
+            BiConsumer<Boolean, Throwable> callback) {
+        service.updateDutyStatus(partnerId, onDuty, callback);
     }
 }

@@ -62,6 +62,16 @@ public class OrderService {
             order.setCropImageUrl(product.getString("imageUrl"));
             order.setCropPrice(priceValue == null ? 0 : priceValue.doubleValue());
             order.setCropVariety(product.getString("variety"));
+            String nurseryId = firstText(product, "nurseryUid", "nurseryId", "ownerUid", "userId", "uid");
+            order.setNurseryId(nurseryId);
+            String nurseryName = firstText(product, "nurseryName");
+            if (!nurseryId.isBlank()) {
+                DocumentSnapshot nurseryProfile = transaction.get(db.collection("users").document(nurseryId)).get();
+                if (nurseryName.isBlank() && nurseryProfile.exists()) {
+                    nurseryName = firstText(nurseryProfile, "nurseryName", "name");
+                }
+            }
+            order.setNurseryName(nurseryName);
             // NurseryProductModel has no growing-duration field.
             order.setGrowingDuration("Not provided by nursery");
             order.setPaymentStatus("Pending");
@@ -72,6 +82,7 @@ public class OrderService {
             orderData.put("createdAt", FieldValue.serverTimestamp());
             orderData.put("quantity", 1);
             transaction.create(orderRef, orderData);
+            order.setDocumentId(orderRef.getId());
             return order;
         });
 
@@ -90,15 +101,38 @@ public class OrderService {
         future.addListener(() -> {
             try {
                 List<OrderModel> orders = new ArrayList<>();
-                for (DocumentSnapshot document : future.get().getDocuments()) {
-                    OrderModel order = document.toObject(OrderModel.class);
-                    if (order != null) orders.add(order);
-                }
+                for (DocumentSnapshot document : future.get().getDocuments()) orders.add(readOrder(document));
                 callback.accept(orders, null);
             } catch (Exception error) {
                 callback.accept(null, error.getCause() == null ? error : error.getCause());
             }
         }, CALLBACK_EXECUTOR);
+    }
+
+    public ListenerRegistration listenToFarmerOrders(String farmerId,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        if (farmerId == null || farmerId.isBlank()) {
+            onFailure.accept(new IllegalStateException("The signed-in farmer ID is unavailable."));
+            return () -> { };
+        }
+        java.util.concurrent.atomic.AtomicBoolean active = new java.util.concurrent.atomic.AtomicBoolean(true);
+        ListenerRegistration registration = db.collection(ORDERS)
+                .whereEqualTo("farmerId", farmerId)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (!active.get()) return;
+                    if (error != null) { onFailure.accept(error); return; }
+                    if (snapshot == null) return;
+                    try {
+                        List<OrderModel> orders = new ArrayList<>();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            orders.add(readOrder(document));
+                        }
+                        onOrders.accept(orders);
+                    } catch (RuntimeException mappingError) {
+                        onFailure.accept(mappingError);
+                    }
+                });
+        return () -> { active.set(false); registration.remove(); };
     }
 
     /** Streams all order records, retaining Firestore document IDs for status updates. */
@@ -114,23 +148,39 @@ public class OrderService {
             List<OrderModel> orders = new ArrayList<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 OrderModel order = new OrderModel();
-                order.setDocumentId(document.getId());
-                order.setOrderId(text(document.get("orderId")));
-                if (order.getOrderId().isBlank()) order.setOrderId(document.getId());
-                order.setBuyerName(text(document.get("buyerName")));
-                order.setCropName(text(document.get("cropName")));
-                order.setOrderStatus(text(document.get("orderStatus")));
-                Object price = document.get("cropPrice");
-                if (price instanceof Number) {
-                    double amount = ((Number) price).doubleValue();
-                    if (Double.isFinite(amount) && amount >= 0) order.setCropPrice(amount);
-                }
-                Object quantity = document.get("quantity");
-                if (quantity instanceof Number) order.setQuantity(((Number) quantity).intValue());
+                order = readOrder(document);
                 orders.add(order);
             }
             onOrders.accept(orders);
         });
+    }
+
+    private static OrderModel readOrder(DocumentSnapshot document) {
+        OrderModel order = new OrderModel();
+        order.setDocumentId(document.getId());
+        order.setOrderId(firstText(document, "orderId"));
+        if (order.getOrderId().isBlank()) order.setOrderId(document.getId());
+        order.setProductId(firstText(document, "productId", "cropId"));
+        order.setNurseryId(firstText(document, "nurseryId", "nurseryUid"));
+        order.setNurseryName(firstText(document, "nurseryName"));
+        order.setFarmerId(firstText(document, "farmerId"));
+        order.setBuyerName(firstText(document, "buyerName", "farmerName"));
+        order.setMobileNumber(firstText(document, "mobileNumber", "farmerPhone"));
+        order.setCropName(firstText(document, "cropName", "productName"));
+        order.setCropImageUrl(firstText(document, "cropImageUrl", "productImageUrl"));
+        order.setCropVariety(firstText(document, "cropVariety", "variety"));
+        order.setDeliveryAddress(firstText(document, "deliveryAddress", "deliveryLocation"));
+        order.setCity(firstText(document, "city"));
+        order.setPaymentMethod(firstText(document, "paymentMethod"));
+        order.setPaymentStatus(firstText(document, "paymentStatus"));
+        order.setOrderStatus(firstText(document, "orderStatus"));
+        Object price = document.get("cropPrice");
+        if (price instanceof Number amount && Double.isFinite(amount.doubleValue()) && amount.doubleValue() >= 0) {
+            order.setCropPrice(amount.doubleValue());
+        }
+        Object quantity = document.get("quantity");
+        if (quantity instanceof Number count && count.intValue() > 0) order.setQuantity(count.intValue());
+        return order;
     }
 
     /** Copies the complete pending order and updates its source in one transaction. */
@@ -279,6 +329,14 @@ public class OrderService {
 
     private static String text(Object value) {
         return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    private static String firstText(DocumentSnapshot document, String... fields) {
+        for (String field : fields) {
+            String value = text(document.get(field));
+            if (!value.isBlank()) return value;
+        }
+        return "";
     }
 
     private static BigDecimal validAmount(Object value) {
