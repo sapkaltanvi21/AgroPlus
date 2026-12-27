@@ -51,7 +51,9 @@ public class FarmerAccessPage {
                 "-fx-cursor: hand;"
         );
 
-        backButton.setOnAction(e -> new HomePage().show(primaryStage));
+        backButton.setOnAction(e ->
+                new FarmerAccessPage().show(primaryStage)
+        );
 
         // BACKGROUND IMAGE
 

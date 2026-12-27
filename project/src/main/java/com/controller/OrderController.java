@@ -43,11 +43,6 @@ public class OrderController {
         return service.listenToOrderStats(onStats, onFailure);
     }
 
-    public void getOrderStats(Consumer<OrderStatsModel> onStats,
-            Consumer<Throwable> onFailure) {
-        service.getOrderStats(onStats, onFailure);
-    }
-
     public ListenerRegistration listenToOrders(
             Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
         return service.listenToOrders(onOrders, onFailure);

@@ -280,27 +280,6 @@ public class NurseryProductDao {
         return products;
     }
 
-    public List<NurseryProductModel> getProductsForNursery(String nurseryUid) {
-        if (nurseryUid == null || nurseryUid.isBlank()) {
-            throw new IllegalStateException("The logged-in nursery ID is unavailable.");
-        }
-
-        try {
-            QuerySnapshot snapshot = db.collection(COLLECTION_NAME).get().get();
-            List<NurseryProductModel> products = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) {
-                Map<String, Object> data = document.getData();
-                if (data != null && belongsToNursery(data, nurseryUid)) {
-                    NurseryProductModel product = document.toObject(NurseryProductModel.class);
-                    if (product != null) products.add(product);
-                }
-            }
-            return products;
-        } catch (Exception error) {
-            throw new IllegalStateException("Could not load saved nursery products.", error);
-        }
-    }
-
     /** Listens to the full collection so additions and deletions update the count. */
     public ListenerRegistration listenToProductCount(
             java.util.function.BiConsumer<Integer, Throwable> countListener) {

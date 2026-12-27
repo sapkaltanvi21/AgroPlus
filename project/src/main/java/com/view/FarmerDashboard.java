@@ -1320,11 +1320,8 @@ private VBox createNotification(
             );
 
             if (crops.isEmpty()) {
-                String error = growthController.getErrorMessage();
                 growthPanel.getChildren().add(
-                        subheading(error == null
-                                ? "No crop records yet."
-                                : "Could not load crop records: " + error)
+                        subheading("No crop records yet.")
                 );
                 return;
             }
@@ -1339,13 +1336,11 @@ private VBox createNotification(
             );
         });
 
-        task.setOnFailed(event -> {
-            Throwable failure = task.getException();
-            String message = failure == null || failure.getMessage() == null
-                    ? "Unable to load growth records."
-                    : "Unable to load growth records: " + failure.getMessage();
-            growthPanel.getChildren().setAll(subheading(message));
-        });
+        task.setOnFailed(event ->
+            growthPanel.getChildren().setAll(
+                    subheading("Unable to load growth records.")
+            )
+        );
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
@@ -1373,11 +1368,8 @@ private VBox createNotification(
             List<GrowthController.CropGrowth> crops = task.getValue();
 
             if (crops.isEmpty()) {
-                String error = growthController.getErrorMessage();
                 cropsPanel.getChildren().add(
-                        subheading(error == null
-                                ? "No saved crop progress records."
-                                : "Could not load crop records: " + error)
+                        subheading("No saved crop progress records.")
                 );
                 return;
             }
@@ -1429,13 +1421,11 @@ private VBox createNotification(
             }
         });
 
-        task.setOnFailed(event -> {
-            Throwable failure = task.getException();
-            String message = failure == null || failure.getMessage() == null
-                    ? "Unable to load growth records."
-                    : "Unable to load growth records: " + failure.getMessage();
-            cropsPanel.getChildren().add(subheading(message));
-        });
+        task.setOnFailed(event ->
+            cropsPanel.getChildren().add(
+                    subheading("Unable to load growth records.")
+            )
+        );
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
@@ -1727,10 +1717,7 @@ private VBox createNotification(
             }
         }), error -> Platform.runLater(() -> {
             grid.getChildren().clear();
-            String message = error == null || error.getMessage() == null
-                    ? "Crops could not be loaded from Firebase. Please check your connection and try again."
-                    : "Crops could not be loaded from Firebase: " + error.getMessage();
-            grid.add(subheading(message), 0, 0);
+            grid.add(subheading("Crops could not be loaded from Firebase. Please check your connection and try again."), 0, 0);
         }));
     }
 
