@@ -1,0 +1,12 @@
+# Firebase service-account credentials must stay outside Git.
+/src/main/resources/krushinext.json
+/src/main/resources/*firebase-adminsdk*.json
+/src/main/resources/*service-account*.json
+/src/main/resources/*service_account*.json
+/src/main/backend.json
+/firebase-service-account.json
+
+# Never commit local service-account key files.
+**/*firebase-adminsdk*.json
+**/*service-account*.json
+**/*service_account*.json

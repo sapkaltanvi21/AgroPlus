@@ -77,6 +77,18 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>**/krushinext.json</exclude>
+                    <exclude>**/*firebase-adminsdk*.json</exclude>
+                    <exclude>**/*service-account*.json</exclude>
+                    <exclude>**/*service_account*.json</exclude>
+                    <exclude>**/backend.json</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
 
             <!-- Java Compiler -->
