@@ -131,6 +131,11 @@ public class NurseryProductController {
         return service.listenToProductCount(listener);
     }
 
+    public ListenerRegistration listenToProductCounts(
+            java.util.function.BiConsumer<NurseryProductDao.ProductCounts, Throwable> listener) {
+        return dao.listenToProductCounts(listener);
+    }
+
     public void fetchProducts(
             Consumer<Map<String, NurseryProductModel>> onSuccess,
             Consumer<Throwable> onFailure) {

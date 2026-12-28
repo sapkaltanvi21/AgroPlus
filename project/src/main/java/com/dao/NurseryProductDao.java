@@ -283,14 +283,39 @@ public class NurseryProductDao {
     /** Listens to the full collection so additions and deletions update the count. */
     public ListenerRegistration listenToProductCount(
             java.util.function.BiConsumer<Integer, Throwable> countListener) {
+        return listenToProductCounts((counts, error) -> {
+            countListener.accept(counts == null ? null : counts.total(), error);
+        });
+    }
+
+    public ListenerRegistration listenToProductCounts(
+            java.util.function.BiConsumer<ProductCounts, Throwable> countListener) {
         return db.collection(COLLECTION_NAME).addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 countListener.accept(null, error);
-                return;
-            }
-            if (snapshot != null) {
-                countListener.accept(snapshot.size(), null);
+            } else if (snapshot != null) {
+                int available = 0;
+                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                    Map<String, Object> data = document.getData();
+                    if (data != null && isAvailable(data)) available++;
+                }
+                countListener.accept(new ProductCounts(available, snapshot.size()), null);
             }
         });
     }
+
+    private static boolean isAvailable(Map<String, Object> data) {
+        for (String key : List.of("quantity", "availableStock", "availableQuantity", "stockQuantity", "stock")) {
+            Object value = data.get(key);
+            if (value instanceof Number number) return number.intValue() > 0;
+            if (value != null) {
+                try { return Integer.parseInt(String.valueOf(value)) > 0; }
+                catch (NumberFormatException ignored) { return false; }
+            }
+        }
+        // Older products without a stock field are still listed as products.
+        return true;
+    }
+
+    public record ProductCounts(int available, int total) { }
 }

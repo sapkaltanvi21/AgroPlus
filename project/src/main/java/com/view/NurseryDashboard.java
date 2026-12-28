@@ -113,6 +113,7 @@ public class NurseryDashboard {
     private Stage primaryStage;
     private VBox mainArea;
     private Label totalProductsValue;
+    private Label availableProductsValue;
     private String productCountText = "Loading…";
     private ListenerRegistration productCountRegistration;
     private ListenerRegistration orderStatsRegistration;
@@ -4156,12 +4157,11 @@ private void addNavButton(
             stats.getColumnConstraints().add(column);
         }
 
-        totalProductsValue = addStatCard(stats, "Available Product",
+        availableProductsValue = addStatCard(stats, "Available Product",
             productCountText, 0, 0);
+        totalProductsValue = addStatCard(stats, "Total Product",
+            "Loading…", 1, 0);
         startProductCountListener();
-
-        addStatCard(stats, "Total Product",
-            "5000", 1, 0);
 
         totalOrdersValue = addStatCard(stats, "Total Orders", "Loading…", 2, 0);
 
@@ -4290,16 +4290,18 @@ card.setPadding(new Insets(12));
         }
 
         try {
-            productCountRegistration = productController.listenToProductCount((count, error) -> {
+            productCountRegistration = productController.listenToProductCounts((counts, error) -> {
                 Platform.runLater(() -> {
-                    if (totalProductsValue == null) {
+                    if (availableProductsValue == null || totalProductsValue == null) {
                         return;
                     }
                     if (error != null) {
                         setProductCountError(error);
-                    } else if (count != null) {
-                        productCountText = String.valueOf(count);
+                    } else if (counts != null) {
+                        productCountText = String.valueOf(counts.available());
                         updateProductCountLabels();
+                        totalProductsValue.setText(String.valueOf(counts.total()));
+                        totalProductsValue.setTooltip(null);
                     }
                 });
             });
@@ -4312,13 +4314,17 @@ card.setPadding(new Insets(12));
         productCountText = "Unavailable";
         updateProductCountLabels();
         Tooltip tooltip = new Tooltip("Could not load product count from Firebase: " + error.getMessage());
-        if (totalProductsValue != null) totalProductsValue.setTooltip(tooltip);
+        if (availableProductsValue != null) availableProductsValue.setTooltip(tooltip);
+        if (totalProductsValue != null) {
+            totalProductsValue.setText("Unavailable");
+            totalProductsValue.setTooltip(tooltip);
+        }
     }
 
     private void updateProductCountLabels() {
-        if (totalProductsValue != null) {
-            totalProductsValue.setText(productCountText);
-            totalProductsValue.setTooltip(null);
+        if (availableProductsValue != null) {
+            availableProductsValue.setText(productCountText);
+            availableProductsValue.setTooltip(null);
         }
     }
 
