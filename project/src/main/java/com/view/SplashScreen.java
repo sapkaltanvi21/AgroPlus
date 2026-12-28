@@ -38,9 +38,7 @@ public class SplashScreen extends Application {
 
         // Load logo image
        
-        Image logoImage = new Image(
-                getClass().getResource("/assets/main_logo-removebg-preview.png").toExternalForm()
-                );
+        Image logoImage = loadImage("/assets/main_logo-removebg-preview.png");
 
                 System.out.println("Logo loaded: " + !logoImage.isError());
 
@@ -135,9 +133,7 @@ public class SplashScreen extends Application {
         //         "-fx-background-size: cover;" +
         //         "-fx-background-position: center center;"
         //     );
-        String splashImage = getClass()
-    .getResource("/assets/splash.png")
-    .toExternalForm();
+        String splashImage = getClass().getResource("/assets/splash.png").toExternalForm();
 
     vb.setStyle(
         "-fx-background-image: url('" + splashImage + "');" +
@@ -164,6 +160,14 @@ public class SplashScreen extends Application {
         });
 
         pause.play();
+    }
+
+    private Image loadImage(String resourcePath) {
+        var resource = getClass().getResource(resourcePath);
+        if (resource == null) {
+            throw new IllegalStateException("Missing application image resource: " + resourcePath);
+        }
+        return new Image(resource.toExternalForm());
     }
 
 }
