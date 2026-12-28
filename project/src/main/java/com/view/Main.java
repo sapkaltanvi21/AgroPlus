@@ -10,10 +10,9 @@ public class Main {
         try {
             FirebaseConfig.getFirebaseConfig();
         } catch (Exception e) {
-            System.out.println("Not connected - Main");
-            e.printStackTrace();
-            System.err.println("Not connected to Firebase: " + e.getMessage());
-            return;
+            // Firebase-backed features can report their own connection errors.
+            // Keep the JavaFX application available when credentials are missing.
+            System.err.println("Firebase unavailable: " + e.getMessage());
         }
         System.out.println("KrushiNext");
 
