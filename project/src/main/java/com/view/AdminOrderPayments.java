@@ -3,7 +3,7 @@ package com.view;
 
 
 
-import javafx.collections.transformation.FilteredList;
+
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -11,6 +11,11 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import com.controller.OrderController;
+import com.model.OrderModel;
+import com.config.FirebaseConfig;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.ListenerRegistration;
 
 public class AdminOrderPayments {
 
@@ -23,17 +28,15 @@ private Label failedPaymentsValue;
 private Label pendingOrdersValue;
 private Label confirmedOrdersValue;
 private Label completedOrdersValue;
-    // Search and Filter Variables
-private TextField searchField;
-private ComboBox<String> orderStatus;
-private ComboBox<String> paymentStatus;
-
 // Orders Data
 private javafx.collections.ObservableList<Order> orderList =
         javafx.collections.FXCollections.observableArrayList();
 
-// Filtered Orders
-private javafx.collections.transformation.FilteredList<Order> filteredOrders;
+private ListenerRegistration pendingOrdersRegistration;
+private ListenerRegistration confirmedOrdersRegistration;
+private final OrderController orderController = new OrderController();
+private final java.util.Map<String, Order> pendingOrderRows = new java.util.LinkedHashMap<>();
+private final java.util.Map<String, Order> confirmedOrderRows = new java.util.LinkedHashMap<>();
 
     // Theme Colors
     public VBox getPageContent() {
@@ -58,9 +61,6 @@ private javafx.collections.transformation.FilteredList<Order> filteredOrders;
         HBox summaryCards = createSummaryCards();
         HBox paymentCards = createPaymentCards();
 
-        // Search and Filter Section
-        VBox filterSection = createFilterSection();
-
         // Orders Table Section
         VBox tableSection = createOrdersTableSection();
 
@@ -69,7 +69,6 @@ private javafx.collections.transformation.FilteredList<Order> filteredOrders;
         heading,
         summaryCards,
         paymentCards,
-        filterSection,
         tableSection
 );
 
@@ -169,7 +168,7 @@ private VBox createCard(
     applyOrderGlassEffect(card);
 
     Label iconLabel = new Label(icon);
-    iconLabel.setFont(Font.font(22));
+    iconLabel.setFont(Font.font(23));
     iconLabel.setTextFill(Color.BLACK);
     iconLabel.setStyle(
             "-fx-text-fill: black;" +
@@ -182,11 +181,11 @@ private VBox createCard(
     );
 
     Label titleLabel = new Label(title);
-    titleLabel.setFont(Font.font("Arial", 13));
+    titleLabel.setFont(Font.font("Arial", 14));
     titleLabel.setTextFill(Color.web("#666666"));
 
     Label valueLabel = new Label(value);
-    valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 23));
+    valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 24));
     valueLabel.setTextFill(Color.web(textColor));
 
     switch (title) {
@@ -258,98 +257,6 @@ private void applyOrderGlassEffect(Region panel) {
 
 
     
-private VBox createFilterSection() {
-
-    VBox filterBox = new VBox(15);
-    filterBox.setPadding(new Insets(18));
-
-    applyOrderGlassEffect(filterBox);
-
-    Label filterTitle = new Label("Search & Filters");
-    KrushiNextTheme.applyHeading(filterTitle);
-
-    // Search Field
-    searchField = new TextField();
-    searchField.setPromptText("Search Order ID, Farmer or Buyer...");
-    searchField.setPrefWidth(300);
-    searchField.setPrefHeight(38);
-
-    // Order Status Filter
-    orderStatus = new ComboBox<>();
-    orderStatus.getItems().addAll(
-            "All Orders",
-            "Pending",
-            "Confirmed",
-            "Processing",
-            "Delivered",
-            "Cancelled"
-    );
-    orderStatus.setValue("All Orders");
-    orderStatus.setPrefWidth(160);
-    orderStatus.setPrefHeight(38);
-
-    // Payment Status Filter
-    paymentStatus = new ComboBox<>();
-    paymentStatus.getItems().addAll(
-            "All Payments",
-            "Pending",
-            "Paid",
-            "Failed"
-    );
-    paymentStatus.setValue("All Payments");
-    paymentStatus.setPrefWidth(160);
-    paymentStatus.setPrefHeight(38);
-    // Filter Controls Styling
-KrushiNextTheme.applyInput(searchField);
-KrushiNextTheme.applyInput(orderStatus);
-KrushiNextTheme.applyInput(paymentStatus);
-
-
-    // Clear Button
-    Button clearButton = new Button("Clear Filters");
-    clearButton.setPrefHeight(38);
-    KrushiNextTheme.applySecondaryButton(clearButton);
-    clearButton.setOnMouseEntered(e -> {
-        clearButton.setStyle(
-                "-fx-background-color: rgba(200,235,203,0.95);" +
-                "-fx-text-fill: " + KrushiNextTheme.TEXT_DARK + ";" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-background-radius: 22;" +
-                "-fx-border-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
-                "-fx-border-radius: 22;" +
-                "-fx-padding: 10 20 10 20;" +
-                "-fx-cursor: hand;"
-        );
-        clearButton.setTranslateY(-1);
-    });
-    clearButton.setOnMouseExited(e -> {
-        KrushiNextTheme.applySecondaryButton(clearButton);
-        clearButton.setTranslateY(0);
-    });
-
-    clearButton.setOnAction(e -> {
-        searchField.clear();
-        orderStatus.setValue("All Orders");
-        paymentStatus.setValue("All Payments");
-    });
-
-    HBox filterRow = new HBox(12);
-    filterRow.setAlignment(Pos.CENTER_LEFT);
-
-    filterRow.getChildren().addAll(
-            searchField,
-            orderStatus,
-            paymentStatus,
-            clearButton
-    );
-
-    filterBox.getChildren().addAll(filterTitle, filterRow);
-
-    return filterBox;
-}
-
-
 private VBox createOrdersTableSection() {
 
     VBox tableBox = new VBox(15);
@@ -508,33 +415,8 @@ orderTable.setPlaceholder(
     );
     applyOrderTableTheme(orderTable);
 
-    // Add Sample Orders
-orderList.addAll(
-        new Order("OR001", "Rahul Patil", "Green Agro",
-                "Wheat", "20 Qtl", "₹50,000",
-                "Delivered", "Paid"),
-
-        new Order("OR002", "Sneha Jadhav", "Fresh Farm",
-                "Rice", "30 Qtl", "₹66,000",
-                "Processing", "Pending"),
-
-        new Order("OR003", "Amit Shinde", "Agro Mart",
-                "Soybean", "15 Qtl", "₹67,500",
-                "Confirmed", "Paid"),
-
-        new Order("OR004", "Priya Pawar", "Nature Foods",
-                "Cotton", "25 Qtl", "₹1,75,000",
-                "Pending", "Pending")
-);
-updateSummaryCards();
-updatePaymentSummary();
-
-
-// Connect Filtered List
-filteredOrders = new FilteredList<>(orderList, order -> true);
-
-// Display Filtered Orders
-orderTable.setItems(filteredOrders);
+orderTable.setItems(orderList);
+loadOrdersFromFirestore();
 
     
 
@@ -547,6 +429,79 @@ orderTable.setItems(filteredOrders);
     );
 
     return tableBox;
+}
+
+private void loadOrdersFromFirestore() {
+    try {
+        FirebaseConfig.getFirebaseConfig();
+        pendingOrdersRegistration = orderController.listenToOrders(orders -> {
+            synchronized (pendingOrderRows) {
+                pendingOrderRows.clear();
+                for (OrderModel model : orders) pendingOrderRows.put(model.getDocumentId(), fromModel(model));
+            }
+            refreshOrderRows();
+        }, error -> { });
+        confirmedOrdersRegistration = FirebaseConfig.getFirestore().collection("confirmed_orders")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null || snapshot == null) return;
+                    synchronized (confirmedOrderRows) {
+                        confirmedOrderRows.clear();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            String id = document.getId();
+                            double price = numeric(document.get("cropPrice"));
+                            int quantity = Math.max(1, (int) numeric(document.get("quantity")));
+                            confirmedOrderRows.put(id, new Order(id,
+                                    text(document, "farmerName", "buyerName"), text(document, "nurseryName"),
+                                    text(document, "cropName", "productName"), quantity + "",
+                                    "₹" + String.format(java.util.Locale.ROOT, "%,.0f", price * quantity),
+                                    displayStatus(text(document, "orderStatus")),
+                                    displayStatus(text(document, "paymentStatus"))));
+                        }
+                    }
+                    refreshOrderRows();
+                });
+    } catch (RuntimeException error) {
+        orderList.clear();
+        updateSummaryCards();
+        updatePaymentSummary();
+    }
+}
+
+private static Order fromModel(OrderModel model) {
+    int quantity = Math.max(1, model.getQuantity());
+    return new Order(model.getOrderId(), model.getBuyerName(), model.getNurseryName(),
+            model.getCropName(), String.valueOf(quantity),
+            "₹" + String.format(java.util.Locale.ROOT, "%,.0f", model.getCropPrice() * quantity),
+            displayStatus(model.getOrderStatus()), displayStatus(model.getPaymentStatus()));
+}
+
+private void refreshOrderRows() {
+    java.util.Map<String, Order> merged = new java.util.LinkedHashMap<>();
+    synchronized (pendingOrderRows) { merged.putAll(pendingOrderRows); }
+    synchronized (confirmedOrderRows) { merged.putAll(confirmedOrderRows); }
+    javafx.application.Platform.runLater(() -> {
+        orderList.setAll(merged.values());
+        updateSummaryCards();
+        updatePaymentSummary();
+    });
+}
+
+private static String text(DocumentSnapshot document, String... fields) {
+    for (String field : fields) {
+        Object value = document.get(field);
+        if (value != null && !value.toString().isBlank()) return value.toString().trim();
+    }
+    return "—";
+}
+
+private static double numeric(Object value) {
+    return value instanceof Number ? ((Number) value).doubleValue() : 0;
+}
+
+private static String displayStatus(String value) {
+    if (value == null || value.isBlank() || "—".equals(value)) return "Pending";
+    String normalized = value.trim().toLowerCase(java.util.Locale.ROOT);
+    return Character.toUpperCase(normalized.charAt(0)) + normalized.substring(1);
 }
 
 private void applyOrderTableTheme(TableView<?> table) {
@@ -571,7 +526,7 @@ private void applyOrderTableTheme(TableView<?> table) {
             if (node instanceof Label) {
                 ((Label) node).setTextFill(Color.WHITE);
                 ((Label) node).setFont(
-                        Font.font("Arial", FontWeight.BOLD, 12)
+                        Font.font("Arial", FontWeight.BOLD, 13)
                 );
             }
         }
@@ -698,7 +653,7 @@ private void showOrderDetails(Order order) {
     };
 
     for (Label label : labels) {
-        label.setFont(Font.font("Arial", 14));
+        label.setFont(Font.font("Arial", 15));
         label.setTextFill(Color.web("#20352A"));
     }
 

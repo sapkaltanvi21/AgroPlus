@@ -74,7 +74,9 @@ public class OrderService {
             order.setNurseryName(nurseryName);
             // NurseryProductModel has no growing-duration field.
             order.setGrowingDuration("Not provided by nursery");
-            order.setPaymentStatus("Pending");
+            if (order.getPaymentStatus() == null || order.getPaymentStatus().isBlank()) {
+                order.setPaymentStatus("Pending");
+            }
             order.setOrderStatus("Pending");
 
             transaction.update(productRef, "quantity", stock - 1);
@@ -153,6 +155,33 @@ public class OrderService {
             }
             onOrders.accept(orders);
         });
+    }
+
+    /** Streams order requests for one nursery so its dashboard can show new farmer orders. */
+    public ListenerRegistration listenToNurseryOrders(String nurseryId,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        if (nurseryId == null || nurseryId.isBlank()) {
+            onFailure.accept(new IllegalStateException("The signed-in nursery ID is unavailable."));
+            return () -> { };
+        }
+        java.util.concurrent.atomic.AtomicBoolean active = new java.util.concurrent.atomic.AtomicBoolean(true);
+        ListenerRegistration registration = db.collection(ORDERS)
+                .whereEqualTo("nurseryId", nurseryId)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (!active.get()) return;
+                    if (error != null) { onFailure.accept(error); return; }
+                    if (snapshot == null) return;
+                    try {
+                        List<OrderModel> orders = new ArrayList<>();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            orders.add(readOrder(document));
+                        }
+                        onOrders.accept(orders);
+                    } catch (RuntimeException mappingError) {
+                        onFailure.accept(mappingError);
+                    }
+                });
+        return () -> { active.set(false); registration.remove(); };
     }
 
     private static OrderModel readOrder(DocumentSnapshot document) {
@@ -296,6 +325,15 @@ public class OrderService {
             firestoreRegistration.remove();
             monthBoundaryScheduler.shutdownNow();
         };
+    }
+
+    /** Loads the initial dashboard snapshot before the window is shown. */
+    public OrderStatsModel getOrderStatsSnapshot() {
+        try {
+            return calculateOrderStats(db.collection(ORDERS).get().get());
+        } catch (Exception error) {
+            throw new IllegalStateException("Could not load initial order statistics.", error);
+        }
     }
 
     private static OrderStatsModel calculateOrderStats(QuerySnapshot snapshot) {

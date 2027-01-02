@@ -23,6 +23,8 @@ public class OrderModel {
     private String city;
     private String paymentMethod;
     private String paymentStatus = "Pending";
+    private String razorpayPaymentId;
+    private String razorpayOrderId;
     private String orderStatus = "Pending";
 
     public OrderModel() { }
@@ -46,6 +48,8 @@ public class OrderModel {
         values.put("city", city);
         values.put("paymentMethod", paymentMethod);
         values.put("paymentStatus", paymentStatus);
+        values.put("razorpayPaymentId", razorpayPaymentId);
+        values.put("razorpayOrderId", razorpayOrderId);
         values.put("orderStatus", orderStatus);
         return values;
     }
@@ -86,6 +90,10 @@ public class OrderModel {
     public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getRazorpayPaymentId() { return razorpayPaymentId; }
+    public void setRazorpayPaymentId(String razorpayPaymentId) { this.razorpayPaymentId = razorpayPaymentId; }
+    public String getRazorpayOrderId() { return razorpayOrderId; }
+    public void setRazorpayOrderId(String razorpayOrderId) { this.razorpayOrderId = razorpayOrderId; }
     public String getOrderStatus() { return orderStatus; }
     public void setOrderStatus(String orderStatus) { this.orderStatus = orderStatus; }
 }

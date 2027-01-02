@@ -9,7 +9,6 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import com.controller.AuthController;
-import com.controller.FarmerDataController;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import com.config.FirebaseConfig;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 
@@ -36,16 +36,10 @@ public class MyFarmPage {
     private double selectedLatitude = 0.0;
     private double selectedLongitude = 0.0;
     private final String FIELD_COLOR = "#D6F4D6";
-    private final FarmerDataController dataController;
+    private final String farmerId;
 
     public MyFarmPage(AuthController authController) {
-        dataController = authController == null
-                || authController.getIdToken() == null
-                || authController.getLocalId() == null
-                ? null
-                : new FarmerDataController(
-                        authController.getIdToken(),
-                        authController.getLocalId());
+        farmerId = authController == null ? null : authController.getLocalId();
     }
 
     public Parent getView() {
@@ -59,7 +53,7 @@ public class MyFarmPage {
 
         Label title = new Label("🌱 My Farm");
         title.setStyle(
-            "-fx-font-size: 27px;" +
+            "-fx-font-size: 28px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
@@ -179,7 +173,7 @@ public class MyFarmPage {
         Label label = new Label(text);
 
         label.setStyle(
-            "-fx-font-size: 20px;" +
+            "-fx-font-size: 21px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
@@ -197,79 +191,44 @@ public class MyFarmPage {
         label.setWrapText(true);
 
         label.setStyle(
-            "-fx-font-size: 13px;" +
+            "-fx-font-size: 14px;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
 
         return label;
     }
 
-    private void getPlaceName(double lat, double lon, TextField location) {
+    public static void getPlaceName(double lat, double lon, TextField location) {
+        location.clear();
 
-    String url = "https://nominatim.openstreetmap.org/reverse"
-            + "?lat=" + lat
-            + "&lon=" + lon
-            + "&format=jsonv2"
-            + "&accept-language=en";
+        String url = "https://nominatim.openstreetmap.org/reverse"
+                + "?lat=" + lat
+                + "&lon=" + lon
+                + "&format=jsonv2"
+                + "&accept-language=en";
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("User-Agent", "KrushiNext/1.0")
+                .GET()
+                .build();
 
-    HttpClient client = HttpClient.newHttpClient();
-
-    HttpRequest request = HttpRequest.newBuilder()
-            .uri(URI.create(url))
-            .header("User-Agent", "KrushiNext/1.0")
-            .GET()
-            .build();
-
-    client.sendAsync(
-            request,
-            HttpResponse.BodyHandlers.ofString()
-    ).thenAccept(response -> {
-
-        if (response.statusCode() == 200) {
-
-            String json = response.body();
-
-            Pattern pattern = Pattern.compile(
-                    "\"display_name\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\""
-            );
-
-            Matcher matcher = pattern.matcher(json);
-
-            if (matcher.find()) {
-
-                String placeName = matcher.group(1)
-                        .replace("\\\"", "\"")
-                        .replace("\\\\", "\\");
-
-                Platform.runLater(() ->
-                        location.setText(placeName)
-                );
-
-            } else {
-                Platform.runLater(() ->
-                        location.setText("Location name not found")
-                );
-            }
-
-        } else {
-            Platform.runLater(() ->
-                    location.setText("Unable to fetch location")
-            );
-        }
-
-    }).exceptionally(error -> {
-
-        error.printStackTrace();
-
-        Platform.runLater(() ->
-                location.setText("Location lookup failed")
-        );
-
-        return null;
-    });
-}
-
-
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenAccept(response -> {
+                    if (response.statusCode() != 200) return;
+                    Matcher matcher = Pattern.compile(
+                            "\"display_name\"\\s*:\\s*\"((?:\\\\.|[^\"])*)\"")
+                            .matcher(response.body());
+                    if (!matcher.find()) return;
+                    String placeName = matcher.group(1)
+                            .replace("\\\"", "\"")
+                            .replace("\\\\", "\\");
+                    if (!placeName.isBlank()) {
+                        Platform.runLater(() -> location.setText(placeName));
+                    }
+                })
+                .exceptionally(error -> null);
+    }
     // COMMON TEXT FIELD
 
     private TextField field(String prompt) {
@@ -390,7 +349,7 @@ public class MyFarmPage {
         Label label = new Label(text);
 
         label.setStyle(
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-text-fill: " + DARK_GREEN + ";"
         );
@@ -436,7 +395,7 @@ public class MyFarmPage {
             Button button,
             Supplier<Boolean> saveOperation,
             Runnable onSuccess) {
-        if (dataController == null) {
+        if (farmerId == null) {
             showWarning("Please login again to save farm data.");
             return;
         }
@@ -453,12 +412,8 @@ public class MyFarmPage {
             button.setDisable(false);
             if (Boolean.TRUE.equals(task.getValue())) {
                 onSuccess.run();
-                new Alert(
-                    Alert.AlertType.INFORMATION,
-                    "Farm data saved to Firebase."
-                ).showAndWait();
             } else {
-                showWarning(dataController.getErrorMessage());
+                showWarning("Unable to save farm details to Firebase. Check the Firebase connection.");
             }
         });
 
@@ -476,14 +431,22 @@ public class MyFarmPage {
             String collection,
             String documentId,
             Consumer<Map<String, Object>> onLoaded) {
-        if (dataController == null) {
+        if (farmerId == null) {
             return;
         }
 
         Task<Map<String, Object>> task = new Task<>() {
             @Override
             protected Map<String, Object> call() {
-                return dataController.load(collection, documentId);
+                try {
+                    FirebaseConfig.getFirebaseConfig();
+                    var snapshot = FirebaseConfig.getFirestore().collection("users")
+                            .document(farmerId).collection(collection).document(documentId)
+                            .get().get();
+                    return snapshot.exists() ? snapshot.getData() : null;
+                } catch (Exception error) {
+                    throw new IllegalStateException("Unable to load saved farm details.", error);
+                }
             }
         };
 
@@ -491,38 +454,150 @@ public class MyFarmPage {
             Map<String, Object> record = task.getValue();
             if (record != null) {
                 onLoaded.accept(record);
-            } else if (dataController.getErrorMessage() != null) {
-                showWarning(dataController.getErrorMessage());
             }
         });
+        task.setOnFailed(event -> showWarning("Unable to load saved farm details."));
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
         thread.start();
     }
 
+    private void loadUserRecord(Consumer<Map<String, Object>> onLoaded) {
+        if (farmerId == null) return;
+        Task<Map<String, Object>> task = new Task<>() {
+            @Override
+            protected Map<String, Object> call() {
+                try {
+                    FirebaseConfig.getFirebaseConfig();
+                    var snapshot = FirebaseConfig.getFirestore().collection("users")
+                            .document(farmerId).get().get();
+                    return snapshot.exists() ? snapshot.getData() : null;
+                } catch (Exception error) {
+                    throw new IllegalStateException("Unable to load saved farm details.", error);
+                }
+            }
+        };
+        task.setOnSucceeded(event -> {
+            Map<String, Object> record = task.getValue();
+            if (record != null) onLoaded.accept(record);
+        });
+        task.setOnFailed(event -> showWarning("Unable to load saved farm details."));
+        Thread thread = new Thread(task, "load-farm-profile");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private boolean saveFarmProfile(Map<String, Object> record) {
+        if (farmerId == null) return false;
+        try {
+            FirebaseConfig.getFirebaseConfig();
+            FirebaseConfig.getFirestore().collection("users")
+                    .document(farmerId)
+                    .set(record, com.google.cloud.firestore.SetOptions.merge())
+                    .get();
+            syncDeliveryLocations(record);
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private void syncDeliveryLocations(Map<String, Object> profile) throws Exception {
+        String address = firstLocationText(profile, "address", "fullAddress", "location",
+                "deliveryLocation");
+        if (address.isBlank()) {
+            java.util.List<String> parts = new java.util.ArrayList<>();
+            for (String key : new String[]{"city", "district", "state", "pincode", "pinCode"}) {
+                String value = firstLocationText(profile, key);
+                if (!value.isBlank()) parts.add(value);
+            }
+            address = String.join(", ", parts);
+        }
+        if (address.isBlank()) return;
+
+        var firestore = FirebaseConfig.getFirestore();
+        Map<String, com.google.cloud.firestore.DocumentReference> targets = new HashMap<>();
+        for (String collection : new String[]{"orders", "confirmed_orders", "delivery_assignments"}) {
+            for (String idField : new String[]{"farmerId", "customerId", "buyerId"}) {
+                for (var document : firestore.collection(collection)
+                        .whereEqualTo(idField, farmerId).get().get().getDocuments()) {
+                    targets.put(collection + "/" + document.getId(), document.getReference());
+                }
+            }
+        }
+        Map<String, Object> locationFields = Map.of(
+                "deliveryLocation", address,
+                "deliveryAddress", address);
+        for (var target : targets.values()) target.update(locationFields).get();
+    }
+
+    private static String firstLocationText(Map<String, Object> values, String... keys) {
+        for (String key : keys) {
+            Object value = values.get(key);
+            if (value != null && !value.toString().isBlank()) return value.toString().trim();
+        }
+        return "";
+    }
+
+    private boolean saveFarmSubcollection(
+            String collection, String documentId, Map<String, Object> record) {
+        if (farmerId == null) return false;
+        try {
+            FirebaseConfig.getFirebaseConfig();
+            FirebaseConfig.getFirestore().collection("users").document(farmerId)
+                    .collection(collection).document(documentId)
+                    .set(record, com.google.cloud.firestore.SetOptions.merge())
+                    .get();
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
+    }
+
+    private List<Map<String, Object>> loadFarmRecords(String collection) throws Exception {
+        FirebaseConfig.getFirebaseConfig();
+        var snapshot = FirebaseConfig.getFirestore().collection("users")
+                .document(farmerId).collection(collection).get().get();
+        List<Map<String, Object>> records = new java.util.ArrayList<>();
+        for (var document : snapshot.getDocuments()) {
+            Map<String, Object> record = document.getData();
+            if (record != null) {
+                record.put("documentId", document.getId());
+                records.add(record);
+            }
+        }
+        return records;
+    }
+
+    private String addFarmRecord(String collection, Map<String, Object> record) throws Exception {
+        FirebaseConfig.getFirebaseConfig();
+        var document = FirebaseConfig.getFirestore().collection("users")
+                .document(farmerId).collection(collection).document();
+        document.set(record).get();
+        return document.getId();
+    }
+
     private void loadRecords(
             String collection,
             Consumer<List<Map<String, Object>>> onLoaded) {
-        if (dataController == null) {
+        if (farmerId == null) {
             return;
         }
 
         Task<List<Map<String, Object>>> task = new Task<>() {
             @Override
             protected List<Map<String, Object>> call() {
-                return dataController.loadAll(collection);
+                try {
+                    return loadFarmRecords(collection);
+                } catch (Exception error) {
+                    throw new IllegalStateException("Unable to load saved farm records.", error);
+                }
             }
         };
 
-        task.setOnSucceeded(event -> {
-            if (task.getValue().isEmpty()
-                    && dataController.getErrorMessage() != null) {
-                showWarning(dataController.getErrorMessage());
-            } else {
-                onLoaded.accept(task.getValue());
-            }
-        });
+        task.setOnSucceeded(event -> onLoaded.accept(task.getValue()));
+        task.setOnFailed(event -> showWarning("Unable to load saved farm records."));
 
         Thread thread = new Thread(task);
         thread.setDaemon(true);
@@ -534,7 +609,7 @@ public class MyFarmPage {
             String collection,
             Map<String, Object> record,
             Consumer<String> onSuccess) {
-        if (dataController == null) {
+        if (farmerId == null) {
             showWarning("Please login again to save farm data.");
             return;
         }
@@ -543,7 +618,11 @@ public class MyFarmPage {
         Task<String> task = new Task<>() {
             @Override
             protected String call() {
-                return dataController.add(collection, record);
+                try {
+                    return addFarmRecord(collection, record);
+                } catch (Exception error) {
+                    throw new IllegalStateException("Unable to save farm data.", error);
+                }
             }
         };
         task.setOnSucceeded(event -> {
@@ -556,7 +635,7 @@ public class MyFarmPage {
                     "Farm data saved to Firebase."
                 ).showAndWait();
             } else {
-                showWarning(dataController.getErrorMessage());
+                showWarning("Unable to save farm data to Firebase.");
             }
         });
         task.setOnFailed(event -> {
@@ -603,7 +682,7 @@ public class MyFarmPage {
         TextField location = field("Location will appear here");
         location.setEditable(false);
 
-        Button selectLocation = saveButton("📍 Select Location");
+        Button selectLocation = saveButton("\uD83D\uDCCD Select Location");
 
         selectLocation.setOnAction(e -> {
 
@@ -626,22 +705,27 @@ public class MyFarmPage {
 
             MapView mapView = new MapView();
 
-            mapView.setPrefSize(750, 450);
-            mapView.setMinSize(750, 450);
-            mapView.setMaxSize(750, 450);
+            mapView.setPrefSize(1200, 760);
+            mapView.setMinSize(0, 0);
+            mapView.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
             dialog.getDialogPane().setContent(mapView);
-
-            dialog.getDialogPane().setPrefSize(820, 560);
-            dialog.getDialogPane().setMinSize(820, 560);
+            dialog.getDialogPane().setMinSize(0, 0);
+            dialog.getDialogPane().setPrefSize(1200, 800);
+            dialog.setResizable(true);
+            dialog.setOnShown(event -> {
+                javafx.stage.Window window = dialog.getDialogPane().getScene().getWindow();
+                if (window instanceof javafx.stage.Stage stage) {
+                    stage.setFullScreen(true);
+                }
+            });
+            dialog.getDialogPane().setMinSize(0, 0);
             java.util.Optional<ButtonType> result = dialog.showAndWait();
 
             if (result.isPresent() && result.get() == confirmButton) {
 
                 selectedLatitude = mapView.getLatitude();
                 selectedLongitude = mapView.getLongitude();
-
-                location.setText("Fetching location...");
 
                 getPlaceName(
                         selectedLatitude,
@@ -684,9 +768,8 @@ public class MyFarmPage {
             record.put("longitude", selectedLongitude);
             record.put("areaAcres", area.getText().trim());
             record.put("updatedAt", java.time.Instant.now().toString());
-            saveRecord(saveFarm, () ->
-                    dataController != null
-                            && dataController.save("farms", "profile", record),
+            record.put("landAreaAcres", area.getText().trim());
+            saveRecord(saveFarm, () -> saveFarmProfile(record),
                     () -> {});
         });
 
@@ -696,7 +779,7 @@ public class MyFarmPage {
             saveFarm
         );
 
-        loadRecord("farms", "profile", record -> {
+        loadUserRecord(record -> {
             farmName.setText(value(record, "farmName"));
             ownerName.setText(value(record, "ownerName"));
             location.setText(value(record, "location"));
@@ -766,9 +849,7 @@ public class MyFarmPage {
             record.put("phosphorus", phosphorus.getText().trim());
             record.put("potassium", potassium.getText().trim());
             record.put("updatedAt", java.time.Instant.now().toString());
-            saveRecord(saveSoil, () ->
-                    dataController != null
-                            && dataController.save("farms", "soil", record),
+            saveRecord(saveSoil, () -> saveFarmSubcollection("farms", "soil", record),
                     () -> {});
         });
 
@@ -854,9 +935,7 @@ public class MyFarmPage {
             record.put("availability", availability.getText().trim());
             record.put("storageCapacity", storage.getText().trim());
             record.put("updatedAt", java.time.Instant.now().toString());
-            saveRecord(saveWater, () ->
-                    dataController != null
-                            && dataController.save("farms", "water", record),
+            saveRecord(saveWater, () -> saveFarmSubcollection("farms", "water", record),
                     () -> {});
         });
 

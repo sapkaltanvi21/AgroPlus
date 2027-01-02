@@ -60,6 +60,12 @@
             <version>${javafx.version}</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+
         <!-- JNA for Windows Native API -->
         <dependency>
             <groupId>net.java.dev.jna</groupId>

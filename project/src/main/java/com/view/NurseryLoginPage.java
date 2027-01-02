@@ -1,4 +1,4 @@
-
+﻿
 package com.view;
 
 import com.controller.AuthController;
@@ -49,6 +49,8 @@ public class NurseryLoginPage {
         primaryStage = stage;
 
         BorderPane root = new BorderPane();
+        StackPane appRoot = new StackPane();
+        Image pageBackground = null;
 
         // BACKGROUND IMAGE
 
@@ -60,22 +62,8 @@ public class NurseryLoginPage {
 
             if (imageUrl != null) {
 
-                Image bgImage = new Image(
+                pageBackground = new Image(
                     imageUrl.toExternalForm()
-                );
-
-                BackgroundImage background = new BackgroundImage(
-                    bgImage,
-                    BackgroundRepeat.NO_REPEAT,
-                    BackgroundRepeat.NO_REPEAT,
-                    BackgroundPosition.CENTER,
-                    new BackgroundSize(
-                        1, 1, true, true, false, true
-                    )
-                );
-
-                root.setBackground(
-                    new Background(background)
                 );
 
             } else {
@@ -148,10 +136,13 @@ public class NurseryLoginPage {
         loginCard.setMaxHeight(550);
 
         loginCard.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.97);"
+            "-fx-background-color: rgba(239,248,243,0.68);"
             + "-fx-background-radius: 20;"
+            + "-fx-border-color: rgba(255,255,255,0.9);"
+            + "-fx-border-width: 1.5;"
+            + "-fx-border-radius: 20;"
             + "-fx-effect: dropshadow(three-pass-box,"
-            + "rgba(0,0,0,0.20),20,0,0,5);"
+            + "rgba(0,38,25,0.22),18,0,0,5);"
         );
 
         // HEADING
@@ -164,7 +155,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                25
+                26
             )
         );
 
@@ -177,7 +168,7 @@ public class NurseryLoginPage {
         );
 
         subtitle.setFont(
-            Font.font(13)
+            Font.font(14)
         );
 
         subtitle.setTextFill(
@@ -268,14 +259,14 @@ public class NurseryLoginPage {
         // BACK BUTTON
 
         Button backButton = new Button(
-            "←  Back to Home"
+            "\u2190  Back to Home"
         );
 
         backButton.setStyle(
             "-fx-background-color: transparent;"
             + "-fx-text-fill: " + green + ";"
             + "-fx-font-weight: bold;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-cursor: hand;"
         );
 
@@ -308,15 +299,17 @@ public class NurseryLoginPage {
             mainContainer
         );
 
+        appRoot.getChildren().add(root);
+        if (pageBackground != null && !pageBackground.isError()) {
+            GlassLoginEffect.addBackgroundImage(appRoot, pageBackground, true);
+            GlassLoginEffect.addBlurredLayer(appRoot, pageBackground, loginCard, 1, true);
+        }
+
         // DEFAULT FORM
 
         showLoginForm();
 
-        Scene scene = new Scene(
-            root,
-            1200,
-            750
-        );
+        Scene scene = new Scene(appRoot, 1540, 790);
 
         primaryStage.setScene(scene);
 
@@ -324,9 +317,7 @@ public class NurseryLoginPage {
             "KrushiNext - Nursery Login"
         );
 
-        primaryStage.setMinWidth(950);
-
-        primaryStage.setMinHeight(650);
+        // ScreenUtil.setScreenSize(primaryStage);
 
         primaryStage.show();
     }
@@ -388,6 +379,25 @@ public class NurseryLoginPage {
         );
     }
 
+    //  private String activeTabStyle() {
+
+    //     return
+    //         "-fx-background-color: " + green + ";"
+    //         + "-fx-text-fill: white;"
+    //         + "-fx-font-weight: bold;"
+    //         + "-fx-background-radius: 7;"
+    //         + "-fx-padding: 10 25;";
+    // }
+
+    private String inactiveTabStyle() {
+
+        return
+            "-fx-background-color: #EAF3E7;"
+            + "-fx-text-fill: " + darkGreen + ";"
+            + "-fx-font-weight: bold;"
+            + "-fx-background-radius: 7;"
+            + "-fx-padding: 10 25;";
+    }
     // ==================================
     // REGISTER FORM
     // ==================================
@@ -724,7 +734,7 @@ public class NurseryLoginPage {
             // DIRECTLY OPEN NURSERY DASHBOARD
 
             NurseryDashboard dashboard =
-                new NurseryDashboard(auth.getLocalId());
+                new NurseryDashboard(auth);
 
             dashboard.show(primaryStage);
 
@@ -768,7 +778,7 @@ public class NurseryLoginPage {
             Font.font(
                 "System",
                 FontWeight.BOLD,
-                13
+                14
             )
         );
 
@@ -799,7 +809,7 @@ public class NurseryLoginPage {
             + "-fx-border-radius: 7;"
             + "-fx-background-radius: 7;"
             + "-fx-padding: 10;"
-            + "-fx-font-size: 13;"
+            + "-fx-font-size: 14;"
         );
     }
 
@@ -822,7 +832,7 @@ public class NurseryLoginPage {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"
@@ -849,15 +859,7 @@ public class NurseryLoginPage {
     // INACTIVE TAB
     // ==================================
 
-    private String inactiveTabStyle() {
 
-        return
-            "-fx-background-color: #EAF3E7;"
-            + "-fx-text-fill: " + darkGreen + ";"
-            + "-fx-font-weight: bold;"
-            + "-fx-background-radius: 7;"
-            + "-fx-padding: 10 25;";
-    }
 
     // ==================================
     // ALERT

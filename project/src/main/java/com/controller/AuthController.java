@@ -39,6 +39,8 @@ public class AuthController {
     private String idToken;
     private String localId;
     private String userEmail;
+    private String userName;
+    private String authDisplayName;
     private String errorMessage;
     private String userRole;
 
@@ -80,6 +82,7 @@ public class AuthController {
                 idToken = result.getString("idToken");
                 localId = result.getString("localId");
                 userEmail = result.getString("email");
+                authDisplayName = result.optString("displayName", "").trim();
 
                 errorMessage = null;
 
@@ -145,10 +148,19 @@ public class AuthController {
 
             return false;
 
+        } catch (java.net.http.HttpTimeoutException e) {
+            errorMessage = "Firebase login timed out. Check your internet connection and try again.";
+            return false;
+        } catch (java.io.IOException e) {
+            errorMessage = "Could not connect to Firebase Authentication. Check your internet connection and try again.";
+            return false;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            errorMessage = "Firebase login was interrupted. Please try again.";
+            return false;
         } catch (Exception e) {
-
-            errorMessage = "Unable to login. Please try again.";
-
+            errorMessage = "Firebase login could not process the response ("
+                    + e.getClass().getSimpleName() + "). Please try again.";
             return false;
         }
     }
@@ -360,6 +372,8 @@ public class AuthController {
 
                 if (fields != null) {
 
+                    userName = findUserName(fields);
+
                     JSONObject roleField =
                             fields.optJSONObject("role");
 
@@ -523,6 +537,10 @@ public class AuthController {
 
         userEmail = null;
 
+        userName = null;
+
+        authDisplayName = null;
+
         userRole = null;
 
         errorMessage = null;
@@ -545,6 +563,40 @@ public class AuthController {
     public String getUserEmail() {
 
         return userEmail;
+    }
+
+    public String getUserName() {
+        if (authDisplayName != null && !authDisplayName.isBlank()) {
+            return authDisplayName;
+        }
+        if (userName != null && !userName.isBlank()) {
+            return userName;
+        }
+        if (userEmail != null && userEmail.contains("@")) {
+            return userEmail.substring(0, userEmail.indexOf('@'));
+        }
+        return "Admin";
+    }
+
+    private String findUserName(JSONObject fields) {
+        String[] acceptedNames = {
+                "name", "fullName", "userName", "username",
+                "displayName", "adminName"
+        };
+        for (String fieldName : fields.keySet()) {
+            String normalizedFieldName = fieldName.replaceAll("[^A-Za-z0-9]", "");
+            for (String acceptedName : acceptedNames) {
+                if (normalizedFieldName.equalsIgnoreCase(
+                        acceptedName.replaceAll("[^A-Za-z0-9]", ""))) {
+                    JSONObject value = fields.optJSONObject(fieldName);
+                    if (value != null) {
+                        String name = value.optString("stringValue", "").trim();
+                        if (!name.isBlank()) return name;
+                    }
+                }
+            }
+        }
+        return "";
     }
 
     public String getUserRoleValue() {

@@ -6,6 +6,11 @@ import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.effect.GaussianBlur;
+import javafx.scene.shape.Rectangle;
+import javafx.geometry.Bounds;
+import javafx.geometry.Rectangle2D;
 import com.controller.AuthController;
 import javafx.concurrent.Task;
 import javafx.scene.layout.*;
@@ -31,32 +36,23 @@ public class AdminAccessPage {
         primaryStage = stage;
 
         BorderPane root = new BorderPane();
+        StackPane appRoot = new StackPane();
+        appRoot.setAlignment(Pos.TOP_LEFT);
 
-        // BACKGROUND IMAGE
-
-        try {
-
-            Image bgImage = new Image(
-                getClass().getResource(
-                    "/assets/KrushiNext Farm Delivery Rider.png"
-                ).toExternalForm()
-            );
-
-            BackgroundImage backgroundImage = new BackgroundImage(
-                bgImage,
-                BackgroundRepeat.NO_REPEAT,
-                BackgroundRepeat.NO_REPEAT,
-                BackgroundPosition.CENTER,
-                new BackgroundSize(
-                    1, 1, true, true, false, true
-                )
-            );
-
-            root.setBackground(new Background(backgroundImage));
-
-        } catch (Exception ex) {
-            System.out.println("Background image not found.");
-        }
+        
+        Image bgImage = new Image(
+            getClass().getResource("/assets/AdminBackGround.png").toExternalForm()
+        );
+        ImageView backgroundView = new ImageView(bgImage);
+        backgroundView.setPreserveRatio(false);
+        ImageView frostedView = new ImageView(bgImage);
+        frostedView.setPreserveRatio(false);
+        frostedView.setEffect(new GaussianBlur(18));
+        Rectangle glassClip = new Rectangle();
+        glassClip.setArcWidth(36);
+        glassClip.setArcHeight(36);
+        frostedView.setClip(glassClip);
+        appRoot.getChildren().addAll(backgroundView, frostedView, root);
 
         // LEFT INFORMATION PANEL
 
@@ -66,62 +62,62 @@ public class AdminAccessPage {
         leftPanel.setPadding(new Insets(55));
         leftPanel.setPrefWidth(500);
 
-        leftPanel.setStyle(
-            "-fx-background-color: " + darkGreen + ";"
-        );
+        // leftPanel.setStyle(
+        //     "-fx-background-color: " + darkGreen + ";"
+        // );
 
-        Label logo = new Label("🌿 KrushiNext");
+        // Label logo = new Label("🌿 KrushiNext");
 
-        logo.setFont(
-            Font.font("System", FontWeight.BOLD, 30)
-        );
+        // logo.setFont(
+        //     Font.font("System", FontWeight.BOLD, 31)
+        // );
 
-        logo.setTextFill(Color.WHITE);
+        // logo.setTextFill(Color.WHITE);
 
-        Label title = new Label(
-            "Manage Smart.\nGrow Together."
-        );
+        // Label title = new Label(
+        //     "Manage Smart.\nGrow Together."
+        // );
 
-        title.setFont(
-            Font.font("System", FontWeight.EXTRA_BOLD, 38)
-        );
+        // title.setFont(
+        //     Font.font("System", FontWeight.EXTRA_BOLD, 39)
+        // );
 
-        title.setTextFill(Color.web(lightGreen));
-        title.setWrapText(true);
+        // title.setTextFill(Color.web(lightGreen));
+        // title.setWrapText(true);
 
-        Label description = new Label(
-            "Welcome to the KrushiNext Admin Portal. "
-            + "Manage farmers, nurseries, crops and "
-            + "agricultural activities from one place."
-        );
+        // Label description = new Label(
+        //     "Welcome to the KrushiNext Admin Portal. "
+        //     + "Manage farmers, nurseries, crops and "
+        //     + "agricultural activities from one place."
+        // );
 
-        description.setFont(Font.font(16));
-        description.setTextFill(Color.WHITE);
-        description.setWrapText(true);
+        // description.setFont(Font.font(17));
+        // description.setTextFill(Color.WHITE);
+        // description.setWrapText(true);
 
-        Label feature1 = new Label("👨‍🌾  Manage Farmer Accounts");
-        Label feature2 = new Label("🌱  Monitor Crop Activities");
-        Label feature3 = new Label("📊  Track Platform Performance");
+        // Label feature1 = new Label("👨‍🌾  Manage Farmer Accounts");
+        // Label feature2 = new Label("🌱  Monitor Crop Activities");
+        // Label feature3 = new Label("📊  Track Platform Performance");
 
-        for (Label feature : new Label[]{
-            feature1, feature2, feature3
-        }) {
+            // for (Label feature : new Label[]{
+            //     feature1, feature2, feature3
+            // }) {
 
-            feature.setFont(Font.font(14));
-            feature.setTextFill(Color.WHITE);
-        }
+            //     feature.setFont(Font.font(15));
+            //     feature.setTextFill(Color.WHITE);
+            // }
 
         Region spacer = new Region();
         VBox.setVgrow(spacer, Priority.ALWAYS);
 
         leftPanel.getChildren().addAll(
-            logo,
-            spacer,
-            title,
-            description,
-            feature1,
-            feature2,
-            feature3
+            // logo,
+            spacer
+            // title,
+            // description,
+            // feature1,
+            // feature2,
+            // feature3
         );
 
         // RIGHT LOGIN PANEL
@@ -146,12 +142,16 @@ public class AdminAccessPage {
         loginCard.setPrefWidth(480);
         loginCard.setPrefHeight(530);
         loginCard.setMaxHeight(530);
+        loginCard.setTranslateY(35);
 
         loginCard.setStyle(
-            "-fx-background-color: white;"
+            "-fx-background-color: rgba(239,248,243,0.68);"
             + "-fx-background-radius: 18;"
+            + "-fx-border-color: rgba(255,255,255,0.9);"
+            + "-fx-border-width: 1.5;"
+            + "-fx-border-radius: 18;"
             + "-fx-effect: dropshadow(three-pass-box,"
-            + "rgba(0,0,0,0.15),15,0,0,4);"
+            + "rgba(0,38,25,0.22),18,0,0,5);"
         );
 
         // HEADING
@@ -159,7 +159,7 @@ public class AdminAccessPage {
         Label heading = new Label("Admin Login");
 
         heading.setFont(
-            Font.font("System", FontWeight.BOLD, 27)
+            Font.font("System", FontWeight.BOLD, 28)
         );
 
         heading.setTextFill(Color.web(darkGreen));
@@ -168,7 +168,7 @@ public class AdminAccessPage {
             "Sign in to access your admin dashboard"
         );
 
-        subtitle.setFont(Font.font(13));
+        subtitle.setFont(Font.font(14));
         subtitle.setTextFill(Color.web(muted));
 
         // ADMIN EMAIL
@@ -241,7 +241,10 @@ public class AdminAccessPage {
 
             // Admin Login Successful
             try {
-                AdminPage adminPage = new AdminPage();
+                AdminPage adminPage = new AdminPage(
+                    authController.getUserName(),
+                    authController.getUserEmail()
+                );
                 adminPage.show(primaryStage);
             } catch (Exception ex) {
                 ex.printStackTrace();
@@ -312,6 +315,54 @@ public class AdminAccessPage {
 
         rightPanel.getChildren().add(loginCard);
 
+        Runnable updateGlassBackdrop = () -> {
+            double width = appRoot.getWidth();
+            double height = appRoot.getHeight();
+            if (width <= 0 || height <= 0) return;
+
+            backgroundView.setFitWidth(width);
+            backgroundView.setFitHeight(height);
+            frostedView.setFitWidth(width);
+            frostedView.setFitHeight(height);
+
+            double imageWidth = bgImage.getWidth();
+            double imageHeight = bgImage.getHeight();
+            double sceneAspect = width / height;
+            double imageAspect = imageWidth / imageHeight;
+            double viewportX = 0;
+            double viewportY = 0;
+            double viewportWidth = imageWidth;
+            double viewportHeight = imageHeight;
+            if (imageAspect > sceneAspect) {
+                viewportWidth = imageHeight * sceneAspect;
+                viewportX = (imageWidth - viewportWidth) / 2;
+            } else {
+                viewportHeight = imageWidth / sceneAspect;
+                viewportY = (imageHeight - viewportHeight) / 2;
+            }
+            Rectangle2D viewport = new Rectangle2D(
+                viewportX, viewportY, viewportWidth, viewportHeight
+            );
+            backgroundView.setViewport(viewport);
+            frostedView.setViewport(viewport);
+
+            if (loginCard.getScene() != null) {
+                Bounds cardBounds = loginCard.localToScene(loginCard.getBoundsInLocal());
+                glassClip.setX(cardBounds.getMinX());
+                glassClip.setY(cardBounds.getMinY());
+                glassClip.setWidth(cardBounds.getWidth());
+                glassClip.setHeight(cardBounds.getHeight());
+            }
+        };
+        appRoot.widthProperty().addListener((obs, oldValue, newValue) -> updateGlassBackdrop.run());
+        appRoot.heightProperty().addListener((obs, oldValue, newValue) -> updateGlassBackdrop.run());
+        loginCard.localToSceneTransformProperty().addListener(
+            (obs, oldValue, newValue) -> updateGlassBackdrop.run()
+        );
+        loginCard.boundsInLocalProperty().addListener(
+            (obs, oldValue, newValue) -> updateGlassBackdrop.run()
+        );
+
         root.setLeft(leftPanel);
         root.setCenter(rightPanel);
 
@@ -320,18 +371,19 @@ public class AdminAccessPage {
             Pos.CENTER
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(appRoot, 1540, 790);
 
         primaryStage.setScene(scene);
+         ScreenUtil.setScreenSize(primaryStage);
 
         primaryStage.setTitle(
             "KrushiNext - Admin Login"
         );
 
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+       
 
         primaryStage.show();
+        javafx.application.Platform.runLater(updateGlassBackdrop);
     }
 
     // FIELD LABEL
@@ -341,7 +393,7 @@ public class AdminAccessPage {
         Label label = new Label(text);
 
         label.setFont(
-            Font.font("System", FontWeight.BOLD, 13)
+            Font.font("System", FontWeight.BOLD, 14)
         );
 
         label.setTextFill(Color.web(darkGreen));
@@ -377,7 +429,7 @@ public class AdminAccessPage {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"

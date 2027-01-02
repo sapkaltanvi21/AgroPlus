@@ -43,73 +43,63 @@ public class DeliveryPartnerAccessPage {
         primaryStage = stage;
 
         BorderPane root = new BorderPane();
+        StackPane appRoot = new StackPane();
         Image bgImage = new Image(
             getClass().getResource("/assets/KrushiNext Farm Delivery Rider.png").toExternalForm()
         );
 
-        BackgroundImage backgroundImage = new BackgroundImage(
-            bgImage,
-            BackgroundRepeat.NO_REPEAT,
-            BackgroundRepeat.NO_REPEAT,
-            BackgroundPosition.CENTER,
-            new BackgroundSize(1, 1, true, true, false, true)
-        );
-
-root.setBackground(new Background(backgroundImage));
-        
-
         // LEFT SIDE INFORMATION PANEL
 
-        VBox leftPanel = new VBox(22);
-        leftPanel.setAlignment(Pos.CENTER_LEFT);
-        leftPanel.setPadding(new Insets(55));
-        leftPanel.setPrefWidth(500);
+        // VBox leftPanel = new VBox(22);
+        // leftPanel.setAlignment(Pos.CENTER_LEFT);
+        // leftPanel.setPadding(new Insets(55));
+        // leftPanel.setPrefWidth(500);
 
-        leftPanel.setStyle(
-            "-fx-background-color: " + darkGreen + ";"
-        );
+        // leftPanel.setStyle(
+        //     "-fx-background-color: " + darkGreen + ";"
+        // );
 
-        Label logo = new Label("🌿 KrushiNext");
-        logo.setFont(Font.font("System", FontWeight.BOLD, 30));
-        logo.setTextFill(Color.WHITE);
+        // Label logo = new Label("🌿 KrushiNext");
+        // logo.setFont(Font.font("System", FontWeight.BOLD, 31));
+        // logo.setTextFill(Color.WHITE);
 
-        Label title = new Label(
-            "Deliver Fresh.\nDeliver Smart."
-        );
-        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 38));
-        title.setTextFill(Color.web(lightGreen));
-        title.setWrapText(true);
+        // Label title = new Label(
+        //     "Deliver Fresh.\nDeliver Smart."
+        // );
+        // title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 39));
+        // title.setTextFill(Color.web(lightGreen));
+        // title.setWrapText(true);
 
-        Label description = new Label(
-            "Join our delivery network and help farmers "
-            + "receive plants, seeds and agricultural products "
-            + "on time."
-        );
+        // Label description = new Label(
+        //     "Join our delivery network and help farmers "
+        //     + "receive plants, seeds and agricultural products "
+        //     + "on time."
+        // );
 
-        description.setFont(Font.font(16));
-        description.setTextFill(Color.WHITE);
-        description.setWrapText(true);
+        // description.setFont(Font.font(17));
+        // description.setTextFill(Color.WHITE);
+        // description.setWrapText(true);
 
-        Label feature1 = new Label("🚚  Manage delivery assignments");
-        Label feature2 = new Label("📦  Track pickup and delivery");
-        Label feature3 = new Label("📊  Monitor your delivery history");
+        // Label feature1 = new Label("🚚  Manage delivery assignments");
+        // Label feature2 = new Label("📦  Track pickup and delivery");
+        // Label feature3 = new Label("📊  Monitor your delivery history");
 
-        for (Label feature : new Label[]{
-            feature1, feature2, feature3
-        }) {
-            feature.setFont(Font.font(14));
-            feature.setTextFill(Color.WHITE);
-        }
+        // for (Label feature : new Label[]{
+        //     feature1, feature2, feature3
+        // }) {
+        //     feature.setFont(Font.font(15));
+        //     feature.setTextFill(Color.WHITE);
+        // }
 
-        leftPanel.getChildren().addAll(
-            logo,
-            new Region(),
-            title,
-            description,
-            feature1,
-            feature2,
-            feature3
-        );
+        // leftPanel.getChildren().addAll(
+        //     logo,
+        //     new Region(),
+        //     title,
+        //     description,
+        //     feature1,
+        //     feature2,
+        //     feature3
+        // );
 
         // RIGHT SIDE LOGIN PANEL
 
@@ -127,20 +117,23 @@ root.setBackground(new Background(backgroundImage));
             loginCard.setPrefHeight(650);
             loginCard.setMaxHeight(650);
         loginCard.setStyle(
-            "-fx-background-color: white;"
+            "-fx-background-color: rgba(239,248,243,0.68);"
             + "-fx-background-radius: 18;"
+            + "-fx-border-color: rgba(255,255,255,0.9);"
+            + "-fx-border-width: 1.5;"
+            + "-fx-border-radius: 18;"
             + "-fx-effect: dropshadow(three-pass-box, "
-            + "rgba(0,0,0,0.12), 15, 0, 0, 4);"
+            + "rgba(0,38,25,0.22), 18, 0, 0, 5);"
         );
 
         Label heading = new Label("Delivery Partner Access");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 24));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
         heading.setTextFill(Color.web(darkGreen));
 
         Label subtitle = new Label(
             "Login or create your delivery partner account"
         );
-        subtitle.setFont(Font.font(13));
+        subtitle.setFont(Font.font(14));
         subtitle.setTextFill(Color.web(muted));
 
         // LOGIN AND REGISTER TABS
@@ -192,10 +185,13 @@ root.setBackground(new Background(backgroundImage));
         );
 
         rightPanel.getChildren().add(loginCard);
-        root.setLeft(leftPanel);
+        // root.setLeft(leftPanel);
         root.setRight(rightPanel);
+        appRoot.getChildren().add(root);
+        GlassLoginEffect.addBackgroundImage(appRoot, bgImage, true);
+        GlassLoginEffect.addBlurredLayer(appRoot, bgImage, loginCard, 1, true);
 
-        BorderPane.setAlignment(leftPanel, Pos.CENTER);
+        // BorderPane.setAlignment(leftPanel, Pos.CENTER);
         BorderPane.setAlignment(rightPanel, Pos.CENTER);
 
         BorderPane.setMargin(rightPanel, new Insets(0, 50, 0, 0));
@@ -206,12 +202,11 @@ root.setBackground(new Background(backgroundImage));
             new Insets(0, 0, 0, 50)
         );
 
-        Scene scene = new Scene(root, 1100, 700);
+        Scene scene = new Scene(appRoot, 1540, 790);
 
         primaryStage.setScene(scene);
         primaryStage.setTitle("KrushiNext - Delivery Partner Login");
-        primaryStage.setMinWidth(900);
-        primaryStage.setMinHeight(650);
+        // ScreenUtil.setScreenSize(primaryStage);
         primaryStage.show();
     }
 
@@ -458,7 +453,7 @@ private void showRegisterForm() {
 
         Label label = new Label(text);
 
-        label.setFont(Font.font("System", FontWeight.BOLD, 13));
+        label.setFont(Font.font("System", FontWeight.BOLD, 14));
         label.setTextFill(Color.web(darkGreen));
 
         return label;
@@ -486,7 +481,7 @@ private void showRegisterForm() {
         button.setStyle(
             "-fx-background-color: " + green + ";"
             + "-fx-text-fill: white;"
-            + "-fx-font-size: 14;"
+            + "-fx-font-size: 15;"
             + "-fx-font-weight: bold;"
             + "-fx-background-radius: 8;"
             + "-fx-cursor: hand;"

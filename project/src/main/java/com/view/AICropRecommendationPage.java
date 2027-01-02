@@ -6,6 +6,13 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import com.model.ChatMessage;
+import com.service.SarvamAIService;
+import com.service.TextToSpeechService;
+import javafx.concurrent.Task;
+import javafx.geometry.Pos;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -16,11 +23,14 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
@@ -35,6 +45,7 @@ public class AICropRecommendationPage {
     private final String MUTED_TEXT = KrushiNextTheme.MUTED_TEXT;
     private final String CARD_COLOR = KrushiNextTheme.CARD_GREEN;
     private final String BORDER_COLOR = KrushiNextTheme.MINT_GREEN;
+    private final String BOX_BORDER = "#AAB2AC";
 
     private TextField locationField;
     private TextField areaField;
@@ -45,9 +56,24 @@ public class AICropRecommendationPage {
 
     private FlowPane recommendationContainer;
     private Label resultMessage;
+    private double selectedLatitude;
+    private double selectedLongitude;
+    private final SarvamAIService aiService = new SarvamAIService();
+    private final TextToSpeechService textToSpeechService = new TextToSpeechService();
+    private TextToSpeechService.Playback activePlayback;
+    private final String responseLanguage;
 
     private CropRecommendationEngine engine =
             new RuleBasedRecommendationEngine();
+
+    public AICropRecommendationPage() {
+        this("English");
+    }
+
+    public AICropRecommendationPage(String responseLanguage) {
+        this.responseLanguage = responseLanguage == null || responseLanguage.isBlank()
+                ? "English" : responseLanguage;
+    }
 
 
     // MAIN PAGE
@@ -57,16 +83,11 @@ public class AICropRecommendationPage {
         VBox mainContent = new VBox(25);
 
         mainContent.setPadding(new Insets(30));
-
-        // Uses the common dashboard background configured in KrushiNextTheme.
-        // KrushiNextTheme.applyDashboardBackground(mainContent);
-
         mainContent.getChildren().addAll(
             createPageHeading(),
             createInformationCards(),
             createFarmInputSection(),
-            createRecommendationSection()
-        );
+            createRecommendationSection());
 
         ScrollPane scrollPane = new ScrollPane(mainContent);
 
@@ -74,6 +95,11 @@ public class AICropRecommendationPage {
         scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         scrollPane.setPannable(true);
+        mainContent.setFillWidth(true);
+        mainContent.setMinWidth(0);
+        mainContent.setMaxWidth(Double.MAX_VALUE);
+        mainContent.setMinHeight(Region.USE_PREF_SIZE);
+        applyDarkGreenText(mainContent);
 
         // Keep the themed background visible behind the page content.
         scrollPane.setStyle(
@@ -97,7 +123,7 @@ public class AICropRecommendationPage {
         );
 
         title.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 28
+            "Arial", FontWeight.BOLD, 29
         ));
 
         title.setTextFill(Color.web(DARK_GREEN));
@@ -107,7 +133,7 @@ public class AICropRecommendationPage {
             "with smart agricultural recommendations."
         );
 
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
         subtitle.setTextFill(Color.web(MUTED_TEXT));
 
         heading.getChildren().addAll(title, subtitle);
@@ -151,28 +177,29 @@ public class AICropRecommendationPage {
         card.setMinHeight(110);
 
         card.setStyle(
-            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-color: transparent;" +
             "-fx-background-radius: 16;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);"
         );
 
         Label iconLabel = new Label(icon);
-        iconLabel.setFont(Font.font(23));
+        iconLabel.setFont(Font.font(24));
+        iconLabel.setTextFill(Color.web(DARK_GREEN));
 
         Label titleLabel = new Label(title);
 
         titleLabel.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 15
+            "Arial", FontWeight.BOLD, 16
         ));
 
         titleLabel.setTextFill(Color.web(DARK_GREEN));
 
         Label descLabel = new Label(description);
 
-        descLabel.setFont(Font.font(12));
+        descLabel.setFont(Font.font(13));
         descLabel.setTextFill(Color.web(MUTED_TEXT));
 
         card.getChildren().addAll(
@@ -182,9 +209,9 @@ public class AICropRecommendationPage {
         HBox.setHgrow(card, Priority.ALWAYS);
 
         String normalCardStyle =
-            "-fx-background-color: rgba(255,255,255,0.34);" +
+            "-fx-background-color: transparent;" +
             "-fx-background-radius: 16;" +
-            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
@@ -193,6 +220,9 @@ public class AICropRecommendationPage {
             "-fx-background-color: rgba(200,235,203,0.52);" +
             "-fx-background-radius: 16;" +
             "-fx-border-color: " + GREEN + ";" +
+            "-fx-background-color: rgba(200,235,203,0.24);" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: #7C887F;" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.7;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.20), 19, 0.18, 0, 6);";
@@ -223,6 +253,9 @@ public class AICropRecommendationPage {
             "-fx-background-color: rgba(255,255,255,0.34);" +
             "-fx-background-radius: 18;" +
             "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-background-color: transparent;" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
             "-fx-border-radius: 18;" +
             "-fx-border-width: 1.3;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.13), 16, 0.15, 0, 4);"
@@ -233,7 +266,7 @@ public class AICropRecommendationPage {
         );
 
         heading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 19
+            "Arial", FontWeight.BOLD, 20
         ));
 
         heading.setTextFill(Color.web(DARK_GREEN));
@@ -248,11 +281,37 @@ public class AICropRecommendationPage {
 
         form.setHgap(25);
         form.setVgap(18);
+        form.setMaxWidth(Double.MAX_VALUE);
 
         // Location
 
         locationField = new TextField();
         locationField.setPromptText("e.g. Pune, Maharashtra");
+        locationField.setPrefHeight(42);
+        locationField.setMaxWidth(Double.MAX_VALUE);
+        locationField.setStyle(
+            "-fx-control-inner-background: #D6F4D6;" +
+            "-fx-background-color: #D6F4D6;" +
+            "-fx-text-fill: #073F2B;" +
+            "-fx-prompt-text-fill: #073F2B;" +
+            "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-border-radius: 7;" +
+            "-fx-background-radius: 7;" +
+            "-fx-padding: 10;"
+        );
+        Button chooseLocation = new Button("\uD83D\uDCCD Select Location");
+        chooseLocation.setPrefHeight(42);
+        chooseLocation.setStyle(
+            "-fx-background-color: " + GREEN + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-weight: bold;" +
+            "-fx-padding: 9 16;" +
+            "-fx-background-radius: 7;"
+        );
+        chooseLocation.setOnAction(event -> chooseFarmLocation());
+        HBox locationRow = new HBox(10, locationField, chooseLocation);
+        locationRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(locationField, Priority.ALWAYS);
 
         // Land Area
 
@@ -272,6 +331,8 @@ public class AICropRecommendationPage {
         );
 
         soilBox.setPromptText("Select soil type");
+        soilBox.setTooltip(new Tooltip(
+            "Black soil holds moisture; red and sandy soils drain faster; clayey soil holds water; loamy soil is balanced."));
 
         // Water Availability
 
@@ -284,6 +345,8 @@ public class AICropRecommendationPage {
         );
 
         waterBox.setPromptText("Select water availability");
+        waterBox.setTooltip(new Tooltip(
+            "Low: limited irrigation or rainfall. Moderate: some reliable water. High: reliable, regular water."));
 
         // Season
 
@@ -296,11 +359,34 @@ public class AICropRecommendationPage {
         );
 
         seasonBox.setPromptText("Select season");
+        seasonBox.setTooltip(new Tooltip(
+            "Kharif is the monsoon season, Rabi is the winter season, and Summer is the hot season."));
+
+        Label soilInfo = new Label(
+            "Black holds moisture; sandy and red soils drain faster; loamy soil is balanced.");
+        Label waterInfo = new Label(
+            "Choose the usual water supply available through the growing period.");
+        Label seasonInfo = new Label(
+            "Kharif: monsoon  |  Rabi: winter  |  Summer: hot season");
+        for (Label info : List.of(soilInfo, waterInfo, seasonInfo)) {
+            info.setWrapText(true);
+            info.setStyle("-fx-font-size: 12px; -fx-text-fill: " + MUTED_TEXT + ";");
+        }
+        soilBox.valueProperty().addListener((observable, oldSoil, soil) -> {
+            soilInfo.setText(soil == null
+                    ? "Select soil to see its drainage and crop-planning notes."
+                    : soilGuidance(soil));
+        });
+        waterBox.valueProperty().addListener((observable, oldWater, water) -> {
+            waterInfo.setText(water == null
+                    ? "Select water availability to see irrigation-planning notes."
+                    : waterGuidance(water));
+        });
 
         // Add fields to form
 
         form.add(createField("Farm Location"), 0, 0);
-        form.add(locationField, 0, 1);
+        form.add(locationRow, 0, 1);
 
         form.add(createField("Land Area (Acres)"), 1, 0);
         form.add(areaField, 1, 1);
@@ -311,8 +397,11 @@ public class AICropRecommendationPage {
         form.add(createField("Water Availability"), 1, 2);
         form.add(waterBox, 1, 3);
 
-        form.add(createField("Growing Season"), 0, 4);
-        form.add(seasonBox, 0, 5);
+        form.add(soilInfo, 0, 4);
+        form.add(waterInfo, 1, 4);
+        form.add(createField("Growing Season"), 0, 5);
+        form.add(seasonBox, 0, 6);
+        form.add(seasonInfo, 0, 7);
 
         for (int i = 0; i < 2; i++) {
 
@@ -321,9 +410,22 @@ public class AICropRecommendationPage {
 
             column.setHgrow(Priority.ALWAYS);
             column.setPercentWidth(50);
+            column.setFillWidth(true);
+            column.setMinWidth(0);
 
             form.getColumnConstraints().add(column);
         }
+
+        GridPane.setFillWidth(locationRow, true);
+        GridPane.setHgrow(locationRow, Priority.ALWAYS);
+        GridPane.setFillWidth(areaField, true);
+        GridPane.setHgrow(areaField, Priority.ALWAYS);
+        GridPane.setFillWidth(soilBox, true);
+        GridPane.setHgrow(soilBox, Priority.ALWAYS);
+        GridPane.setFillWidth(waterBox, true);
+        GridPane.setHgrow(waterBox, Priority.ALWAYS);
+        GridPane.setFillWidth(seasonBox, true);
+        GridPane.setHgrow(seasonBox, Priority.ALWAYS);
 
         // Common field styling
 
@@ -428,7 +530,7 @@ public class AICropRecommendationPage {
         recommendButton.setStyle(
             "-fx-background-color: " + GREEN + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 14px;" +
+            "-fx-font-size: 15px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 9;" +
             "-fx-cursor: hand;"
@@ -459,12 +561,26 @@ public class AICropRecommendationPage {
         Label label = new Label(text);
 
         label.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 13
+            "Arial", FontWeight.BOLD, 14
         ));
 
         label.setTextFill(Color.web(TEXT_COLOR));
 
         return label;
+    }
+
+    private void applyDarkGreenText(Node node) {
+        if (node instanceof Label) {
+            Label label = (Label) node;
+            label.setTextFill(Color.web(DARK_GREEN));
+            String existingStyle = label.getStyle() == null ? "" : label.getStyle();
+            label.setStyle(existingStyle + "-fx-text-fill: " + DARK_GREEN + ";");
+        }
+        if (node instanceof Parent) {
+            for (Node child : ((Parent) node).getChildrenUnmodifiable()) {
+                applyDarkGreenText(child);
+            }
+        }
     }
 
 
@@ -473,13 +589,21 @@ public class AICropRecommendationPage {
     private VBox createRecommendationSection() {
 
         VBox section = new VBox(18);
+        section.setPadding(new Insets(22));
+        section.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-background-radius: 18;" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
+            "-fx-border-radius: 18;" +
+            "-fx-border-width: 1.2;"
+        );
 
         Label heading = new Label(
             "🌿 Recommended Crops For Your Farm"
         );
 
         heading.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 20
+            "Arial", FontWeight.BOLD, 21
         ));
 
         heading.setTextFill(Color.web(DARK_GREEN));
@@ -507,6 +631,30 @@ public class AICropRecommendationPage {
 
 
     // GENERATE RECOMMENDATIONS
+    private void chooseFarmLocation() {
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Select Farm Location");
+        dialog.setHeaderText("Choose your farm location on the map");
+        ButtonType confirm = new ButtonType("Use this location", ButtonType.OK.getButtonData());
+        dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);
+        MapView map = new MapView();
+        map.setPrefSize(1200, 760);
+        map.setMinSize(0, 0);
+        map.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        dialog.getDialogPane().setContent(map);
+        dialog.getDialogPane().setMinSize(0, 0);
+        dialog.getDialogPane().setPrefSize(1200, 800);
+        dialog.setResizable(true);
+        dialog.showAndWait().ifPresent(choice -> {
+            if (choice != confirm) return;
+            selectedLatitude = map.getLatitude();
+            selectedLongitude = map.getLongitude();
+            MyFarmPage.getPlaceName(selectedLatitude, selectedLongitude, locationField);
+        });
+    }
+
+
+    // GENERATE AI RECOMMENDATIONS
 
     private void generateRecommendations() {
 
@@ -546,39 +694,129 @@ public class AICropRecommendationPage {
             return;
         }
 
-        FarmInput input = new FarmInput(
-            location,
-            area,
-            soilBox.getValue(),
-            waterBox.getValue(),
-            seasonBox.getValue()
-        );
-
-        List<CropRecommendation> recommendations =
-            engine.recommend(input);
-
         recommendationContainer.getChildren().clear();
+        stopActivePlayback();
+        resultMessage.setText("AI is reviewing your farm conditions...");
+        String coordinates = selectedLatitude == 0.0 && selectedLongitude == 0.0
+                ? "Not selected" : selectedLatitude + ", " + selectedLongitude;
+        String prompt = "Recommend 3 to 5 crops for this farm in India. Base every suggestion "
+                + "on all provided details and explain why each crop suits them. For each crop, "
+                + "include water needs, suitable planting window, approximate growing duration, "
+                + "and one practical risk or caution. Do not promise yield or profit and do not "
+                + "invent local weather or soil test results. If any input limits a reliable "
+                + "recommendation, say so. Use concise numbered plain-text sections.\n\n"
+                + "Farm location: " + location + "\n"
+                + "Map coordinates: " + coordinates + "\n"
+                + "Land area: " + area + " acres\n"
+                + "Soil type: " + soilBox.getValue() + "\n"
+                + "Soil planning notes: " + soilGuidance(soilBox.getValue()) + "\n"
+                + "Water availability: " + waterBox.getValue() + "\n"
+                + "Water planning notes: " + waterGuidance(waterBox.getValue()) + "\n"
+                + "Growing season: " + seasonBox.getValue();
 
-        if (recommendations.isEmpty()) {
+        Task<String> recommendationTask = new Task<>() {
+            @Override protected String call() throws Exception {
+                return aiService.ask(List.of(new ChatMessage("user", prompt)), responseLanguage);
+            }
+        };
+        recommendationTask.setOnSucceeded(event -> {
+            stopActivePlayback();
+            TextArea suggestions = new TextArea(recommendationTask.getValue());
+            suggestions.setEditable(false);
+            suggestions.setWrapText(true);
+            suggestions.setPrefRowCount(12);
+            suggestions.setMaxWidth(Double.MAX_VALUE);
+            suggestions.setStyle("-fx-font-size: 14px; -fx-text-fill: " + TEXT_COLOR
+                    + "; -fx-control-inner-background: rgba(255,255,255,0.48);"
+                    + " -fx-background-radius: 12;");
+            Button readAnswer = new Button("Read Answer");
+            Button stopReading = new Button("Stop Reading");
+            styleSpeechButton(readAnswer, true);
+            styleSpeechButton(stopReading, false);
+            stopReading.setDisable(true);
+            readAnswer.setOnAction(readEvent -> {
+                stopActivePlayback();
+                TextToSpeechService.Playback playback =
+                        textToSpeechService.createPlayback(suggestions.getText(), responseLanguage);
+                activePlayback = playback;
+                readAnswer.setDisable(true);
+                stopReading.setDisable(false);
+                Task<Void> speechTask = new Task<>() {
+                    @Override protected Void call() throws Exception {
+                        playback.speak();
+                        return null;
+                    }
+                };
+                Runnable finish = () -> {
+                    if (activePlayback == playback) activePlayback = null;
+                    readAnswer.setDisable(false);
+                    stopReading.setDisable(true);
+                };
+                speechTask.setOnSucceeded(done -> finish.run());
+                speechTask.setOnFailed(failed -> {
+                    finish.run();
+                    Throwable error = speechTask.getException();
+                    showError(error == null || error.getMessage() == null
+                            ? "Unable to read the answer aloud." : error.getMessage());
+                });
+                Thread speechThread = new Thread(speechTask, "crop-recommendation-reading");
+                speechThread.setDaemon(true);
+                speechThread.start();
+            });
+            stopReading.setOnAction(stopEvent -> {
+                stopActivePlayback();
+                readAnswer.setDisable(false);
+                stopReading.setDisable(true);
+            });
+            HBox speechControls = new HBox(12, readAnswer, stopReading);
+            speechControls.setAlignment(Pos.CENTER_LEFT);
+            suggestions.setStyle("-fx-font-size: 14px; -fx-text-fill: " + TEXT_COLOR
+                    + "; -fx-padding: 16; -fx-background-color: rgba(255,255,255,0.48);"
+                    + " -fx-background-radius: 12;");
+            recommendationContainer.getChildren().setAll(suggestions, speechControls);
+            resultMessage.setText("AI crop suggestions for " + location + " (" + responseLanguage + "):");
+        });
+        recommendationTask.setOnFailed(event -> {
+            Throwable error = recommendationTask.getException();
+            resultMessage.setText(error == null ? "AI recommendation failed. Please try again."
+                    : "AI recommendation failed: " + error.getMessage());
+        });
+        Thread request = new Thread(recommendationTask, "ai-crop-recommendation");
+        request.setDaemon(true);
+        request.start();
+    }
 
-            resultMessage.setText(
-                "No crop suggestions are available."
-            );
-
-            return;
+    private void stopActivePlayback() {
+        if (activePlayback != null) {
+            activePlayback.stop();
+            activePlayback = null;
         }
+    }
 
-        for (CropRecommendation crop : recommendations) {
+    private void styleSpeechButton(Button button, boolean primary) {
+        button.setStyle("-fx-background-color: " + (primary ? GREEN : DARK_GREEN) + ";"
+                + " -fx-text-fill: white; -fx-font-weight: bold;"
+                + " -fx-padding: 9 16; -fx-background-radius: 8; -fx-cursor: hand;");
+    }
 
-            recommendationContainer.getChildren().add(
-                createCropCard(crop, area)
-            );
-        }
+    private String soilGuidance(String soil) {
+        return switch (soil) {
+            case "Black Soil" -> "Often retains moisture well; check drainage and avoid working it when overly wet. Consider crops suited to heavier soil.";
+            case "Red Soil" -> "Usually drains faster and may need organic matter and planned irrigation; use soil-test results for nutrient decisions.";
+            case "Sandy Soil" -> "Drains quickly and holds less water; plan more frequent, measured irrigation and protect nutrients with organic matter.";
+            case "Clayey Soil" -> "Can retain water and become waterlogged; check drainage and avoid excess irrigation.";
+            case "Loamy Soil" -> "Often provides a useful balance of drainage and moisture retention; confirm fertility and pH with a soil test.";
+            default -> "Confirm soil texture, drainage and fertility with a soil test before choosing a crop.";
+        };
+    }
 
-        resultMessage.setText(
-            "Showing " + recommendations.size() +
-            " crop suggestions for " + location + "."
-        );
+    private String waterGuidance(String availability) {
+        return switch (availability) {
+            case "Low" -> "Prefer crops suited to limited water, conserve moisture with mulch and plan irrigation around crop stage.";
+            case "Moderate" -> "Choose crops matching dependable seasonal water and schedule irrigation using rainfall and soil moisture.";
+            case "High" -> "Reliable water expands crop options, but avoid overwatering and check drainage and crop-specific demand.";
+            default -> "Estimate dependable rainfall and irrigation across the full growing season.";
+        };
     }
 
 
@@ -597,18 +835,21 @@ public class AICropRecommendationPage {
             "-fx-background-color: rgba(255,255,255,0.38);" +
             "-fx-background-radius: 16;" +
             "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-background-color: transparent;" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);"
         );
 
         Label cropIcon = new Label(crop.icon);
-        cropIcon.setFont(Font.font(35));
+        cropIcon.setFont(Font.font(36));
 
         Label cropName = new Label(crop.name);
 
         cropName.setFont(Font.font(
-            "Arial", FontWeight.BOLD, 18
+            "Arial", FontWeight.BOLD, 19
         ));
 
         cropName.setTextFill(Color.web(DARK_GREEN));
@@ -639,7 +880,7 @@ public class AICropRecommendationPage {
 
         for (Label label : List.of(duration, water, yield)) {
 
-            label.setFont(Font.font(12));
+            label.setFont(Font.font(13));
             label.setTextFill(Color.web(MUTED_TEXT));
         }
 
@@ -676,6 +917,9 @@ public class AICropRecommendationPage {
             "-fx-background-color: rgba(255,255,255,0.38);" +
             "-fx-background-radius: 16;" +
             "-fx-border-color: " + BORDER_COLOR + ";" +
+            "-fx-background-color: transparent;" +
+            "-fx-background-radius: 16;" +
+            "-fx-border-color: " + BOX_BORDER + ";" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.2;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.12), 14, 0.14, 0, 4);";
@@ -684,6 +928,7 @@ public class AICropRecommendationPage {
             "-fx-background-color: rgba(200,235,203,0.56);" +
             "-fx-background-radius: 16;" +
             "-fx-border-color: " + GREEN + ";" +
+            "-fx-border-color: #7C887F;" +
             "-fx-border-radius: 16;" +
             "-fx-border-width: 1.8;" +
             "-fx-effect: dropshadow(gaussian, rgba(6,69,47,0.22), 20, 0.20, 0, 6);";

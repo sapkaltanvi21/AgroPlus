@@ -43,9 +43,18 @@ public class OrderController {
         return service.listenToOrderStats(onStats, onFailure);
     }
 
+    public OrderStatsModel getOrderStatsSnapshot() {
+        return service.getOrderStatsSnapshot();
+    }
+
     public ListenerRegistration listenToOrders(
             Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
         return service.listenToOrders(onOrders, onFailure);
+    }
+
+    public ListenerRegistration listenToNurseryOrders(String nurseryId,
+            Consumer<List<OrderModel>> onOrders, Consumer<Throwable> onFailure) {
+        return service.listenToNurseryOrders(nurseryId, onOrders, onFailure);
     }
 
     public void decideOrder(String documentId, String status,

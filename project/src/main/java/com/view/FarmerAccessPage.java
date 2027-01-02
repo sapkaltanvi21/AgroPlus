@@ -37,11 +37,12 @@ public class FarmerAccessPage {
         this.primaryStage = stage;
 
         StackPane root = new StackPane();
+        Image backgroundImageForGlass = null;
 
         // BACK TO HOME BUTTON
         Button backButton = new Button("← Back to Home");
 
-        backButton.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+        backButton.setFont(Font.font("Arial", FontWeight.BOLD, 14));
 
         backButton.setStyle(
                 "-fx-background-color: white;" +
@@ -52,7 +53,7 @@ public class FarmerAccessPage {
         );
 
         backButton.setOnAction(e ->
-                new FarmerAccessPage().show(primaryStage)
+                new HomePage().show(primaryStage)
         );
 
         // BACKGROUND IMAGE
@@ -67,6 +68,7 @@ public class FarmerAccessPage {
                     imageURL.toExternalForm(),
                     false
             );
+            backgroundImageForGlass = backgroundImage1;
 
             if (backgroundImage1.isError()) {
 
@@ -156,12 +158,12 @@ public class FarmerAccessPage {
         card.setAlignment(Pos.CENTER_LEFT);
 
         card.setStyle(
-                "-fx-background-color: rgba(255,255,255,0.96);" +
+                "-fx-background-color: rgba(239,248,243,0.68);" +
                 "-fx-background-radius: 22;" +
                 "-fx-border-radius: 22;" +
-                "-fx-border-color: #d9eadf;" +
-                "-fx-border-width: 1.2;" +
-                "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 22, 0.15, 0, 8);"
+                "-fx-border-color: rgba(255,255,255,0.9);" +
+                "-fx-border-width: 1.5;" +
+                "-fx-effect: dropshadow(gaussian, rgba(0,38,25,0.22), 18, 0.15, 0, 5);"
         );
 
         // HEADING
@@ -171,7 +173,7 @@ public class FarmerAccessPage {
         );
 
         heading.setFont(
-                Font.font("Arial", FontWeight.BOLD, 25)
+                Font.font("Arial", FontWeight.BOLD, 26)
         );
 
         heading.setTextFill(
@@ -183,7 +185,7 @@ public class FarmerAccessPage {
         );
 
         subtitle.setFont(
-                Font.font("Arial", 14)
+                Font.font("Arial", 15)
         );
 
         subtitle.setTextFill(
@@ -280,16 +282,20 @@ public class FarmerAccessPage {
         mainLayout.getChildren().add(cardContainer);
 
         root.getChildren().add(mainLayout);
+        if (backgroundImageForGlass != null && !backgroundImageForGlass.isError()) {
+                GlassLoginEffect.addBlurredLayer(root, backgroundImageForGlass, card, 1, false);
+        }
 
         // SCENE AND STAGE
 
-        Scene scene = new Scene(root, 1200, 750);
+        Scene scene = new Scene(root, 1540, 790);
+        //  ScreenUtil.setScreenSize(primaryStage);
 
         stage.setTitle(
                 "KrushiNext - Farmer Access"
         );
 
-        stage.setMinWidth(850);
+        stage.setMinWidth(700);
         stage.setMinHeight(600);
 
         stage.setScene(scene);
@@ -342,7 +348,7 @@ public class FarmerAccessPage {
         );
 
         bottomText.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         bottomText.setOnMouseClicked(e ->
@@ -596,13 +602,13 @@ public class FarmerAccessPage {
                 "🔒  Password"
         );
 
-        CheckBox rememberMe = new CheckBox(
-                "Keep me logged in"
-        );
+        // CheckBox rememberMe = new CheckBox(
+        //         "Keep me logged in"
+        // );
 
-        rememberMe.setStyle(
-                "-fx-text-fill: #52665A; -fx-font-size: 12px;"
-        );
+        // rememberMe.setStyle(
+        //         "-fx-text-fill: #52665A; -fx-font-size: 13px;"
+        // );
 
         Button loginButton = createMainButton(
                 "Login to KrushiNext"
@@ -617,7 +623,7 @@ public class FarmerAccessPage {
         );
 
         bottomText.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         bottomText.setOnMouseClicked(e ->
@@ -690,8 +696,7 @@ public class FarmerAccessPage {
 
                         // STEP 3: OPEN FARMER DASHBOARD
 
-                        FarmerDashboard dashboard =
-                                new FarmerDashboard(authController);
+                        FarmerDashboard dashboard = new FarmerDashboard(authController);
 
                         dashboard.show(primaryStage);
 
@@ -751,7 +756,6 @@ public class FarmerAccessPage {
         formContent.getChildren().addAll(
                 emailField,
                 passwordField,
-                rememberMe,
                 loginButton,
                 bottomText
         );
@@ -771,7 +775,7 @@ public class FarmerAccessPage {
         field.setPrefHeight(45);
 
         field.setFont(
-                Font.font("Arial", 13)
+                Font.font("Arial", 14)
         );
 
         field.setStyle(
@@ -796,7 +800,7 @@ public class FarmerAccessPage {
         field.setPrefHeight(45);
 
         field.setFont(
-                Font.font("Arial", 13)
+                Font.font("Arial", 14)
         );
 
         field.setStyle(
@@ -824,7 +828,7 @@ public class FarmerAccessPage {
         button.setPrefHeight(48);
 
         button.setFont(
-                Font.font("Arial", FontWeight.BOLD, 14)
+                Font.font("Arial", FontWeight.BOLD, 15)
         );
 
         button.setStyle(
@@ -965,7 +969,7 @@ public class FarmerAccessPage {
         Label name = new Label(title);
 
         name.setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
 
         name.setTextFill(

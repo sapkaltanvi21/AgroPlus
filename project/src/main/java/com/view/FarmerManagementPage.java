@@ -4,7 +4,6 @@ package com.view;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -19,6 +18,9 @@ import javafx.stage.Stage;
 
 import java.time.LocalDate;
 import java.util.function.Consumer;
+import com.config.FirebaseConfig;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.ListenerRegistration;
 
 import io.grpc.netty.shaded.io.netty.handler.codec.socksx.v5.Socks5PasswordAuthRequestDecoder.State;
 
@@ -37,25 +39,119 @@ public class FarmerManagementPage {
 
         private ObservableList<Farmer> farmers = FXCollections.observableArrayList();
 
-        private FilteredList<Farmer> filteredFarmers;
-
         private Label totalLabel;
         private Label activeLabel;
         private Label pendingLabel;
 
-        private TextField searchField;
-        private ComboBox<String> statusFilter;
-        private ComboBox<String> locationFilter;
-
         private TableView<Farmer> farmerTable;
+        private ListenerRegistration farmersRegistration;
+        private ListenerRegistration farmPlansRegistration;
+        private final java.util.Map<String, DocumentSnapshot> farmerDocuments = new java.util.concurrent.ConcurrentHashMap<>();
+        private final java.util.Map<String, java.util.Map<String, Object>> farmerPlans = new java.util.concurrent.ConcurrentHashMap<>();
 
         public ScrollPane getPageContent() {
-                if (farmers.isEmpty()) {
-                        loadDummyData();
-                }
-                return createMainContent();
+                ScrollPane page = createMainContent();
+                loadFarmersFromFirestore();
+                return page;
         }
 
+        private void loadFarmersFromFirestore() {
+                try {
+                        FirebaseConfig.getFirebaseConfig();
+                        farmersRegistration = FirebaseConfig.getFirestore().collection("users")
+                                        .addSnapshotListener((snapshot, error) -> {
+                                                if (error != null || snapshot == null) return;
+                                                farmerDocuments.clear();
+                                                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                                                        String role = text(document, "role", "userType", "accountType");
+                                                        if (!"farmer".equalsIgnoreCase(role)) continue;
+                                                        farmerDocuments.put(document.getId(), document);
+                                                }
+                                                publishFarmers();
+                                        });
+                        farmPlansRegistration = FirebaseConfig.getFirestore().collectionGroup("farmPlans")
+                                        .addSnapshotListener((snapshot, error) -> {
+                                                if (error != null || snapshot == null) return;
+                                                farmerPlans.clear();
+                                                for (DocumentSnapshot document : snapshot.getDocuments()) {
+                                                        try {
+                                                                String farmerId = document.getReference().getParent().getParent().getId();
+                                                                java.util.Map<String, Object> data = document.getData();
+                                                                if (data != null) farmerPlans.put(farmerId, data);
+                                                        } catch (RuntimeException ignored) { }
+                                                }
+                                                publishFarmers();
+                                        });
+                } catch (RuntimeException error) {
+                        farmers.clear();
+                        updateCards();
+                }
+        }
+
+        private void publishFarmers() {
+                ObservableList<Farmer> liveFarmers = FXCollections.observableArrayList();
+                for (DocumentSnapshot document : farmerDocuments.values()) {
+                        java.util.Map<String, Object> plan = farmerPlans.getOrDefault(document.getId(), java.util.Map.of());
+                        String status = text(document, "status", "accountStatus");
+                        if (status.isBlank()) status = "Active";
+                        String registered = text(document, "registrationDate", "createdAt");
+                        if (registered.isBlank()) registered = document.getCreateTime().toDate().toString();
+                        String landArea = firstNonBlank(
+                                        text(document, "landAreaAcres", "land", "totalLand", "landArea"),
+                                        mapText(plan, "landAreaAcres", "land", "totalLand", "landArea"));
+                        liveFarmers.add(new Farmer(document.getId(), firstText(document, plan, "name", "fullName", "farmerName"),
+                                firstText(document, plan, "mobile", "phone", "mobileNumber"), firstText(document, plan, "email"),
+                                firstText(document, plan, "farmLocation", "city", "location", "district"),
+                                firstText(document, plan, "village", "address"),
+                                landArea,
+                                firstText(document, plan, "cropName", "mainCrop", "crop"),
+                                firstText(document, plan, "gender"), firstText(document, plan, "irrigation"),
+                                registered, status));
+                }
+                javafx.application.Platform.runLater(() -> {
+                        farmers.setAll(liveFarmers);
+                        updateCards();
+                });
+        }
+
+        private static String text(DocumentSnapshot document, String... fields) {
+                for (String field : fields) {
+                        Object rawValue = document.get(field);
+                        if (rawValue != null && !rawValue.toString().isBlank()) return rawValue.toString().trim();
+                }
+                return "";
+        }
+
+        private static String firstNonBlank(String... values) {
+                for (String value : values) {
+                        if (value != null && !value.isBlank()) return value.trim();
+                }
+                return "";
+        }
+
+        private static String mapText(java.util.Map<String, Object> values, String... fields) {
+                for (String field : fields) {
+                        Object value = values.get(field);
+                        if (value != null && !value.toString().isBlank()) return value.toString().trim();
+                }
+                return "";
+        }
+
+        private static String firstText(DocumentSnapshot document, String... fields) {
+                String value = text(document, fields);
+                return value.isBlank() ? "—" : value;
+        }
+
+        private static String firstText(DocumentSnapshot document, java.util.Map<String, Object> values,
+                        String... fields) {
+                String fromDocument = text(document, fields);
+                if (!fromDocument.isBlank()) return fromDocument;
+                for (String field : fields) {
+                        Object value = values.get(field);
+                        if (value != null && !value.toString().isBlank()) return value.toString().trim();
+                }
+                return "—";
+        }
 
         // ================= MAIN CONTENT =================
         private ScrollPane createMainContent() {
@@ -187,58 +283,6 @@ applyPanelInteraction(section);
 
                 KrushiNextTheme.applyMutedText(subtitle);
 
-                // Search
-
-                searchField = new TextField();
-                searchField.setPrefWidth(280);
-KrushiNextTheme.applyInput(searchField);
-
-                searchField.setPromptText(
-                                "Search by name, Farmer ID or mobile number...");
-
-                searchField.setPrefWidth(280);
-
-                // Status Filter
-
-                statusFilter = new ComboBox<>();
-
-                statusFilter.getItems().addAll(
-                                "All Status",
-                                "Active",
-                                "Pending",
-                                "Approved",
-                                "Rejected");
-
-                statusFilter.setValue("All Status");
-
-
-                // Location Filter
-
-                locationFilter = new ComboBox<>();
-
-                locationFilter.getItems().addAll(
-                                "All Locations",
-                                "Pune",
-                                "Satara",
-                                "Nashik",
-                                "Kolhapur",
-                                "Sangli");
-
-                locationFilter.setValue("All Locations");
-                KrushiNextTheme.applyInput(statusFilter);
-                KrushiNextTheme.applyInput(locationFilter);
-                searchField.setPrefWidth(280);
-KrushiNextTheme.applyInput(searchField);
-
-                HBox filters = new HBox(12);
-
-                filters.setAlignment(Pos.CENTER_LEFT);
-
-                filters.getChildren().addAll(
-                                searchField,
-                                statusFilter,
-                                locationFilter);
-
                 // Table
 
                 createFarmerTable();
@@ -246,7 +290,6 @@ KrushiNextTheme.applyInput(searchField);
                 section.getChildren().addAll(
                                 title,
                                 subtitle,
-                                filters,
                                 farmerTable);
 
                 VBox.setVgrow(farmerTable, Priority.ALWAYS);
@@ -284,7 +327,7 @@ KrushiNextTheme.applyInput(searchField);
 
                 TableColumn<Farmer, String> nameCol = new TableColumn<>("Farmer Name");
 
-                nameCol.setCellValueFactory(data -> data.getValue().nameProperty());
+                nameCol.setCellValueFactory(data -> data.getValue().displayNameProperty());
 
                 TableColumn<Farmer, String> mobileCol = new TableColumn<>("Mobile Number");
 
@@ -422,18 +465,7 @@ KrushiNextTheme.applyInput(searchField);
 
                 applyFarmerTableTheme(farmerTable);
 
-                filteredFarmers = new FilteredList<>(farmers, p -> true);
-
-                farmerTable.setItems(filteredFarmers);
-
-                searchField.textProperty().addListener(
-                                (obs, oldValue, newValue) -> applyFilters());
-
-                statusFilter.valueProperty().addListener(
-                                (obs, oldValue, newValue) -> applyFilters());
-
-                locationFilter.valueProperty().addListener(
-                                (obs, oldValue, newValue) -> applyFilters());
+                farmerTable.setItems(farmers);
         }
 
         private void applyFarmerTableTheme(TableView<?> table) {
@@ -483,36 +515,6 @@ KrushiNextTheme.applyInput(searchField);
                         if (newSkin != null) {
                                 styleTable.run();
                         }
-                });
-        }
-
-        // ================= FILTERS =================
-
-        private void applyFilters() {
-
-                String search = searchField.getText()
-                                .toLowerCase()
-                                .trim();
-
-                String status = statusFilter.getValue();
-
-                String location = locationFilter.getValue();
-
-                filteredFarmers.setPredicate(f -> {
-
-                        boolean matchesSearch = f.getName().toLowerCase().contains(search)
-                                        || f.getId().toLowerCase().contains(search)
-                                        || f.getMobile().contains(search);
-
-                        boolean matchesStatus = status.equals("All Status")
-                                        || f.getStatus().equals(status);
-
-                        boolean matchesLocation = location.equals("All Locations")
-                                        || f.getLocation().equals(location);
-
-                        return matchesSearch
-                                        && matchesStatus
-                                        && matchesLocation;
                 });
         }
 
@@ -984,6 +986,15 @@ KrushiNextTheme.applyInput(searchField);
 
                 public javafx.beans.property.SimpleStringProperty nameProperty() {
                         return name;
+                }
+
+                public javafx.beans.property.SimpleStringProperty displayNameProperty() {
+                        String area = land.get() == null ? "" : land.get().trim();
+                        if (area.isBlank()) return name;
+                        String areaLabel = area.matches("[-+]?\\d+(\\.\\d+)?")
+                                ? area + " acres" : area;
+                        return new javafx.beans.property.SimpleStringProperty(
+                                name.get() + " (" + areaLabel + ")");
                 }
 
                 public javafx.beans.property.SimpleStringProperty mobileProperty() {

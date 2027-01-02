@@ -48,7 +48,7 @@ public class SettingsPage {
         root.setLeft(sidebar);
         root.setCenter(mainContent);
 
-        return new Scene(root);
+        return new Scene(root, 1540, 790);
     }
 
     // COMMON HOVER EFFECT
@@ -104,12 +104,12 @@ public class SettingsPage {
         KrushiNextTheme.applySidebar(sidebar);
 
         Label logo = new Label("🌱 KrushiNext");
-        logo.setFont(Font.font("Arial", FontWeight.BOLD, 21));
+        logo.setFont(Font.font("Arial", FontWeight.BOLD, 22));
         logo.setTextFill(Color.WHITE);
 
         Label role = new Label("NURSERY PANEL");
         role.setTextFill(Color.web("#A8E8B4"));
-        role.setFont(Font.font("Arial", 11));
+        role.setFont(Font.font("Arial", 12));
 
         VBox logoBox = new VBox(7, logo, role);
         logoBox.setPadding(new Insets(5, 5, 30, 5));
@@ -177,7 +177,7 @@ public class SettingsPage {
         Label pageTitle = new Label("Settings");
 
         pageTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 21)
+            Font.font("Arial", FontWeight.BOLD, 22)
         );
 
         pageTitle.setTextFill(Color.WHITE);
@@ -201,11 +201,11 @@ public class SettingsPage {
         );
 
         Label notification = new Label("🔔");
-        notification.setFont(Font.font(19));
+        notification.setFont(Font.font(20));
 
         Label user = new Label("👤 Nursery Admin");
         user.setTextFill(Color.WHITE);
-        user.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+        user.setFont(Font.font("Arial", FontWeight.BOLD, 14));
 
         header.getChildren().addAll(
             pageTitle,
@@ -230,7 +230,7 @@ public class SettingsPage {
         Label heading = new Label("Account Settings");
 
         heading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 25)
+            Font.font("Arial", FontWeight.BOLD, 26)
         );
 
         heading.setTextFill(
@@ -440,7 +440,7 @@ public class SettingsPage {
         Label heading = new Label(title);
 
         heading.setFont(
-            Font.font("Arial", FontWeight.BOLD, 17)
+            Font.font("Arial", FontWeight.BOLD, 18)
         );
 
         heading.setTextFill(

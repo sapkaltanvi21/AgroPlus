@@ -4,11 +4,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
-
 import com.google.cloud.firestore.ListenerRegistration;
 import com.model.DeliveryAssignmentModel;
 import com.service.DeliveryAssignmentService;
 import com.service.DeliveryAssignmentService.DeliveryDashboardStats;
+import com.service.DeliveryAssignmentService.DeliveryPartner;
 
 /** Checkout/navigation-facing controller for delivery assignments. */
 public class DeliveryAssignmentController {
@@ -24,6 +24,25 @@ public class DeliveryAssignmentController {
             Consumer<List<DeliveryAssignmentModel>> onData,
             Consumer<Throwable> onFailure) {
         return service.listenToAllAssignments(onData, onFailure);
+    }
+
+    public void listDeliveryPartners(BiConsumer<List<DeliveryPartner>, Throwable> callback) {
+        service.listDeliveryPartners(callback);
+    }
+
+    public void assignToPartnerByNursery(String assignmentId, String nurseryId,
+            String partnerId, BiConsumer<Boolean, Throwable> callback) {
+        service.assignToPartnerByNursery(assignmentId, nurseryId, partnerId, callback);
+    }
+
+    public void linkPartnerToNursery(String nurseryId, String partnerId,
+            BiConsumer<Boolean, Throwable> callback) {
+        service.linkPartnerToNursery(nurseryId, partnerId, callback);
+    }
+
+    public ListenerRegistration listenToNurseryLinkedPartner(String nurseryId,
+            Consumer<DeliveryPartner> onData, Consumer<Throwable> onFailure) {
+        return service.listenToNurseryLinkedPartner(nurseryId, onData, onFailure);
     }
 
     public void accept(String documentId, String partnerId,
@@ -49,6 +68,22 @@ public class DeliveryAssignmentController {
     public ListenerRegistration listenToPartnerProfile(String partnerId,
             Consumer<Map<String, Object>> onProfile, Consumer<Throwable> onFailure) {
         return service.listenToPartnerProfile(partnerId, onProfile, onFailure);
+    }
+
+    public ListenerRegistration listenToUserProfile(String userId,
+            Consumer<Map<String, Object>> onProfile, Consumer<Throwable> onFailure) {
+        return service.listenToUserProfile(userId, onProfile, onFailure);
+    }
+
+    public ListenerRegistration listenToLinkedNurseryProfile(String partnerId,
+            BiConsumer<String, Map<String, Object>> onProfile,
+            Consumer<Throwable> onFailure) {
+        return service.listenToLinkedNurseryProfile(partnerId, onProfile, onFailure);
+    }
+
+    public void updatePartnerLocation(String partnerId, String address,
+            double latitude, double longitude, BiConsumer<Boolean, Throwable> callback) {
+        service.updatePartnerLocation(partnerId, address, latitude, longitude, callback);
     }
 
     public void updateDutyStatus(String partnerId, boolean onDuty,

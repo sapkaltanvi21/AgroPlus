@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ﻿# # project/target/
 # # project/.vscode/
 # # project/src/main/resources/*firebase-adminsdk*.json
@@ -24,3 +25,13 @@ project/src/main/resources/*firebase-adminsdk*.json
 project/src/main/resources/backend.json
 project/src/main/resources/krushinext.json
 project/src/main/resources/krushinext.json
+=======
+﻿project/target/
+project/.vscode/
+project/src/main/resources/*firebase-adminsdk*.json
+project/src/main/backend.json
+project/src/main/resources/*firebase-adminsdk*.json
+
+# Local Firebase service-account credentials
+/project/src/main/resources/backend.json
+>>>>>>> 2f273c7e978aee907dc8bd793f769514a811a422

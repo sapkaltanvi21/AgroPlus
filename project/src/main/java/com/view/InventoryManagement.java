@@ -31,6 +31,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+
 import java.util.Optional;
 
 public class InventoryManagement {
@@ -61,6 +64,8 @@ public class InventoryManagement {
 
     private ListenerRegistration inventoryListener;
     private long listenerGeneration;
+
+    private int nextId = 5;
 
     private final String GREEN = KrushiNextTheme.PRIMARY_GREEN;
     private final String DARK_GREEN = KrushiNextTheme.DARK_GREEN;
@@ -100,13 +105,13 @@ public class InventoryManagement {
         KrushiNextTheme.applyCard(headingBox);
 
         Label heading = new Label("🌱 Inventory Management");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         heading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         Label subtitle = new Label(
             "Manage your nursery plants and monitor stock."
         );
-        subtitle.setFont(Font.font("Arial", 14));
+        subtitle.setFont(Font.font("Arial", 15));
         subtitle.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         headingBox.getChildren().addAll(heading, subtitle);
@@ -143,7 +148,7 @@ public class InventoryManagement {
         KrushiNextTheme.applyCard(filterBox);
 
         Label filterHeading = new Label("Search and Filter Plants");
-        filterHeading.setFont(Font.font("Arial", FontWeight.BOLD, 18));
+        filterHeading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
         filterHeading.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
 
         searchField = new TextField();
@@ -163,12 +168,23 @@ public class InventoryManagement {
         categoryFilter = new ComboBox<>();
         categoryFilter.setValue("All Categories");
         categoryFilter.getItems().setAll("All Categories");
+        categoryFilter.getItems().addAll(
+            "All Categories",
+            "Flower",
+            "Fruit",
+            "Tree",
+            "Medicinal",
+            "Indoor",
+            "Other"
+        );
+        categoryFilter.setValue("All Categories");
         styleComboBox(categoryFilter);
 
         statusFilter = new ComboBox<>();
         statusFilter.getItems().addAll(
             "All Statuses",
             "In Stock",
+            "Available",
             "Low Stock",
             "Out of Stock"
         );
@@ -580,7 +596,7 @@ public class InventoryManagement {
         Button backButton = new Button("← Back to Dashboard");
 
         backButton.setStyle(
-            "-fx-background-color: " + DARK_GREEN + ";" +
+            "-fx-background-color: " + KrushiNextTheme.PRIMARY_GREEN + ";" +
             "-fx-text-fill: white;" +
             "-fx-font-weight: bold;" +
             "-fx-padding: 10 20;" +
@@ -602,7 +618,6 @@ public class InventoryManagement {
             headingBox,
             backButton,
             summaryCards,
-            filterBox,
             dataMessageLabel,
             tableHeading,
             inventoryTable

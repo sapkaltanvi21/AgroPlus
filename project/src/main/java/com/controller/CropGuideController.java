@@ -71,6 +71,30 @@ public class CropGuideController {
                 "ICAR-CIWA mushroom production: https://www.ciwa.icar.gov.in/gks/mushroom-production"
         );
         guides.add(oyster);
+
+        // These crops already have cultivation details in the Farmer crop library.
+        // Keep the same guidance available when a nursery creates a matching product.
+        guides.add(guide(
+                "Saffron", "Controlled cultivation; confirm local conditions",
+                "October-December", "Use healthy saffron corms and follow the local planting window",
+                "15-22 C (existing in-app guidance)",
+                "Use a well-drained growing medium and carefully controlled moisture. Avoid excess water; controlled or aeroponic cultivation needs specialised management.",
+                "KrushiNext crop library; confirm the local method with an agricultural expert."
+        ));
+        guides.add(guide(
+                "Vanilla", "Warm and humid growing regions",
+                "Warm, humid season", "Plant healthy vanilla cuttings with suitable support",
+                "21-30 C (existing in-app guidance)",
+                "Use rich, loose, well-drained soil, regular moisture and partial shade. Provide support for the climbing vines; pollination and curing need careful management.",
+                "KrushiNext crop library; confirm the local method with an agricultural expert."
+        ));
+        guides.add(guide(
+                "Tulsi", "Suitable local growing region; confirm with KVK",
+                "Kharif / Rabi", "Use seeds or healthy cuttings in a suitable local planting window",
+                "20-32 C (existing in-app guidance)",
+                "Use well-drained sandy loam with suitable organic matter. Moderate watering and open sunlight support growth; avoid excess moisture.",
+                "KrushiNext crop library; confirm the local method with an agricultural expert."
+        ));
         return guides;
     }
 

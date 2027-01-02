@@ -1,6 +1,7 @@
 
 package com.view;
 
+import com.config.FirebaseConfig;
 //import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -20,6 +21,9 @@ import javafx.scene.text.Text;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.application.Platform;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 public class HomePage {
 
@@ -32,6 +36,7 @@ public class HomePage {
     public void show(Stage stage) {
 
         primaryStage = stage;
+        System.out.println(primaryStage.getWidth() + " x " + primaryStage.getHeight());
         showHomePage();
 
     }
@@ -48,14 +53,19 @@ public class HomePage {
                 createFooter()
         );
 
-        Scene sc = new Scene(page, 1200, 800);
+        // ScrollPane scroll = new ScrollPane(page);
+        // scroll.setFitToWidth(true);
+        // scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        // scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        // scroll.setPannable(true);
+        // scroll.setStyle("-fx-background: " + background + "; -fx-background-color: " + background + ";");
+
+        Scene sc = new Scene(page, 1540, 790);
 
         primaryStage.setScene(sc);
         primaryStage.setTitle("KrushiNext");
-        primaryStage.setMinWidth(950);
-        primaryStage.setMinHeight(650);
-        primaryStage.setMaximized(true);
-        primaryStage.show();
+        // ScreenUtil.setScreenSize(primaryStage);
+        //primaryStage.show();
     }
 
     // NAVBAR
@@ -74,11 +84,11 @@ public class HomePage {
         iv.setFitWidth(50);
 
         Text name = new Text("KrushiNext");
-        name.setFont(Font.font("System", FontWeight.BOLD, 27));
+        name.setFont(Font.font("System", FontWeight.BOLD, 28));
         name.setFill(Color.web(darkGreen));
 
         Text tagline = new Text("Smart Farming, Better Future.");
-        tagline.setFont(Font.font("System", 12));
+        tagline.setFont(Font.font("System", 13));
         tagline.setFill(Color.web(green));
 
         VBox brand = new VBox(2, name, tagline);
@@ -97,7 +107,7 @@ public class HomePage {
         Button about = greenButton("About Us");
         Button features = greenButton("Features");
         Button contact = greenButton("Contact Us");
-        Button login = greenButton("Login");
+        // Button login = greenButton("Login");
 
         home.setOnAction(e -> showHomePage());
 
@@ -107,11 +117,11 @@ public class HomePage {
 
         contact.setOnAction(e -> showContactPopup());
 
-        login.setOnAction(e -> showLoginOptions());
+        // login.setOnAction(e -> showLoginOptions());
 
         links.getChildren().addAll(home, about, features, contact);
 
-        nav.getChildren().addAll(logoBox, spacer, links, login);
+        nav.getChildren().addAll(logoBox, spacer, links);
 
         return nav;
     }
@@ -126,33 +136,33 @@ public class HomePage {
         popup.initModality(Modality.WINDOW_MODAL);
         popup.setTitle("About KrushiNext");
 
-        VBox main = new VBox(18);
-        main.setPadding(new Insets(25));
+        VBox main = new VBox(12);
+        main.setPadding(new Insets(18));
         main.setStyle("-fx-background-color: #F5FAF1;");
 
         // TOP HERO SECTION
 
         VBox hero = new VBox(10);
         hero.setAlignment(Pos.CENTER);
-        hero.setPadding(new Insets(25));
+        hero.setPadding(new Insets(16));
         hero.setStyle(
                 "-fx-background-color: #06452F;"
                 + "-fx-background-radius: 16;"
         );
 
         Label logo = new Label("🌿 KrushiNext");
-        logo.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 30));
+        logo.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 31));
         logo.setTextFill(Color.WHITE);
 
         Label tagline = new Label("Grow Smarter. Farm Greener.");
-        tagline.setFont(Font.font("System", FontWeight.BOLD, 17));
+        tagline.setFont(Font.font("System", FontWeight.BOLD, 18));
         tagline.setTextFill(Color.web("#D5E9D8"));
 
         Label intro = new Label(
                 "An AI-Powered Smart Agriculture Platform\n"
                 + "Connecting technology with modern farming."
         );
-        intro.setFont(Font.font(14));
+        intro.setFont(Font.font(15));
         intro.setTextFill(Color.WHITE);
         intro.setAlignment(Pos.CENTER);
         intro.setWrapText(true);
@@ -163,6 +173,7 @@ public class HomePage {
 
         HBox informationCards = new HBox(12);
         informationCards.setAlignment(Pos.CENTER);
+        informationCards.setSpacing(10);
 
         VBox mission = aboutInfoCard(
                 "🎯",
@@ -189,7 +200,7 @@ public class HomePage {
         // WHAT MAKES US SPECIAL
 
         Label specialTitle = new Label("🌾 What Makes KrushiNext Special?");
-        specialTitle.setFont(Font.font("System", FontWeight.BOLD, 19));
+        specialTitle.setFont(Font.font("System", FontWeight.BOLD, 20));
         specialTitle.setTextFill(Color.web(darkGreen));
 
         GridPane highlights = new GridPane();
@@ -222,7 +233,7 @@ public class HomePage {
                 "Growing a smarter future, together. 🌱"
         );
 
-        bottomMessage.setFont(Font.font("System", FontWeight.BOLD, 17));
+        bottomMessage.setFont(Font.font("System", FontWeight.BOLD, 18));
         bottomMessage.setTextFill(Color.web(green));
 
         bottomMessage.setAlignment(Pos.CENTER);
@@ -246,7 +257,7 @@ public class HomePage {
                 closeBox
         );
 
-        popup.setScene(new Scene(main, 720, 650));
+        popup.setScene(new Scene(main, 820, 650));
         popup.setResizable(false);
         popup.show();
     }
@@ -260,9 +271,9 @@ public class HomePage {
 
         VBox card = new VBox(10);
         card.setAlignment(Pos.CENTER);
-        card.setPadding(new Insets(15));
+        card.setPadding(new Insets(10));
         card.setPrefWidth(205);
-        card.setPrefHeight(155);
+        card.setPrefHeight(130);
 
         card.setStyle(
                 "-fx-background-color: #E6F5E3;"
@@ -272,14 +283,14 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(27));
+        symbol.setFont(Font.font(24));
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 15));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 16));
         heading.setTextFill(Color.web(darkGreen));
 
         Label detail = new Label(description);
-        detail.setFont(Font.font(12));
+        detail.setFont(Font.font(13));
         detail.setWrapText(true);
         detail.setTextFill(Color.web("#52665A"));
         detail.setAlignment(Pos.CENTER);
@@ -311,10 +322,10 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(22));
+        symbol.setFont(Font.font(23));
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 13));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 14));
         heading.setTextFill(Color.web(darkGreen));
         heading.setWrapText(true);
 
@@ -343,7 +354,7 @@ public class HomePage {
         );
 
         Label heading = new Label("Choose Your Login");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 22));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 23));
         heading.setTextFill(Color.web(darkGreen));
 
         Button admin = greenButton("Admin Login");
@@ -389,7 +400,8 @@ public class HomePage {
                 delivery
         );
 
-        Scene scene = new Scene(content, 500, 380);
+        Scene scene = new Scene(content, 1540, 790);
+        //ScreenUtil.setScreenSize(primaryStage);
 
         popupStage.setScene(scene);
         popupStage.setResizable(false);
@@ -416,13 +428,13 @@ public class HomePage {
         );
 
         Label heading = new Label("🌿 Explore Our Features");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 26));
         heading.setTextFill(Color.web(darkGreen));
 
         Label subtitle = new Label(
                 "Everything you need for smarter and better farming"
         );
-        subtitle.setFont(Font.font(14));
+        subtitle.setFont(Font.font(15));
         subtitle.setTextFill(Color.web(green));
 
         GridPane featureGrid = new GridPane();
@@ -450,27 +462,27 @@ public class HomePage {
 
         VBox feature4 = featureCard(
                 "📈",
-                "Crop Growth Monitoring",
+                "Crop Health Analyzer",
                 "Monitor crop development and keep track of crop health."
         );
 
-        VBox feature5 = featureCard(
-                "🛒",
-                "Marketplace & Buyer Connection",
-                "Connect with buyers and explore agricultural products."
-        );
+        // VBox feature5 = featureCard(
+        //         "🛒",
+        //         "",
+        //         "Connect with buyers and explore agricultural products."
+        // );
 
-        feature1.setPrefSize(290, 145);
-        feature2.setPrefSize(290, 145);
-        feature3.setPrefSize(290, 145);
-        feature4.setPrefSize(290, 145);
-        feature5.setPrefSize(290, 145);
+        feature1.setPrefSize(290, 130);
+        feature2.setPrefSize(290, 130);
+        feature3.setPrefSize(290, 130);
+        feature4.setPrefSize(290, 130);
+        // feature5.setPrefSize(290, 130);
 
         featureGrid.add(feature1, 0, 0);
         featureGrid.add(feature2, 1, 0);
         featureGrid.add(feature3, 0, 1);
         featureGrid.add(feature4, 1, 1);
-        featureGrid.add(feature5, 0, 2, 2, 1);
+        // featureGrid.add(feature5, 0, 2, 2, 1);
 
         Button close = greenButton("Close");
         close.setOnAction(e -> popup.close());
@@ -482,12 +494,7 @@ public class HomePage {
                 close
         );
 
-        ScrollPane scroll = new ScrollPane(content);
-        scroll.setFitToWidth(true);
-        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroll.setStyle("-fx-background: #F5FAF1;");
-
-        popup.setScene(new Scene(scroll, 680, 650));
+        popup.setScene(new Scene(content, 680, 680));
         popup.setResizable(false);
         popup.show();
     }
@@ -510,51 +517,121 @@ public class HomePage {
                 "-fx-background-color: #F5FAF1;"
         );
 
-        Label heading = new Label("📞 Contact Our Team");
-        heading.setFont(Font.font("System", FontWeight.BOLD, 26));
-        heading.setTextFill(Color.web(darkGreen));
+        // Label heading = new Label("📞 Contact Our Team");
+        // heading.setFont(Font.font("System", FontWeight.BOLD, 27));
+        // heading.setTextFill(Color.web(darkGreen));
 
-        Label subtitle = new Label(
-                "We are here to help you!"
-        );
-        subtitle.setFont(Font.font(15));
-        subtitle.setTextFill(Color.web(green));
+        // Label subtitle = new Label(
+        //         "We are here to help you!"
+        // );
+        // subtitle.setFont(Font.font(16));
+        // subtitle.setTextFill(Color.web(green));
 
-        VBox member1 = contactCard(
-                "👤 Team Member 1",
-                "Email: member1@example.com",
-                "Mobile: +91 90000 00001"
-        );
+        // VBox contactList = new VBox(12);
+        // contactList.setAlignment(Pos.CENTER);
+        // Label loading = new Label("Loading contact details...");
+        // loading.setTextFill(Color.web(green));
+        // contactList.getChildren().add(loading);
+        // loadContactDetails(contactList);
 
-        VBox member2 = contactCard(
-                "👤 Team Member 2",
-                "Email: member2@example.com",
-                "Mobile: +91 90000 00002"
-        );
+        // Button close = greenButton("Close");
+        // close.setOnAction(e -> popup.close());
 
-        VBox member3 = contactCard(
-                "👤 Team Member 3",
-                "Email: member3@example.com",
-                "Mobile: +91 90000 00003"
-        );
-
-        Button close = greenButton("Close");
-        close.setOnAction(e -> popup.close());
-
-        content.getChildren().addAll(
-                heading,
-                subtitle,
-                member1,
-                member2,
-                member3,
-                close
-        );
+        // content.getChildren().addAll(
+        //         heading,
+        //         subtitle,
+        //         // contactList,
+        //         close
+        // );
 
         popup.setScene(new Scene(content, 480, 570));
+        // ScreenUtil.setScreenSize(primaryStage);
         popup.setResizable(false);
         popup.show();
     }
 
+    private void loadContactDetails(VBox contactList) {
+        Thread loader = new Thread(() -> {
+            List<ContactInfo> contacts = new ArrayList<>();
+            String failureMessage = null;
+            try {
+                FirebaseConfig.getFirebaseConfig();
+                var snapshot = FirebaseConfig.getFirestore()
+                        .collection("publicContent")
+                        .document("contact")
+                        .get()
+                        .get();
+                Object rawMembers = findContactField(snapshot.getData(), "members");
+                if (rawMembers instanceof List<?> members) {
+                    for (Object rawMember : members) {
+                        if (rawMember instanceof Map<?, ?> member) {
+                            String name = contactValue(findContactField(
+                                    member, "name", "full name", "member name"));
+                            String email = contactValue(findContactField(
+                                    member, "email", "email address"));
+                            String mobile = contactValue(findContactField(
+                                    member, "mobile", "mobile number", "mobile no",
+                                    "phone", "phone number", "phone no", "contact number"));
+                            if (!name.isBlank() || !email.isBlank() || !mobile.isBlank()) {
+                                contacts.add(new ContactInfo(name, email, mobile));
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ex) {
+                failureMessage = "Contact details could not be loaded from Firebase.";
+            }
+
+            String finalFailureMessage = failureMessage;
+            Platform.runLater(() -> {
+                contactList.getChildren().clear();
+                if (finalFailureMessage != null) {
+                    Label message = new Label(finalFailureMessage);
+                    message.setWrapText(true);
+                    contactList.getChildren().add(message);
+                } else if (contacts.isEmpty()) {
+                    Label message = new Label("No contact details are configured yet.");
+                    message.setTextFill(Color.web(green));
+                    contactList.getChildren().add(message);
+                } else {
+                    for (ContactInfo contact : contacts) {
+                        contactList.getChildren().add(contactCard(
+                                contact.name(),
+                                contact.email().isBlank() ? "" : "Email: " + contact.email(),
+                                contact.mobile().isBlank() ? "" : "Mobile: " + contact.mobile()
+                        ));
+                    }
+                }
+            });
+        }, "contact-details-loader");
+        loader.setDaemon(true);
+        loader.start();
+    }
+
+    private String contactValue(Object value) {
+        return value == null ? "" : value.toString().trim();
+    }
+
+    private Object findContactField(Map<?, ?> fields, String... expectedNames) {
+        if (fields == null) return null;
+        for (Map.Entry<?, ?> field : fields.entrySet()) {
+            if (field.getKey() != null) {
+                String actualName = normalizeContactFieldName(field.getKey().toString());
+                for (String expectedName : expectedNames) {
+                    if (actualName.equals(normalizeContactFieldName(expectedName))) {
+                        return field.getValue();
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private String normalizeContactFieldName(String name) {
+        return name.replaceAll("[^A-Za-z0-9]", "").toLowerCase();
+    }
+
+    private record ContactInfo(String name, String email, String mobile) {}
     private VBox contactCard(String name, String email, String mobile) {
 
         VBox card = new VBox(7);
@@ -571,12 +648,21 @@ public class HomePage {
         nameLabel.setFont(Font.font("System", FontWeight.BOLD, 16));
         nameLabel.setTextFill(Color.web(darkGreen));
 
+        // Label emailLabel = new Label(email);
+        // emailLabel.setFont(Font.font(13));
+        // emailLabel.setTextFill(Color.web("#52665A"));
+
+        // Label mobileLabel = new Label(mobile);
+        // mobileLabel.setFont(Font.font(13));
+        // nameLabel.setFont(Font.font("System", FontWeight.BOLD, 17));
+        // nameLabel.setTextFill(Color.web(darkGreen));
+
         Label emailLabel = new Label(email);
-        emailLabel.setFont(Font.font(13));
+        emailLabel.setFont(Font.font(14));
         emailLabel.setTextFill(Color.web("#52665A"));
 
         Label mobileLabel = new Label(mobile);
-        mobileLabel.setFont(Font.font(13));
+        mobileLabel.setFont(Font.font(14));
         mobileLabel.setTextFill(Color.web("#52665A"));
 
         card.getChildren().addAll(
@@ -606,17 +692,17 @@ public class HomePage {
         HBox.setHgrow(left, Priority.ALWAYS);
 
         Label welcome = new Label("🌱 Welcome to");
-        welcome.setFont(Font.font("System", FontWeight.BOLD, 20));
+        welcome.setFont(Font.font("System", FontWeight.BOLD, 21));
         welcome.setTextFill(Color.web(darkGreen));
 
         Label title = new Label("KrushiNext");
-        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 48));
+        title.setFont(Font.font("System", FontWeight.EXTRA_BOLD, 49));
         title.setTextFill(Color.web(green));
 
         Label subtitle = new Label(
                 "Your Smart Partner in Modern Agriculture"
         );
-        subtitle.setFont(Font.font("System", FontWeight.BOLD, 18));
+        subtitle.setFont(Font.font("System", FontWeight.BOLD, 19));
         subtitle.setTextFill(Color.web(darkGreen));
         subtitle.setWrapText(true);
 
@@ -630,7 +716,7 @@ public class HomePage {
                 welcome, title, subtitle, description
         );
 
-        description.setFont(Font.font(15));
+        description.setFont(Font.font(16));
         description.setWrapText(true);
         description.setMaxWidth(500);
 
@@ -652,7 +738,7 @@ public class HomePage {
 
         StackPane imagePanel = new StackPane();
         imagePanel.setMinSize(300, 260);
-        imagePanel.setPrefSize(550, 300);
+        imagePanel.setPrefSize(650, 340);
         imagePanel.setStyle(
                 "-fx-background-color: #D6EACB;"
                 + "-fx-background-radius: 15;"
@@ -667,9 +753,10 @@ public class HomePage {
 
             ImageView farmerView = new ImageView(farmer);
 
-            farmerView.setFitWidth(500);
-            farmerView.setFitHeight(290);
-            farmerView.setPreserveRatio(false);
+            farmerView.setFitWidth(600);
+            farmerView.setFitHeight(230);
+            farmerView.setStyle("-fx-border-radius: 2px");
+             farmerView.setPreserveRatio(false);
             farmerView.setSmooth(true);
 
             imagePanel.getChildren().add(farmerView);
@@ -677,7 +764,7 @@ public class HomePage {
         } catch (Exception ex) {
 
             Label placeholder = new Label("🌾 👨‍🌾 🌱");
-            placeholder.setFont(Font.font(55));
+            placeholder.setFont(Font.font(56));
             imagePanel.getChildren().add(placeholder);
 
         }
@@ -698,7 +785,7 @@ public class HomePage {
         Label roleTitle = sectionTitle("🌿 Choose Your Role 🌿");
         roleTitle.setStyle(
                 "-fx-text-fill:#2E7D32;"
-                + "-fx-font-size:26px;"
+                + "-fx-font-size:27px;"
                 + "-fx-font-weight:bold;"
         );
 
@@ -709,7 +796,7 @@ public class HomePage {
         );
         subtitle.setTextFill(Color.web("#667C6D"));
 
-        HBox cards = new HBox(18);
+        HBox cards = new HBox(22);
         cards.setAlignment(Pos.CENTER);
 
         cards.getChildren().addAll(
@@ -767,9 +854,9 @@ public class HomePage {
         );
 
         HBox.setHgrow(card, Priority.ALWAYS);
-
+        card.setMaxWidth(Double.MAX_VALUE);
         card.setPrefWidth(260);
-        card.setMinWidth(210);
+        card.setMinWidth(0);
 
         StackPane imageBox = new StackPane();
         imageBox.setPrefSize(100, 100);
@@ -804,7 +891,7 @@ public class HomePage {
         }
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 20));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 21));
         heading.setStyle(
                 "-fx-text-fill: #2E7D32;"
                 + "-fx-font-weight: bold;"
@@ -861,7 +948,7 @@ public class HomePage {
         VBox card = new VBox(9);
         card.setAlignment(Pos.CENTER);
         card.setPadding(new Insets(18));
-        card.setMinHeight(150);
+        card.setMinHeight(125);
 
         card.setStyle(
                 "-fx-background-color: white;"
@@ -871,7 +958,7 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(32));
+        symbol.setFont(Font.font(27));
 
         Label heading = new Label(title);
         heading.setFont(Font.font("System", FontWeight.BOLD, 14));
@@ -880,7 +967,8 @@ public class HomePage {
 
         Label detail = new Label(description);
         detail.setWrapText(true);
-        detail.setMaxWidth(230);
+        detail.setMaxWidth(250);
+        detail.setFont(Font.font(12));
         detail.setAlignment(Pos.CENTER);
 
         card.getChildren().addAll(
@@ -964,10 +1052,10 @@ public class HomePage {
         );
 
         Label symbol = new Label(icon);
-        symbol.setFont(Font.font(26));
+        symbol.setFont(Font.font(27));
 
         Label first = new Label(line1);
-        first.setFont(Font.font("System", FontWeight.BOLD, 13));
+        first.setFont(Font.font("System", FontWeight.BOLD, 14));
         first.setWrapText(true);
 
         Label second = new Label(line2);
@@ -998,7 +1086,7 @@ public class HomePage {
         VBox branding = new VBox(4);
 
         Label name = new Label("🌿 KrushiNext");
-        name.setFont(Font.font("System", FontWeight.BOLD, 22));
+        name.setFont(Font.font("System", FontWeight.BOLD, 23));
         name.setTextFill(Color.WHITE);
 
         Label tagline = new Label("Smart Farming, Better Future.");
@@ -1026,7 +1114,7 @@ public class HomePage {
     private Label sectionTitle(String text) {
 
         Label label = new Label(text);
-        label.setFont(Font.font("System", FontWeight.BOLD, 23));
+        label.setFont(Font.font("System", FontWeight.BOLD, 24));
         label.setTextFill(Color.web(darkGreen));
 
         return label;
@@ -1085,11 +1173,11 @@ public class HomePage {
         );
 
         Label heading = new Label(title);
-        heading.setFont(Font.font("System", FontWeight.BOLD, 24));
+        heading.setFont(Font.font("System", FontWeight.BOLD, 25));
         heading.setTextFill(Color.web(darkGreen));
 
         Label description = new Label(message);
-        description.setFont(Font.font(14));
+        description.setFont(Font.font(15));
         description.setWrapText(true);
         description.setMaxWidth(380);
         description.setAlignment(Pos.CENTER);

@@ -1,5 +1,10 @@
 package com.view;
 
+import com.config.FirebaseConfig;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.ListenerRegistration;
+
+
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -19,6 +24,14 @@ public class AdminCropProgress {
     private TableView<CropRecord> table;
     private ObservableList<CropRecord> cropList;
     private FilteredList<CropRecord> filteredList;
+    private ListenerRegistration cropProgressRegistration;
+    private ListenerRegistration farmPlanRegistration;
+    private ListenerRegistration cropFarmersRegistration;
+    private Label totalCropCount;
+    private Label onTrackCount;
+    private final java.util.Map<String, CropRecord> growthRecords = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, CropRecord> farmPlanRecords = new java.util.LinkedHashMap<>();
+    private final java.util.Map<String, String> cropFarmerNames = new java.util.HashMap<>();
 
     private TextField searchField;
     private ComboBox<String> statusFilter;
@@ -101,14 +114,14 @@ public class AdminCropProgress {
         cards.setAlignment(Pos.CENTER);
 
         VBox totalCard = createProgressCard(
-                "🌱", "36",
+                "🌱", "Loading…",
                 "Total Crops",
                 "Registered Crops",
                 KrushiNextTheme.CARD_GREEN
         );
 
         VBox onTrackCard = createProgressCard(
-                "✓", "24",
+                "✓", "Loading…",
                 "On Track",
                 "Growing Successfully",
                 KrushiNextTheme.CARD_GREEN
@@ -116,6 +129,8 @@ public class AdminCropProgress {
 
         HBox.setHgrow(totalCard, Priority.ALWAYS);
         HBox.setHgrow(onTrackCard, Priority.ALWAYS);
+        totalCropCount = (Label) totalCard.getChildren().get(1);
+        onTrackCount = (Label) onTrackCard.getChildren().get(1);
 
         cards.getChildren().addAll(
                 totalCard,
@@ -145,7 +160,7 @@ public class AdminCropProgress {
 
         Label iconLabel = new Label(icon);
 
-        iconLabel.setFont(Font.font(22));
+        iconLabel.setFont(Font.font(23));
         iconLabel.setAlignment(Pos.CENTER);
         iconLabel.setTextFill(Color.BLACK);
         iconLabel.setMinSize(45, 45);
@@ -160,20 +175,20 @@ public class AdminCropProgress {
         Label count = new Label(number);
 
         count.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 26));
+                "Arial", FontWeight.BOLD, 27));
 
         count.setTextFill(Color.web(DARK_GREEN));
 
         Label name = new Label(title);
 
         name.setFont(Font.font(
-                "Arial", FontWeight.BOLD, 14));
+                "Arial", FontWeight.BOLD, 15));
 
         name.setTextFill(Color.web(TEXT_DARK));
 
         Label detail = new Label(description);
 
-        detail.setFont(Font.font("Arial", 11));
+        detail.setFont(Font.font("Arial", 12));
         detail.setTextFill(Color.web(GREY));
 
         card.getChildren().addAll(
@@ -378,7 +393,7 @@ public class AdminCropProgress {
                         container.setAlignment(Pos.CENTER_LEFT);
 
                         percentage.setFont(Font.font(
-                                "Arial", FontWeight.BOLD, 11));
+                                "Arial", FontWeight.BOLD, 12));
 
                         percentage.setTextFill(
                                 Color.web(DARK_GREEN));
@@ -437,7 +452,7 @@ public class AdminCropProgress {
                             badge.setText(status);
 
                             badge.setFont(Font.font(
-                                    "Arial", FontWeight.BOLD, 10));
+                                    "Arial", FontWeight.BOLD, 11));
 
                             badge.setPadding(
                                     new Insets(6, 9, 6, 9));
@@ -520,7 +535,7 @@ public class AdminCropProgress {
                 if (node instanceof Label) {
                     ((Label) node).setTextFill(Color.WHITE);
                     ((Label) node).setFont(
-                            Font.font("Arial", FontWeight.BOLD, 12)
+                            Font.font("Arial", FontWeight.BOLD, 13)
                     );
                 }
             }
@@ -596,6 +611,113 @@ public class AdminCropProgress {
 
     // SAMPLE DATA
     private void loadCropData() {
+        if (cropProgressRegistration != null) cropProgressRegistration.remove();
+        if (farmPlanRegistration != null) farmPlanRegistration.remove();
+        if (cropFarmersRegistration != null) cropFarmersRegistration.remove();
+        cropList = FXCollections.observableArrayList();
+        filteredList = new FilteredList<>(cropList, record -> true);
+        growthRecords.clear();
+        farmPlanRecords.clear();
+        cropFarmerNames.clear();
+        try {
+            FirebaseConfig.getFirebaseConfig();
+            cropFarmersRegistration = FirebaseConfig.getFirestore().collection("users")
+                    .addSnapshotListener((snapshot, error) -> {
+                        if (error != null || snapshot == null) return;
+                        cropFarmerNames.clear();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            Object name = document.get("name");
+                            if (name == null) name = document.get("fullName");
+                            if (name != null && !name.toString().isBlank()) {
+                                cropFarmerNames.put(document.getId(), name.toString().trim());
+                            }
+                        }
+                        publishCropRows();
+                    });
+            cropProgressRegistration = FirebaseConfig.getFirestore().collectionGroup("crops")
+                    .addSnapshotListener((snapshot, error) -> {
+                        if (error != null || snapshot == null) return;
+                        ObservableList<CropRecord> live = FXCollections.observableArrayList();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            Object rawProgress = document.get("progress");
+                            double raw = rawProgress instanceof Number ? ((Number) rawProgress).doubleValue() : 0;
+                            int progress = (int) Math.round(raw <= 1 ? raw * 100 : raw);
+                            String health = cropValue(document, "health", "status");
+                            String status = progress >= 100 ? "Completed"
+                                    : health.toLowerCase().contains("attention") || health.toLowerCase().contains("poor")
+                                            || health.toLowerCase().contains("critical")
+                                            ? "Needs Attention" : "On Track";
+                            String farmer = cropValue(document, "farmerName", "farmer", "uid");
+                            if ("—".equals(farmer)) {
+                                try { farmer = document.getReference().getParent().getParent().getId(); }
+                                catch (RuntimeException ignored) { farmer = "—"; }
+                            }
+                            live.add(new CropRecord(farmer,
+                                    cropValue(document, "cropName", "name"), cropValue(document, "season"),
+                                    cropValue(document, "landArea", "land"), cropValue(document, "sowingDate", "createdAt"),
+                                    cropValue(document, "harvestDate"), progress, status));
+                        }
+                        growthRecords.clear();
+                        for (CropRecord record : live) growthRecords.put(cropKey(record.farmer, record.crop), record);
+                        publishCropRows();
+                    });
+            farmPlanRegistration = FirebaseConfig.getFirestore().collectionGroup("farmPlans")
+                    .addSnapshotListener((snapshot, error) -> {
+                        if (error != null || snapshot == null) return;
+                        farmPlanRecords.clear();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            String farmer = cropOwnerId(document);
+                            String cropName = cropValue(document, "cropName");
+                            farmPlanRecords.put(cropKey(farmer, cropName), new CropRecord(farmer, cropName,
+                                    cropValue(document, "season"),
+                                    cropValue(document, "cultivationAreaAcres", "landAreaAcres"),
+                                    cropValue(document, "plannedStartDate"), "—", 0, "Planning"));
+                        }
+                        publishCropRows();
+                    });
+        } catch (RuntimeException error) {
+            if (totalCropCount != null) totalCropCount.setText("Unavailable");
+            if (onTrackCount != null) onTrackCount.setText("Unavailable");
+        }
+    }
+
+    private void publishCropRows() {
+        java.util.Map<String, CropRecord> merged = new java.util.LinkedHashMap<>(farmPlanRecords);
+        merged.putAll(growthRecords);
+        ObservableList<CropRecord> rows = FXCollections.observableArrayList();
+        for (CropRecord record : merged.values()) {
+            String farmerName = cropFarmerNames.getOrDefault(record.farmer, record.farmer);
+            rows.add(new CropRecord(farmerName, record.crop, record.season, record.land,
+                    record.sowingDate, record.harvestDate, record.progress, record.status));
+        }
+        javafx.application.Platform.runLater(() -> {
+            cropList.setAll(rows);
+            if (totalCropCount != null) totalCropCount.setText(String.valueOf(rows.size()));
+            if (onTrackCount != null) onTrackCount.setText(String.valueOf(rows.stream()
+                    .filter(record -> "On Track".equals(record.status)).count()));
+            applyFilters();
+            if (table != null) table.refresh();
+        });
+    }
+
+    private static String cropOwnerId(DocumentSnapshot document) {
+        try { return document.getReference().getParent().getParent().getId(); }
+        catch (RuntimeException ignored) { return "—"; }
+    }
+
+    private static String cropKey(String farmer, String crop) {
+        return farmer.toLowerCase(java.util.Locale.ROOT) + "|" + crop.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static String cropValue(DocumentSnapshot document, String... fields) {
+        for (String field : fields) {
+            Object value = document.get(field);
+            if (value != null && !value.toString().isBlank()) return value.toString().trim();
+        }
+        return "—";
+    }
+
+    private void loadDummyCropData() {
 
         cropList = FXCollections.observableArrayList(
 
@@ -764,7 +886,7 @@ public class AdminCropProgress {
         Label label = new Label(text);
 
         label.setFont(Font.font(
-                "Arial", FontWeight.NORMAL, 13));
+                "Arial", FontWeight.NORMAL, 14));
 
         label.setTextFill(Color.web(TEXT_DARK));
 

@@ -3,7 +3,6 @@ package com.view;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,6 +13,9 @@ import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 
 import java.util.Optional;
+import com.config.FirebaseConfig;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.ListenerRegistration;
 
 
 public class AdminNurseryManagement {
@@ -40,8 +42,6 @@ public class AdminNurseryManagement {
     private final ObservableList<Nursery> nurseries =
             FXCollections.observableArrayList();
 
-    private FilteredList<Nursery> filteredNurseries;
-
     private ScrollPane pageContent;
     private Runnable backAction;
 
@@ -50,12 +50,8 @@ public class AdminNurseryManagement {
     private Label activeLabel;
     private Label pendingLabel;
 
-    private TextField searchField;
-
-    private ComboBox<String> statusFilter;
-    private ComboBox<String> locationFilter;
-
     private TableView<Nursery> nurseryTable;
+    private ListenerRegistration nurseriesRegistration;
 
     public void setBackAction(Runnable backAction) {
     this.backAction = backAction;
@@ -67,14 +63,8 @@ public class AdminNurseryManagement {
 
     public AdminNurseryManagement() {
 
-        loadDummyData();
-
-        filteredNurseries = new FilteredList<>(
-                nurseries,
-                nursery -> true
-        );
-
         pageContent = createMainContent();
+        loadNurseriesFromFirestore();
     }
 
     // =====================================================
@@ -84,6 +74,46 @@ public class AdminNurseryManagement {
     public ScrollPane getPageContent() {
 
         return pageContent;
+    }
+
+    private void loadNurseriesFromFirestore() {
+        try {
+            FirebaseConfig.getFirebaseConfig();
+            nurseriesRegistration = FirebaseConfig.getFirestore().collection("users")
+                    .addSnapshotListener((snapshot, error) -> {
+                        if (error != null || snapshot == null) return;
+                        ObservableList<Nursery> current = FXCollections.observableArrayList();
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            String role = value(document, "role", "userType", "accountType");
+                            if (!"nursery".equalsIgnoreCase(role) && !"supplier".equalsIgnoreCase(role)) continue;
+                            String status = value(document, "status", "accountStatus");
+                            if (status.isBlank()) status = "Active";
+                            String name = value(document, "nurseryName", "name", "fullName");
+                            current.add(new Nursery(document.getId(), name, value(document, "name", "ownerName"),
+                                    value(document, "mobile", "phone", "mobileNumber"), value(document, "email"),
+                                    value(document, "address", "fullAddress", "location"),
+                                    value(document, "address", "fullAddress", "city", "location", "district"),
+                                    value(document, "plantCount", "plants"), status,
+                                    value(document, "registrationDate", "createdAt"),
+                                    value(document, "description"), value(document, "remarks")));
+                        }
+                        javafx.application.Platform.runLater(() -> {
+                            nurseries.setAll(current);
+                            updateCards();
+                        });
+                    });
+        } catch (RuntimeException error) {
+            nurseries.clear();
+            updateCards();
+        }
+    }
+
+    private static String value(DocumentSnapshot document, String... fields) {
+        for (String field : fields) {
+            Object raw = document.get(field);
+            if (raw != null && !raw.toString().isBlank()) return raw.toString().trim();
+        }
+        return "—";
     }
 
     // =====================================================
@@ -116,7 +146,7 @@ public class AdminNurseryManagement {
 
         footer.setStyle(
                 "-fx-text-fill: #64764B;" +
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-padding: 15 0 5 0;"
         );
 
@@ -252,7 +282,7 @@ public class AdminNurseryManagement {
 
         titleLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -264,7 +294,7 @@ public class AdminNurseryManagement {
 
         iconLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 18px;" +
+                "-fx-font-size: 19px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -276,7 +306,7 @@ public class AdminNurseryManagement {
 
         valueLabel.setStyle(
                 "-fx-text-fill: " + DARK_GREEN + ";" +
-                "-fx-font-size: 29px;" +
+                "-fx-font-size: 30px;" +
                 "-fx-font-weight: bold;"
         );
 
@@ -284,7 +314,7 @@ public class AdminNurseryManagement {
 
         descriptionLabel.setStyle(
                 "-fx-text-fill: " + KrushiNextTheme.MUTED_TEXT + ";" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         card.getChildren().addAll(
@@ -330,9 +360,6 @@ public class AdminNurseryManagement {
                 sectionSubtitle
         );
 
-        // Search and Filters
-        HBox filterBox = createFilterSection();
-
         // Table
         nurseryTable = createNurseryTable();
 
@@ -340,7 +367,6 @@ public class AdminNurseryManagement {
 
         section.getChildren().addAll(
                 headingBox,
-                filterBox,
                 nurseryTable
         );
 
@@ -348,89 +374,14 @@ public class AdminNurseryManagement {
     }
 
     // =====================================================
-    // 10. SEARCH AND FILTER SECTION
-    // =====================================================
-
-    private HBox createFilterSection() {
-
-        searchField = new TextField();
-
-        searchField.setPromptText(
-                "Search Nursery ID, Name or Owner..."
-        );
-
-        searchField.setPrefWidth(280);
-
-        KrushiNextTheme.applyInput(searchField);
-
-        statusFilter = new ComboBox<>();
-
-        statusFilter.getItems().addAll(
-                "All Status",
-                "Active",
-                "Pending",
-                "Approved",
-                "Rejected"
-        );
-
-        statusFilter.setValue("All Status");
-
-        locationFilter = new ComboBox<>();
-
-        locationFilter.getItems().addAll(
-                "All Locations",
-                "Pune",
-                "Satara",
-                "Nashik",
-                "Kolhapur",
-                "Sangli"
-        );
-
-        locationFilter.setValue("All Locations");
-
-        styleComboBox(statusFilter);
-        styleComboBox(locationFilter);
-
-        searchField.textProperty().addListener(
-                (observable, oldValue, newValue) -> applyFilters()
-        );
-
-        statusFilter.setOnAction(e -> applyFilters());
-
-        locationFilter.setOnAction(e -> applyFilters());
-
-        HBox filters = new HBox(
-                12,
-                searchField,
-                statusFilter,
-                locationFilter
-        );
-
-        filters.setAlignment(Pos.CENTER_LEFT);
-
-        return filters;
-    }
-
-    // =====================================================
-    // 11. COMBOBOX STYLE
-    // =====================================================
-
-    private void styleComboBox(ComboBox<String> comboBox) {
-
-        comboBox.setPrefWidth(145);
-
-        KrushiNextTheme.applyInput(comboBox);
-    }
-
-    // =====================================================
-    // 12. NURSERY TABLE
+    // 10. NURSERY TABLE
     // =====================================================
 
     private TableView<Nursery> createNurseryTable() {
 
         TableView<Nursery> table = new TableView<>();
 
-        table.setItems(filteredNurseries);
+        table.setItems(nurseries);
 
         table.setColumnResizePolicy(
                 TableView.CONSTRAINED_RESIZE_POLICY
@@ -440,7 +391,7 @@ public class AdminNurseryManagement {
                 new Label("No nursery records found.")
         );
 
-        table.setPrefHeight(430);
+        table.setPrefHeight(500);
 
         table.setStyle(
                 "-fx-background-color: rgba(193,235,190,0.52);" +
@@ -452,7 +403,7 @@ public class AdminNurseryManagement {
                 "-fx-background-radius: 14;" +
                 "-fx-border-color: rgba(255,255,255,0.82);" +
                 "-fx-border-radius: 14;" +
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
         table.setFixedCellSize(44);
 
@@ -465,6 +416,7 @@ public class AdminNurseryManagement {
         );
 
         idColumn.setMinWidth(85);
+        idColumn.setPrefWidth(105);
 
         // Nursery Name
         TableColumn<Nursery, String> nameColumn =
@@ -475,6 +427,7 @@ public class AdminNurseryManagement {
         );
 
         nameColumn.setMinWidth(130);
+        nameColumn.setPrefWidth(200);
 
         // Owner Name
         TableColumn<Nursery, String> ownerColumn =
@@ -485,6 +438,7 @@ public class AdminNurseryManagement {
         );
 
         ownerColumn.setMinWidth(120);
+        ownerColumn.setPrefWidth(180);
 
         // Mobile Number
         TableColumn<Nursery, String> mobileColumn =
@@ -495,6 +449,7 @@ public class AdminNurseryManagement {
         );
 
         mobileColumn.setMinWidth(115);
+        mobileColumn.setPrefWidth(155);
 
         mobileColumn.setCellFactory(column -> new TableCell<>() {
 
@@ -528,6 +483,7 @@ public class AdminNurseryManagement {
         );
 
         locationColumn.setMinWidth(90);
+        locationColumn.setPrefWidth(155);
 
         // Total Plants
         TableColumn<Nursery, String> plantsColumn =
@@ -538,6 +494,7 @@ public class AdminNurseryManagement {
         );
 
         plantsColumn.setMinWidth(85);
+        plantsColumn.setPrefWidth(125);
 
         // Status
         TableColumn<Nursery, String> statusColumn =
@@ -612,6 +569,7 @@ public class AdminNurseryManagement {
                 new TableColumn<>("Actions");
 
         actionColumn.setMinWidth(160);
+        actionColumn.setPrefWidth(195);
 
         actionColumn.setCellFactory(column -> new TableCell<>() {
 
@@ -633,7 +591,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #E5F0FA;" +
                         "-fx-text-fill: " + BLUE + ";" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 10px;" +
+                        "-fx-font-size: 11px;" +
                         "-fx-cursor: hand;"
                 );
 
@@ -641,7 +599,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #E5F2E3;" +
                         "-fx-text-fill: " + GREEN + ";" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 10px;" +
+                        "-fx-font-size: 11px;" +
                         "-fx-cursor: hand;"
                 );
 
@@ -649,7 +607,7 @@ public class AdminNurseryManagement {
                         "-fx-background-color: #F0F0F0;" +
                         "-fx-text-fill: #444444;" +
                         "-fx-background-radius: 6;" +
-                        "-fx-font-size: 13px;" +
+                        "-fx-font-size: 14px;" +
                         "-fx-font-weight: bold;" +
                         "-fx-cursor: hand;"
                 );
@@ -707,7 +665,6 @@ public class AdminNurseryManagement {
                 mobileColumn,
                 locationColumn,
                 plantsColumn,
-                statusColumn,
                 actionColumn
         );
 
@@ -792,51 +749,7 @@ public class AdminNurseryManagement {
     }
 
     // =====================================================
-    // 13. APPLY SEARCH FILTERS
-    // =====================================================
-
-    private void applyFilters() {
-
-        String search = searchField.getText()
-                .toLowerCase()
-                .trim();
-
-        String status = statusFilter.getValue();
-
-        String location = locationFilter.getValue();
-
-        filteredNurseries.setPredicate(nursery -> {
-
-            boolean matchesSearch =
-
-                    nursery.getId().toLowerCase().contains(search)
-
-                    || nursery.getName().toLowerCase().contains(search)
-
-                    || nursery.getOwner().toLowerCase().contains(search)
-
-                    || nursery.getMobile().contains(search);
-
-            boolean matchesStatus =
-
-                    status.equals("All Status")
-
-                    || nursery.getStatus().equals(status);
-
-            boolean matchesLocation =
-
-                    location.equals("All Locations")
-
-                    || nursery.getLocation().equals(location);
-
-            return matchesSearch
-                    && matchesStatus
-                    && matchesLocation;
-        });
-    }
-
-    // =====================================================
-    // 14. UPDATE OVERVIEW CARDS
+    // 11. UPDATE OVERVIEW CARDS
     // =====================================================
 
     private void updateCards() {
@@ -890,15 +803,13 @@ public class AdminNurseryManagement {
 
                 "\n\nRegistration Date: " + nursery.getDate() +
 
-                "\n\nStatus: " + nursery.getStatus() +
-
                 "\n\nDescription: " + nursery.getDescription() +
 
                 "\n\nAdmin Remarks: " + nursery.getRemarks()
         );
 
         details.setStyle(
-                "-fx-font-size: 13px;" +
+                "-fx-font-size: 14px;" +
                 "-fx-text-fill: " + DARK_GREEN + ";" +
                 "-fx-padding: 10;"
         );
@@ -1158,8 +1069,6 @@ public class AdminNurseryManagement {
 
             updateCards();
 
-            applyFilters();
-
             showSuccess(
                     isEdit
                             ? "Nursery updated successfully!"
@@ -1182,13 +1091,13 @@ public class AdminNurseryManagement {
         Label label = new Label(labelText);
 
         label.setStyle(
-                "-fx-font-size: 12px;" +
+                "-fx-font-size: 13px;" +
                 "-fx-font-weight: bold;" +
                 "-fx-text-fill: " + DARK_GREEN + ";"
         );
 
         control.setStyle(
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
 
         if (control instanceof TextField) {
@@ -1326,8 +1235,6 @@ public class AdminNurseryManagement {
         nurseryTable.refresh();
 
         updateCards();
-
-        applyFilters();
     }
 
     // =====================================================

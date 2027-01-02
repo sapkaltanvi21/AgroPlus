@@ -1,6 +1,7 @@
-package com.view;
+﻿package com.view;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -14,11 +15,20 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+
+import java.util.List;
+
+import com.config.FirebaseConfig;
+import com.google.cloud.firestore.DocumentSnapshot;
+import com.google.cloud.firestore.Firestore;
+import com.google.cloud.firestore.ListenerRegistration;
+import com.google.cloud.firestore.QueryDocumentSnapshot;
 
 public class AdminPage extends Application {
 
@@ -29,15 +39,49 @@ public class AdminPage extends Application {
         private final String BORDER_COLOR = KrushiNextTheme.BORDER_GREEN;
         private BorderPane root;
         private VBox dashboardContent;
+        
         private VBox mainArea;
         private StackPane pageHost;
         private Label activeNavItem;
         private FarmerManagementPage farmerManagementPage;
         private AdminNurseryManagement nurseryManagementPage;
-        private AdminCropProgress cropProgressPage;
         private AdminOrderPayments orderPaymentsPage;
         private AdminNotifications notificationsPage;
         private AdminSettings settingsPage;
+        private String signedInAdminName = "Admin";
+        private String signedInAdminEmail = "admin@krushinext.com";
+        private Label notificationBadge;
+        private AboutUsPage aboutUsPage;
+        private ListenerRegistration adminUsersRegistration;
+        private ListenerRegistration adminCropsRegistration;
+        private ListenerRegistration adminOrdersRegistration;
+        private ListenerRegistration adminUserDistributionRegistration;
+        private ListenerRegistration adminRecentUsersRegistration;
+        private ListenerRegistration adminChartUsersRegistration;
+        private ListenerRegistration adminChartOrdersRegistration;
+
+        public AdminPage() {
+        }
+
+        public AdminPage(String adminName, String adminEmail) {
+                if (adminName != null && !adminName.isBlank()) {
+                        signedInAdminName = adminName.trim();
+                }
+                if (adminEmail != null && !adminEmail.isBlank()) {
+                        signedInAdminEmail = adminEmail.trim();
+                }
+        }
+
+        @Override
+        public void stop() {
+                if (adminUsersRegistration != null) adminUsersRegistration.remove();
+                if (adminCropsRegistration != null) adminCropsRegistration.remove();
+                if (adminOrdersRegistration != null) adminOrdersRegistration.remove();
+                if (adminUserDistributionRegistration != null) adminUserDistributionRegistration.remove();
+                if (adminRecentUsersRegistration != null) adminRecentUsersRegistration.remove();
+                if (adminChartUsersRegistration != null) adminChartUsersRegistration.remove();
+                if (adminChartOrdersRegistration != null) adminChartOrdersRegistration.remove();
+        }
 
 
 
@@ -126,20 +170,19 @@ public class AdminPage extends Application {
 
                 // =====================================
 
-                Scene scene = new Scene(root, 1366, 768);
+                Scene scene = new Scene(root, 1540, 790);
 
                 stage.setTitle("KrushiNext - Admin Dashboard");
 
                 stage.setScene(scene);
 
-                stage.setMinWidth(900);
+                stage.setMinWidth(700);
                 stage.setMinHeight(600);
 
                 stage.setResizable(true);
 
                 stage.show();
 
-                stage.setMaximized(true);
         }
 
         // =========================================
@@ -165,13 +208,13 @@ KrushiNextTheme.applySidebar(sidebar);
                 logoBox.setPadding(new Insets(5, 8, 20, 8));
 
                 Label title = new Label("KrushiNext");
-                title.setFont(Font.font("Arial", FontWeight.BOLD, 25));
+                title.setFont(Font.font("Arial", FontWeight.BOLD, 26));
                 title.setTextFill(Color.WHITE);
 
                 Label subtitle = new Label("ADMIN PORTAL");
                 subtitle.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 11px;" +
+                                "-fx-font-size: 12px;" +
                                 "-fx-font-weight: bold;");
 
                 logoBox.getChildren().addAll(title, subtitle);
@@ -184,10 +227,10 @@ KrushiNextTheme.applySidebar(sidebar);
                                 "⌂   Dashboard",
                                 "🚜   Farmer Management",
                                 "🌱   Nursery Management",
-                                "▥   Crop Progress",
                                 "🛒   Orders & Payments",
                                 "♧   Notifications",
                                 "⚙   Settings",
+                                "\u2139   About Us",
                                 "⇥   Logout"
                 };
                 for (int i = 0; i < menuItems.length; i++) {
@@ -202,7 +245,7 @@ KrushiNextTheme.applySidebar(sidebar);
 
     item.setPadding(new Insets(10, 11, 10, 13));
 
-    item.setFont(Font.font("Arial", 13));
+    item.setFont(Font.font("Arial", 14));
 
     item.setTextFill(Color.WHITE);
     item.setStyle(KrushiNextTheme.NAV_BUTTON_STYLE);
@@ -276,18 +319,7 @@ item.setOnMouseClicked(e -> {
         );
 
     }
-    else if (item.getText().contains("Crop Progress")) {
-
-    if (cropProgressPage == null) {
-
-        cropProgressPage = new AdminCropProgress();
-
-    }
-
-    showPage(cropProgressPage.getPageContent());
-
-}
-else if (item.getText().contains("Orders & Payments")) {
+    else if (item.getText().contains("Orders & Payments")) {
 
     try {
 
@@ -302,28 +334,31 @@ else if (item.getText().contains("Orders & Payments")) {
     }
 }
 else if (item.getText().contains("Notifications")) {
-
-    if (notificationsPage == null) {
-
-        notificationsPage = new AdminNotifications();
-
-    }
-
-    showPage(notificationsPage.getPageContent());
-
+    openNotifications();
 }
 
 else if (item.getText().contains("Settings")) {
 
     if (settingsPage == null) {
 
-        settingsPage = new AdminSettings();
+                        settingsPage = new AdminSettings(
+                                signedInAdminName,
+                                signedInAdminEmail
+                        );
 
     }
 
     showPage(settingsPage.getPageContent());
 
-}else if (item.getText().contains("Logout")) {
+} else if (item.getText().contains("About Us")) {
+
+    if (aboutUsPage == null) {
+        aboutUsPage = new AboutUsPage();
+    }
+
+    showPage(aboutUsPage.getPageContent());
+
+} else if (item.getText().contains("Logout")) {
 
     Stage currentStage = (Stage) item.getScene().getWindow();
     showLogoutConfirmation(currentStage);
@@ -373,20 +408,20 @@ else if (item.getText().contains("Settings")) {
 
     Label icon = new Label("⇥");
     icon.setStyle(
-        "-fx-font-size: 42px;" +
+        "-fx-font-size: 43px;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
 
     Label title = new Label("Are you sure?");
     title.setStyle(
-        "-fx-font-size: 28px;" +
+        "-fx-font-size: 29px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";"
     );
 
     Label question = new Label("Do you want to log out?");
     question.setStyle(
-        "-fx-font-size: 24px;" +
+        "-fx-font-size: 25px;" +
         "-fx-font-weight: bold;" +
         "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";"
     );
@@ -397,7 +432,7 @@ else if (item.getText().contains("Settings")) {
     );
     description.setAlignment(Pos.CENTER);
     description.setStyle(
-        "-fx-font-size: 16px;" +
+        "-fx-font-size: 17px;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
         "-fx-text-alignment: center;"
     );
@@ -407,7 +442,7 @@ else if (item.getText().contains("Settings")) {
     confirmButton.setStyle(
         "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-font-weight: bold;" +
         "-fx-background-radius: 25;"
     );
@@ -417,7 +452,7 @@ else if (item.getText().contains("Settings")) {
     cancelButton.setStyle(
         "-fx-background-color: transparent;" +
         "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
-        "-fx-font-size: 15px;" +
+        "-fx-font-size: 16px;" +
         "-fx-border-color: " + KrushiNextTheme.BORDER_GREEN + ";" +
         "-fx-border-radius: 20;" +
         "-fx-background-radius: 25;"
@@ -447,7 +482,7 @@ else if (item.getText().contains("Settings")) {
                 heading.setMaxWidth(Double.MAX_VALUE);
                 heading.setStyle(
                                 "-fx-text-fill: " + KrushiNextTheme.LIGHT_GREEN + ";" +
-                                "-fx-font-size: 10px;" +
+                                "-fx-font-size: 11px;" +
                                 "-fx-font-weight: bold;" +
                                 "-fx-letter-spacing: 1.2px;");
                 return heading;
@@ -482,17 +517,17 @@ else if (item.getText().contains("Settings")) {
 
                 Label menu = new Label("☰");
 
-                menu.setFont(Font.font(25));
+                menu.setFont(Font.font(26));
 
                 menu.setTextFill(Color.WHITE);
 
                 VBox welcome = new VBox(3);
 
                 Label heading = new Label(
-                                "Welcome Back, Admin! 🌱");
+                                "Welcome Back, " + signedInAdminName + "! 🌱");
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 23));
+                                Font.font("Arial", FontWeight.BOLD, 24));
 
                 heading.setTextFill(Color.WHITE);
 
@@ -501,7 +536,7 @@ else if (item.getText().contains("Settings")) {
 
                 description.setTextFill(Color.web(KrushiNextTheme.LIGHT_GREEN));
 
-                description.setFont(Font.font(12));
+                description.setFont(Font.font(13));
 
                 welcome.getChildren().addAll(
                                 heading,
@@ -511,15 +546,35 @@ else if (item.getText().contains("Settings")) {
 
                 HBox.setHgrow(spacer, Priority.ALWAYS);
 
-                Label notification = new Label("🔔  3");
-                notification.setFont(Font.font(17));
-                notification.setTextFill(Color.WHITE);
-                notification.setStyle(
-                                "-fx-background-color: rgba(255,255,255,0.14);" +
-                                "-fx-padding: 9 14;" +
-                                "-fx-background-radius: 22;");
+                StackPane notificationBox = new StackPane();
+                SVGPath bellIcon = new SVGPath();
+                bellIcon.setContent(
+                                "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z");
+                bellIcon.setFill(Color.WHITE);
 
-                Label admin = new Label("👤  Admin  ⌄");
+                Button notification = new Button();
+                notification.setGraphic(bellIcon);
+                notification.setStyle(
+                                "-fx-background-color: transparent;" +
+                                "-fx-cursor: hand;");
+                notification.setOnAction(event -> openNotifications());
+
+                notificationBadge = new Label("3");
+                notificationBadge.setStyle(
+                                "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+                                "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
+                                "-fx-font-size: 11px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-background-radius: 20;" +
+                                "-fx-padding: 3 6 3 6;");
+                notificationBox.getChildren().addAll(notification, notificationBadge);
+                StackPane.setAlignment(notificationBadge, Pos.TOP_RIGHT);
+                notificationBadge.setTranslateX(5);
+                notificationBadge.setTranslateY(-5);
+                notificationBox.setMinSize(40, 40);
+                notificationBox.setPrefSize(40, 40);
+
+                Label admin = new Label("👤  " + signedInAdminName + "  ⌄");
                 admin.setTextFill(Color.WHITE);
                 admin.setStyle(
                                 "-fx-background-color: rgba(255,255,255,0.16);" +
@@ -531,10 +586,33 @@ else if (item.getText().contains("Settings")) {
                                 menu,
                                 welcome,
                                 spacer,
-                                notification,
+                                notificationBox,
                                 admin);
 
                 return header;
+        }
+
+        private void openNotifications() {
+                if (notificationsPage == null) {
+                        notificationsPage = new AdminNotifications();
+                }
+
+                if (activeNavItem != null) {
+                        activeNavItem.setStyle(KrushiNextTheme.NAV_BUTTON_STYLE);
+                }
+
+                if (root != null && root.getLeft() instanceof VBox sidebar) {
+                        for (Node child : sidebar.getChildren()) {
+                                if (child instanceof Label item
+                                        && item.getText().contains("Notifications")) {
+                                        activeNavItem = item;
+                                        activeNavItem.setStyle(KrushiNextTheme.ACTIVE_NAV_STYLE);
+                                        break;
+                                }
+                        }
+                }
+
+                showPage(notificationsPage.getPageContent());
         }
 
         // =========================================
@@ -573,7 +651,7 @@ else if (item.getText().contains("Settings")) {
                 footer.setPadding(new Insets(8));
 
                 footer.setStyle(
-                                "-fx-text-fill: #647568; -fx-font-size: 11;");
+                                "-fx-text-fill: #647568; -fx-font-size: 12;");
 
                 dashboard.getChildren().add(footer);
 
@@ -598,7 +676,7 @@ else if (item.getText().contains("Settings")) {
                 Label title = new Label("USER DISTRIBUTION");
 
                 title.setStyle(
-                                "-fx-font-size: 17px;" +
+                                "-fx-font-size: 18px;" +
                                                 "-fx-font-weight: bold;" +
                                                 "-fx-text-fill: #10452F;");
                 title.setOpacity(1.0);
@@ -608,10 +686,28 @@ else if (item.getText().contains("Settings")) {
                 PieChart chart = new PieChart();
 
                 chart.getData().addAll(
-                                new PieChart.Data("Farmers", 650),
-                                new PieChart.Data("Buyers", 280),
-                                new PieChart.Data("Nurseries", 180),
-                                new PieChart.Data("Other Users", 138));
+                                new PieChart.Data("Farmers", 0),
+                                new PieChart.Data("Buyers", 0),
+                                new PieChart.Data("Nurseries", 0),
+                                new PieChart.Data("Other Users", 0));
+                adminUserDistributionRegistration = FirebaseConfig.getFirestore().collection("users")
+                                .addSnapshotListener((snapshot, error) -> {
+                                        if (error != null || snapshot == null) return;
+                                        long farmers = 0, buyers = 0, nurseries = 0, other = 0;
+                                        for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                                                String role = adminText(doc, "role", "userType", "accountType").toLowerCase();
+                                                if (role.equals("farmer")) farmers++;
+                                                else if (role.equals("buyer")) buyers++;
+                                                else if (role.equals("nursery") || role.equals("supplier")) nurseries++;
+                                                else other++;
+                                        }
+                                        long f = farmers, b = buyers, n = nurseries, o = other;
+                                        Platform.runLater(() -> chart.getData().setAll(
+                                                        new PieChart.Data("Farmers", f),
+                                                        new PieChart.Data("Buyers", b),
+                                                        new PieChart.Data("Nurseries", n),
+                                                        new PieChart.Data("Other Users", o)));
+                                });
 
                 Label chartHeading = new Label("Registered Users");
                 applySectionHeadingStyle(chartHeading);
@@ -622,7 +718,9 @@ else if (item.getText().contains("Settings")) {
                 chart.setLabelsVisible(true);
                 chart.setAnimated(false);
 
-                chart.setPrefHeight(190);
+                chart.setPrefHeight(310);
+                chart.setMinHeight(300);
+                chart.setMaxHeight(310);
 
                 chart.setMinWidth(0);
 
@@ -644,6 +742,117 @@ else if (item.getText().contains("Settings")) {
         }
 
         // =========================================
+        // UPCOMING FARM VISITS
+        // =========================================
+
+        private VBox createUpcomingFarmVisits() {
+
+                VBox section = new VBox(9);
+
+                section.setPadding(new Insets(12));
+
+                section.setMaxWidth(Double.MAX_VALUE);
+
+                KrushiNextTheme.applyGlassCard(section);
+                applyCardInteraction(section);
+
+                Label title = new Label("UPCOMING FARM VISITS");
+
+                title.setStyle(
+                                "-fx-font-size: 18px;" +
+                                                "-fx-font-weight: bold;" +
+                                                "-fx-text-fill: #10452F;");
+                title.setOpacity(1.0);
+                title.setVisible(true);
+                title.setManaged(true);
+
+                TableView<String[]> table = new TableView<>();
+
+                TableColumn<String[], String> farmerColumn = new TableColumn<>("Farmer Name");
+
+                farmerColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[0]));
+
+                TableColumn<String[], String> locationColumn = new TableColumn<>("Location");
+
+                locationColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[1]));
+
+                TableColumn<String[], String> dateColumn = new TableColumn<>("Visit Date");
+
+                dateColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[2]));
+
+                TableColumn<String[], String> purposeColumn = new TableColumn<>("Purpose");
+
+                purposeColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[3]));
+
+                TableColumn<String[], String> statusColumn = new TableColumn<>("Status");
+
+                statusColumn.setCellValueFactory(data -> new javafx.beans.property.SimpleStringProperty(
+                                data.getValue()[4]));
+
+                table.getColumns().addAll(
+                                farmerColumn,
+                                locationColumn,
+                                dateColumn,
+                                purposeColumn,
+                                statusColumn);
+
+                table.setItems(FXCollections.observableArrayList(
+                                new String[] {
+                                                "Rahul Patil",
+                                                "Pune",
+                                                "20 Dec 2026",
+                                                "Crop Inspection",
+                                                "Scheduled"
+                                },
+
+                                new String[] {
+                                                "Amit Shinde",
+                                                "Satara",
+                                                "22 Dec 2026",
+                                                "Soil Checking",
+                                                "Pending"
+                                },
+
+                                new String[] {
+                                                "Sneha Jadhav",
+                                                "Nashik",
+                                                "24 Dec 2026",
+                                                "Farm Monitoring",
+                                                "Scheduled"
+                                },
+
+                                new String[] {
+                                                "Rohit Pawar",
+                                                "Baramati",
+                                                "26 Dec 2026",
+                                                "Crop Progress",
+                                                "Pending"
+                                }));
+
+                table.setColumnResizePolicy(
+        TableView.CONSTRAINED_RESIZE_POLICY);
+
+table.setPrefHeight(190);
+table.setMinHeight(190);
+table.setMaxHeight(190);
+
+table.setMinWidth(0);
+table.setMaxWidth(Double.MAX_VALUE);
+
+hideTableScrollBars(table);
+
+                section.getChildren().addAll(
+                                title,
+                                table);
+
+                return section;
+        }
+
+        // =========================================
         // STATISTICS GRID
         // =========================================
 
@@ -659,16 +868,17 @@ else if (item.getText().contains("Settings")) {
 
                 String[][] cardData = {
 
-                                { "👥", "1,248", "Total Users", "+5%", "#E5F6E5" },
+                                { "👥", "Loading…", "Total Users", "Live", "#E5F6E5" },
 
 
-                                { "🌱", "36", "Total Crops", "+1%", "#E5F6E5" },
+                                { "🌱", "Loading…", "Total Crops", "Live", "#E5F6E5" },
 
 
-                                { "🛒", "820", "Completed Transactions", "+12%", "#F0E9FC" },
+                                { "🛒", "Loading…", "Completed Transactions", "Live", "#F0E9FC" },
 
                 };
 
+                Label[] counts = new Label[cardData.length];
                 for (int i = 0; i < cardData.length; i++) {
 
                         VBox card = createStatCard(
@@ -677,6 +887,8 @@ else if (item.getText().contains("Settings")) {
                                         cardData[i][2],
                                         cardData[i][3],
                                         cardData[i][4]);
+                        counts[i] = (Label) ((VBox) ((HBox) card.getChildren().get(0)).getChildren().get(1))
+                                        .getChildren().get(0);
 
                         card.setMaxWidth(Double.MAX_VALUE);
 
@@ -689,6 +901,8 @@ else if (item.getText().contains("Settings")) {
                                         i % 3,
                                         i / 3);
                 }
+
+                listenForAdminDashboardCounts(counts);
 
                 for (int i = 0; i < 3; i++) {
 
@@ -704,6 +918,71 @@ else if (item.getText().contains("Settings")) {
                 }
 
                 return stats;
+        }
+
+        private void listenForAdminDashboardCounts(Label[] counts) {
+                try {
+                        Firestore db = FirebaseConfig.getFirestore();
+                        adminUsersRegistration = db.collection("users").addSnapshotListener((snapshot, error) -> {
+                                if (error != null) updateAdminUnavailable(counts[0]);
+                                else if (snapshot != null) updateAdminCount(counts[0], snapshot.size());
+                        });
+                        adminCropsRegistration = db.collection("nursery_products").addSnapshotListener((snapshot, error) -> {
+                                if (error != null) updateAdminUnavailable(counts[1]);
+                                else if (snapshot != null) updateAdminCount(counts[1], snapshot.size());
+                        });
+                        adminOrdersRegistration = db.collection("orders").addSnapshotListener((snapshot, error) -> {
+                                if (error != null) updateAdminUnavailable(counts[2]);
+                                else if (snapshot != null) {
+                                        long completed = snapshot.getDocuments().stream()
+                                                        .filter(AdminPage::isCompletedPaidOrder).count();
+                                        updateAdminCount(counts[2], completed);
+                                }
+                        });
+                } catch (RuntimeException error) {
+                        for (Label count : counts) count.setText("Unavailable");
+                }
+        }
+
+        private static boolean isCompletedPaidOrder(DocumentSnapshot document) {
+                String orderStatus = document.getString("orderStatus");
+                String paymentStatus = document.getString("paymentStatus");
+                return ("completed".equalsIgnoreCase(orderStatus) || "delivered".equalsIgnoreCase(orderStatus))
+                                && "paid".equalsIgnoreCase(paymentStatus);
+        }
+
+        private static void updateAdminCount(Label label, long value) {
+                Platform.runLater(() -> label.setText(String.format(java.util.Locale.ROOT, "%,d", value)));
+        }
+
+        private static void updateAdminUnavailable(Label label) {
+                Platform.runLater(() -> label.setText("Unavailable"));
+        }
+
+        private static String adminText(DocumentSnapshot document, String... fields) {
+                for (String field : fields) {
+                        Object value = document.get(field);
+                        if (value != null && !value.toString().isBlank()) return value.toString().trim();
+                }
+                return "—";
+        }
+
+        private static void updateMonthlySeries(XYChart.Series<String, Number> series,
+                        List<QueryDocumentSnapshot> documents) {
+                java.time.YearMonth current = java.time.YearMonth.now();
+                java.util.List<java.time.YearMonth> months = new java.util.ArrayList<>();
+                for (int offset = 5; offset >= 0; offset--) months.add(current.minusMonths(offset));
+                java.util.Map<java.time.YearMonth, Long> counts = new java.util.HashMap<>();
+                for (java.time.YearMonth month : months) counts.put(month, 0L);
+                for (DocumentSnapshot document : documents) {
+                        java.time.YearMonth month = java.time.YearMonth.from(document.getCreateTime().toDate()
+                                        .toInstant().atZone(java.time.ZoneId.systemDefault()).toLocalDate());
+                        if (counts.containsKey(month)) counts.put(month, counts.get(month) + 1);
+                }
+                java.time.format.DateTimeFormatter format = java.time.format.DateTimeFormatter.ofPattern("MMM");
+                javafx.collections.ObservableList<XYChart.Data<String, Number>> data = FXCollections.observableArrayList();
+                for (java.time.YearMonth month : months) data.add(new XYChart.Data<>(month.format(format), counts.get(month)));
+                Platform.runLater(() -> series.getData().setAll(data));
         }
 
         // =========================================
@@ -797,7 +1076,7 @@ else if (item.getText().contains("Settings")) {
                 // Icon
                 Label iconLabel = new Label(icon);
 
-                iconLabel.setFont(Font.font(22));
+                iconLabel.setFont(Font.font(23));
                 iconLabel.setTextFill(Color.BLACK);
 
                 iconLabel.setAlignment(Pos.CENTER);
@@ -814,7 +1093,7 @@ else if (item.getText().contains("Settings")) {
                 Label count = new Label(number);
 
                 count.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 21));
+                                Font.font("Arial", FontWeight.BOLD, 22));
 
                 count.setTextFill(Color.web(DARK_GREEN));
 
@@ -822,7 +1101,7 @@ else if (item.getText().contains("Settings")) {
                 Label name = new Label(title);
 
                 name.setFont(
-                                Font.font("Arial", 12));
+                                Font.font("Arial", 13));
 
                 name.setTextFill(Color.web("#455447"));
 
@@ -834,7 +1113,7 @@ else if (item.getText().contains("Settings")) {
                 percentage.setTextFill(Color.web(GREEN));
 
                 percentage.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 11));
+                                Font.font("Arial", FontWeight.BOLD, 12));
 
                 // Text Section
                 VBox details = new VBox(3);
@@ -934,24 +1213,33 @@ else if (item.getText().contains("Settings")) {
                 users.setName("Users");
 
                 users.getData().addAll(
-                                new XYChart.Data<>("Jul", 420),
-                                new XYChart.Data<>("Aug", 650),
-                                new XYChart.Data<>("Sep", 750),
-                                new XYChart.Data<>("Oct", 790),
-                                new XYChart.Data<>("Nov", 830),
-                                new XYChart.Data<>("Dec", 950));
+                                new XYChart.Data<>("Jul", 0),
+                                new XYChart.Data<>("Aug", 0),
+                                new XYChart.Data<>("Sep", 0),
+                                new XYChart.Data<>("Oct", 0),
+                                new XYChart.Data<>("Nov", 0),
+                                new XYChart.Data<>("Dec", 0));
 
                 XYChart.Series<String, Number> transactions = new XYChart.Series<>();
 
                 transactions.setName("Transactions");
 
                 transactions.getData().addAll(
-                                new XYChart.Data<>("Jul", 250),
-                                new XYChart.Data<>("Aug", 430),
-                                new XYChart.Data<>("Sep", 510),
-                                new XYChart.Data<>("Oct", 570),
-                                new XYChart.Data<>("Nov", 610),
-                                new XYChart.Data<>("Dec", 720));
+                                new XYChart.Data<>("Jul", 0),
+                                new XYChart.Data<>("Aug", 0),
+                                new XYChart.Data<>("Sep", 0),
+                                new XYChart.Data<>("Oct", 0),
+                                new XYChart.Data<>("Nov", 0),
+                                new XYChart.Data<>("Dec", 0));
+
+                adminChartUsersRegistration = FirebaseConfig.getFirestore().collection("users")
+                                .addSnapshotListener((snapshot, error) -> {
+                                        if (error == null && snapshot != null) updateMonthlySeries(users, snapshot.getDocuments());
+                                });
+                adminChartOrdersRegistration = FirebaseConfig.getFirestore().collection("orders")
+                                .addSnapshotListener((snapshot, error) -> {
+                                        if (error == null && snapshot != null) updateMonthlySeries(transactions, snapshot.getDocuments());
+                                });
 
                 // Only Users and Transactions
                 chart.getData().addAll(
@@ -965,6 +1253,117 @@ else if (item.getText().contains("Settings")) {
                 box.setMaxWidth(Double.MAX_VALUE);
 
                 box.setMinWidth(0);
+
+                return box;
+        }
+
+        // =========================================
+        // QUICK ACTIONS
+        // =========================================
+
+        private VBox createQuickActions() {
+
+                VBox box = createPanel();
+                applyCardInteraction(box);
+
+                Label heading = new Label(
+                                "⚡ Quick Actions");
+
+                applySectionHeadingStyle(heading);
+
+                GridPane grid = new GridPane();
+
+                grid.setHgap(10);
+
+                grid.setVgap(10);
+
+                grid.setMaxWidth(Double.MAX_VALUE);
+
+                String[][] actions = {
+
+                                { "🌱", "Add Crop" },
+                                { "✓", "Verify Users" },
+                                { "▦", "Schedule Visit" },
+                                { "🛒", "View Orders" },
+                                { "🤝", "Manage Buyers" },
+                                { "!", "Check Complaints" }
+                };
+
+                for (int i = 0; i < actions.length; i++) {
+
+                        VBox button = new VBox(6);
+
+                        button.setAlignment(Pos.CENTER);
+
+                        button.setPadding(
+                                        new Insets(7, 5, 7, 5));
+
+                        button.setMinHeight(56);
+
+                        button.setMaxWidth(Double.MAX_VALUE);
+
+                        button.setStyle(
+                                        "-fx-background-color: #E6F5E4;" +
+                                                        "-fx-background-radius: 10;" +
+                                                        "-fx-border-color: #D9EBD7;" +
+                                                        "-fx-border-radius: 10;");
+
+                        Label icon = new Label(actions[i][0]);
+
+                        icon.setFont(Font.font(18));
+                        icon.setTextFill(Color.BLACK);
+
+                        Label name = new Label(actions[i][1]);
+
+                        name.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+                        name.setTextFill(Color.web(DARK_GREEN));
+                        name.setOpacity(1.0);
+                        name.setVisible(true);
+                        name.setManaged(true);
+
+                        name.setWrapText(true);
+
+                        name.setAlignment(Pos.CENTER);
+
+                        button.getChildren().addAll(
+                                        icon,
+                                        name);
+
+                        // Farmer Dashboard-style hover + selected click effect.
+                        applyCardInteraction(button);
+
+                        button.setMinWidth(0);
+
+                        button.setMaxWidth(Double.MAX_VALUE);
+
+                        GridPane.setHgrow(button, Priority.ALWAYS);
+
+                        grid.add(
+                                        button,
+                                        i % 2,
+                                        i / 2);
+
+                        grid.setMinWidth(0);
+
+                        grid.setMaxWidth(Double.MAX_VALUE);
+                }
+
+                for (int i = 0; i < 2; i++) {
+
+                        ColumnConstraints column = new ColumnConstraints();
+
+                        column.setPercentWidth(50);
+
+                        column.setHgrow(Priority.ALWAYS);
+
+                        column.setMinWidth(0);
+
+                        grid.getColumnConstraints().add(column);
+                }
+
+                box.getChildren().addAll(
+                                heading,
+                                grid);
 
                 return box;
         }
@@ -984,9 +1383,19 @@ else if (item.getText().contains("Settings")) {
                 applySectionHeadingStyle(heading);
 
                 heading.setFont(
-                                Font.font("Arial", FontWeight.BOLD, 15));
+                                Font.font("Arial", FontWeight.BOLD, 16));
 
                 TableView<String[]> table = new TableView<>();
+
+                table.setStyle(
+                                "-fx-background-color: rgba(193,235,190,0.52);" +
+                                "-fx-control-inner-background: rgba(241,251,239,0.62);" +
+                                "-fx-control-inner-background-alt: rgba(221,244,217,0.54);" +
+                                "-fx-table-cell-border-color: rgba(6,69,47,0.12);" +
+                                "-fx-selection-bar: " + KrushiNextTheme.FRESH_GREEN + ";" +
+                                "-fx-selection-bar-non-focused: " + KrushiNextTheme.MINT_GREEN + ";" +
+                                "-fx-font-size: 13px;"
+                );
 
                 table.setPlaceholder(
                                 new Label("No registrations available"));
@@ -995,8 +1404,7 @@ else if (item.getText().contains("Settings")) {
 
                                 "Name",
                                 "Role",
-                                "Location",
-                                "Status"
+                                "Location"
                 };
 
                 for (int i = 0; i < columns.length; i++) {
@@ -1004,6 +1412,7 @@ else if (item.getText().contains("Settings")) {
                         final int index = i;
 
                         TableColumn<String[], String> column = new TableColumn<>(columns[i]);
+                        column.setPrefWidth(i == 0 ? 240 : i == 1 ? 160 : 220);
 
                         column.setCellValueFactory(data ->
 
@@ -1013,39 +1422,25 @@ else if (item.getText().contains("Settings")) {
                         table.getColumns().add(column);
                 }
 
-                table.getItems().addAll(
-
-                                new String[] {
-                                                "Rohit Patil",
-                                                "Farmer",
-                                                "Pune",
-                                                "Pending"
-                                },
-
-                                new String[] {
-                                                "Sneha Deshmukh",
-                                                "Nursery",
-                                                "Satara",
-                                                "Pending"
-                                },
-
-                                new String[] {
-                                                "Ajay Kale",
-                                                "Buyer",
-                                                "Solapur",
-                                                "Approved"
-                                },
-
-                                new String[] {
-                                                "Priya Pawar",
-                                                "Farmer",
-                                                "Nashik",
-                                                "Approved"
+                adminRecentUsersRegistration = FirebaseConfig.getFirestore().collection("users")
+                                .addSnapshotListener((snapshot, error) -> {
+                                        if (error != null || snapshot == null) return;
+                                        java.util.List<DocumentSnapshot> recent = new java.util.ArrayList<>(snapshot.getDocuments());
+                                        recent.sort((left, right) -> right.getCreateTime().compareTo(left.getCreateTime()));
+                                        javafx.collections.ObservableList<String[]> rows = FXCollections.observableArrayList();
+                                        for (DocumentSnapshot doc : recent.stream().limit(5).toList()) {
+                                                rows.add(new String[] {
+                                                                adminText(doc, "name", "fullName"),
+                                                                adminText(doc, "role", "userType", "accountType"),
+                                                                adminText(doc, "city", "location", "district")
+                                                });
+                                        }
+                                        Platform.runLater(() -> table.getItems().setAll(rows));
                                 });
 
-                table.setPrefHeight(190);
-table.setMinHeight(190);
-table.setMaxHeight(190);
+                table.setPrefHeight(225);
+table.setMinHeight(225);
+table.setMaxHeight(225);
 
 table.setMinWidth(0);
 table.setMaxWidth(Double.MAX_VALUE);
@@ -1057,6 +1452,35 @@ hideTableScrollBars(table);
 
                 table.setColumnResizePolicy(
                                 TableView.CONSTRAINED_RESIZE_POLICY);
+
+                Runnable styleTableHeader = () -> Platform.runLater(() -> {
+                        for (Node header : table.lookupAll(".column-header-background")) {
+                                header.setStyle(
+                                                "-fx-background-color: linear-gradient(to right, " +
+                                                                KrushiNextTheme.DARK_GREEN + ", " +
+                                                                KrushiNextTheme.PRIMARY_GREEN + ");"
+                                );
+                        }
+                        for (Node header : table.lookupAll(".column-header")) {
+                                header.setStyle(
+                                                "-fx-background-color: transparent;" +
+                                                                "-fx-border-color: transparent rgba(255,255,255,0.18) " +
+                                                                "rgba(255,255,255,0.18) transparent;"
+                                );
+                        }
+                        for (Node labelNode : table.lookupAll(".column-header .label")) {
+                                if (labelNode instanceof Label label) {
+                                        label.setTextFill(Color.WHITE);
+                                        label.setStyle("-fx-font-weight: bold;");
+                                }
+                        }
+                });
+                table.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                        if (newScene != null) styleTableHeader.run();
+                });
+                table.skinProperty().addListener((obs, oldSkin, newSkin) -> {
+                        if (newSkin != null) styleTableHeader.run();
+                });
 
                 box.getChildren().addAll(
                                 heading,
@@ -1095,7 +1519,7 @@ private void hideTableScrollBars(TableView<?> table) {
         // =========================================
 
         private void applySectionHeadingStyle(Label heading) {
-                heading.setFont(Font.font("Arial", FontWeight.BOLD, 16));
+                heading.setFont(Font.font("Arial", FontWeight.BOLD, 17));
                 heading.setTextFill(Color.web(DARK_GREEN));
                 heading.setOpacity(1.0);
                 heading.setVisible(true);
@@ -1178,7 +1602,7 @@ private void hideTableScrollBars(TableView<?> table) {
                 });
         }
 
-        // Keep chart labels, legends and values readable in black.
+        // Keep chart labels, legends and values dark green at rest and on hover.
         private void applyChartTextColor(Chart chart, Color textColor) {
 
         Runnable updateChartText = () -> {
@@ -1186,7 +1610,9 @@ private void hideTableScrollBars(TableView<?> table) {
 
                 chart.lookupAll("*").forEach(node -> {
                         if (node instanceof Labeled) {
-                                ((Labeled) node).setTextFill(textColor);
+                                Labeled labeled = (Labeled) node;
+                                labeled.setTextFill(textColor);
+                                labeled.setStyle("-fx-text-fill: " + toCssColor(textColor) + ";");
 
                         } else if (node instanceof javafx.scene.text.Text) {
 
@@ -1195,6 +1621,7 @@ private void hideTableScrollBars(TableView<?> table) {
 
                                 if (!text.fillProperty().isBound()) {
                                         text.setFill(textColor);
+                                        text.setStyle("-fx-fill: " + toCssColor(textColor) + ";");
                                 }
                         }
                 });
@@ -1207,7 +1634,16 @@ private void hideTableScrollBars(TableView<?> table) {
         });
 
         javafx.application.Platform.runLater(updateChartText);
+        chart.setOnMouseEntered(event -> updateChartText.run());
+        chart.setOnMouseExited(event -> updateChartText.run());
 }
+
+        private String toCssColor(Color color) {
+                return String.format(java.util.Locale.ROOT, "#%02X%02X%02X",
+                                (int) Math.round(color.getRed() * 255),
+                                (int) Math.round(color.getGreen() * 255),
+                                (int) Math.round(color.getBlue() * 255));
+        }
 
         private void applyPieChartColors(PieChart chart, String[] sliceColors) {
                 for (int i = 0; i < chart.getData().size(); i++) {
@@ -1247,7 +1683,8 @@ private void hideTableScrollBars(TableView<?> table) {
                                 }
                                 if (dataIndex >= 0) {
                                         String color = sliceColors[dataIndex];
-                                        legendItem.setTextFill(Color.web(color));
+                                        legendItem.setTextFill(Color.web(DARK_GREEN));
+                                        legendItem.setStyle("-fx-text-fill: " + DARK_GREEN + ";");
                                         legendItem.setVisible(true);
                                         legendItem.setManaged(true);
                                         legendItem.setOpacity(1.0);

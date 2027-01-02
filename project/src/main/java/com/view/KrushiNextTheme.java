@@ -190,7 +190,7 @@ public final class KrushiNextTheme {
             "-fx-background-color: linear-gradient(to right, "
                     + SIDEBAR_GREEN + ", " + PRIMARY_GREEN + ");"
                     + "-fx-text-fill: " + WHITE + ";"
-                    + "-fx-font-size: 14px;"
+                    + "-fx-font-size: 15px;"
                     + "-fx-font-weight: bold;"
                     + "-fx-background-radius: 24;"
                     + "-fx-padding: 11 23 11 23;"
@@ -199,7 +199,7 @@ public final class KrushiNextTheme {
     public static final String PRIMARY_BUTTON_HOVER_STYLE =
             "-fx-background-color: " + FRESH_GREEN + ";"
                     + "-fx-text-fill: " + WHITE + ";"
-                    + "-fx-font-size: 14px;"
+                    + "-fx-font-size: 15px;"
                     + "-fx-font-weight: bold;"
                     + "-fx-background-radius: 24;"
                     + "-fx-padding: 11 23 11 23;"
@@ -208,7 +208,7 @@ public final class KrushiNextTheme {
     public static final String SECONDARY_BUTTON_STYLE =
             "-fx-background-color: rgba(200,235,203,0.82);"
                     + "-fx-text-fill: " + TEXT_DARK + ";"
-                    + "-fx-font-size: 13px;"
+                    + "-fx-font-size: 14px;"
                     + "-fx-font-weight: bold;"
                     + "-fx-background-radius: 22;"
                     + "-fx-border-color: " + BORDER_GREEN + ";"
@@ -219,7 +219,7 @@ public final class KrushiNextTheme {
     public static final String NAV_BUTTON_STYLE =
             "-fx-background-color: transparent;"
                     + "-fx-text-fill: " + TEXT_LIGHT + ";"
-                    + "-fx-font-size: 14px;"
+                    + "-fx-font-size: 15px;"
                     + "-fx-background-radius: 25;"
                     + "-fx-padding: 12 15 12 15;"
                     + "-fx-alignment: CENTER_LEFT;"
@@ -228,7 +228,7 @@ public final class KrushiNextTheme {
     public static final String NAV_BUTTON_HOVER_STYLE =
             "-fx-background-color: rgba(50,168,107,0.28);"
                     + "-fx-text-fill: " + WHITE + ";"
-                    + "-fx-font-size: 14px;"
+                    + "-fx-font-size: 15px;"
                     + "-fx-background-radius: 25;"
                     + "-fx-padding: 12 15 12 15;"
                     + "-fx-alignment: CENTER_LEFT;"
@@ -237,7 +237,7 @@ public final class KrushiNextTheme {
     public static final String ACTIVE_NAV_STYLE =
             "-fx-background-color: " + FRESH_GREEN + ";"
                     + "-fx-text-fill: " + WHITE + ";"
-                    + "-fx-font-size: 14px;"
+                    + "-fx-font-size: 15px;"
                     + "-fx-font-weight: bold;"
                     + "-fx-background-radius: 25;"
                     + "-fx-padding: 12 15 12 15;"
@@ -259,30 +259,30 @@ public final class KrushiNextTheme {
     public static final String PAGE_TITLE_STYLE =
             "-fx-text-fill: " + DARK_GREEN + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 25px;"
+                    + "-fx-font-size: 26px;"
                     + "-fx-font-weight: bold;";
 
     public static final String HEADING_STYLE =
             "-fx-text-fill: " + DARK_GREEN + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 22px;"
+                    + "-fx-font-size: 23px;"
                     + "-fx-font-weight: bold;";
 
     public static final String SUBHEADING_STYLE =
             "-fx-text-fill: " + TEXT_DARK + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 15px;"
+                    + "-fx-font-size: 16px;"
                     + "-fx-font-weight: bold;";
 
     public static final String BODY_TEXT_STYLE =
             "-fx-text-fill: " + TEXT_DARK + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 13px;";
+                    + "-fx-font-size: 14px;";
 
     public static final String MUTED_TEXT_STYLE =
             "-fx-text-fill: " + MUTED_TEXT + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 12px;";
+                    + "-fx-font-size: 13px;";
 
     public static final String LIGHT_TEXT_STYLE =
             "-fx-text-fill: " + TEXT_LIGHT + ";"
@@ -291,7 +291,7 @@ public final class KrushiNextTheme {
     public static final String FIELD_LABEL_STYLE =
             "-fx-text-fill: " + TEXT_DARK + ";"
                     + "-fx-font-family: '" + FONT_FAMILY + "';"
-                    + "-fx-font-size: 13px;"
+                    + "-fx-font-size: 14px;"
                     + "-fx-font-weight: bold;";
 
     // ---------------------------------------------------------------------
@@ -307,7 +307,7 @@ public final class KrushiNextTheme {
                     + "-fx-border-radius: 9;"
                     + "-fx-background-radius: 9;"
                     + "-fx-padding: 10 12 10 12;"
-                    + "-fx-font-size: 13px;";
+                    + "-fx-font-size: 14px;";
 
     public static final String INPUT_FOCUSED_STYLE =
             "-fx-background-color: " + INPUT_BACKGROUND + ";"
@@ -318,7 +318,7 @@ public final class KrushiNextTheme {
                     + "-fx-border-radius: 9;"
                     + "-fx-background-radius: 9;"
                     + "-fx-padding: 10 12 10 12;"
-                    + "-fx-font-size: 13px;";
+                    + "-fx-font-size: 14px;";
 
     public static final String COMBO_BOX_STYLE = INPUT_STYLE;
 
@@ -411,7 +411,7 @@ public final class KrushiNextTheme {
 
     public static final String DIALOG_HEADER_STYLE =
             "-fx-text-fill: " + DARK_GREEN + ";"
-                    + "-fx-font-size: 17px;"
+                    + "-fx-font-size: 18px;"
                     + "-fx-font-weight: bold;";
 
     // ---------------------------------------------------------------------

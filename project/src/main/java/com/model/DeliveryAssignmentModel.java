@@ -14,6 +14,7 @@ public class DeliveryAssignmentModel {
     private String nurseryPhone;
     private String deliveryPartnerId;
     private String deliveryPartnerName;
+    private String assignedByNurseryId;
     private String productId;
     private String productName;
     private int quantity = 1;
@@ -25,19 +26,24 @@ public class DeliveryAssignmentModel {
     private String previousStatus;
     private String currentStatus;
     private String paymentStatus;
-    private Timestamp assignedAt;
+    // private Timestamp assignedAt;
     private Timestamp acceptedAt;
+    private Timestamp partnerAssignedAt;
     private Timestamp pickedUpAt;
     private Timestamp inTransitAt;
-    private Timestamp deliveredAt;
+    // private Timestamp deliveredAt;
     private Timestamp rejectedAt;
     private Timestamp statusUpdatedAt;
     private Timestamp updatedAt;
     private Timestamp paymentUpdatedAt;
     private Timestamp farmerNotifiedAt;
+    // private int deliveryCharge = 30;
+    // private boolean farmerNotified;
+    private String rejectionReason;
+    private Timestamp assignedAt;
+    private Timestamp deliveredAt;
     private int deliveryCharge = 30;
     private boolean farmerNotified;
-    private String rejectionReason;
 
     public DeliveryAssignmentModel() { }
 
@@ -61,6 +67,8 @@ public class DeliveryAssignmentModel {
     public void setDeliveryPartnerId(String deliveryPartnerId) { this.deliveryPartnerId = deliveryPartnerId; }
     public String getDeliveryPartnerName() { return deliveryPartnerName; }
     public void setDeliveryPartnerName(String deliveryPartnerName) { this.deliveryPartnerName = deliveryPartnerName; }
+    public String getAssignedByNurseryId() { return assignedByNurseryId; }
+    public void setAssignedByNurseryId(String assignedByNurseryId) { this.assignedByNurseryId = assignedByNurseryId; }
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
     public String getProductName() { return productName; }
@@ -83,16 +91,18 @@ public class DeliveryAssignmentModel {
     public void setCurrentStatus(String currentStatus) { this.currentStatus = currentStatus; }
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
-    public Timestamp getAssignedAt() { return assignedAt; }
-    public void setAssignedAt(Timestamp assignedAt) { this.assignedAt = assignedAt; }
+    // public Timestamp getAssignedAt() { return assignedAt; }
+    // public void setAssignedAt(Timestamp assignedAt) { this.assignedAt = assignedAt; }
     public Timestamp getAcceptedAt() { return acceptedAt; }
     public void setAcceptedAt(Timestamp acceptedAt) { this.acceptedAt = acceptedAt; }
+    public Timestamp getPartnerAssignedAt() { return partnerAssignedAt; }
+    public void setPartnerAssignedAt(Timestamp partnerAssignedAt) { this.partnerAssignedAt = partnerAssignedAt; }
     public Timestamp getPickedUpAt() { return pickedUpAt; }
     public void setPickedUpAt(Timestamp pickedUpAt) { this.pickedUpAt = pickedUpAt; }
     public Timestamp getInTransitAt() { return inTransitAt; }
     public void setInTransitAt(Timestamp inTransitAt) { this.inTransitAt = inTransitAt; }
-    public Timestamp getDeliveredAt() { return deliveredAt; }
-    public void setDeliveredAt(Timestamp deliveredAt) { this.deliveredAt = deliveredAt; }
+    // public Timestamp getDeliveredAt() { return deliveredAt; }
+    // public void setDeliveredAt(Timestamp deliveredAt) { this.deliveredAt = deliveredAt; }
     public Timestamp getRejectedAt() { return rejectedAt; }
     public void setRejectedAt(Timestamp rejectedAt) { this.rejectedAt = rejectedAt; }
     public Timestamp getStatusUpdatedAt() { return statusUpdatedAt; }
@@ -103,6 +113,10 @@ public class DeliveryAssignmentModel {
     public void setPaymentUpdatedAt(Timestamp paymentUpdatedAt) { this.paymentUpdatedAt = paymentUpdatedAt; }
     public Timestamp getFarmerNotifiedAt() { return farmerNotifiedAt; }
     public void setFarmerNotifiedAt(Timestamp farmerNotifiedAt) { this.farmerNotifiedAt = farmerNotifiedAt; }
+    public Timestamp getAssignedAt() { return assignedAt; }
+    public void setAssignedAt(Timestamp assignedAt) { this.assignedAt = assignedAt; }
+    public Timestamp getDeliveredAt() { return deliveredAt; }
+    public void setDeliveredAt(Timestamp deliveredAt) { this.deliveredAt = deliveredAt; }
     public int getDeliveryCharge() { return deliveryCharge; }
     public void setDeliveryCharge(int deliveryCharge) { this.deliveryCharge = deliveryCharge; }
     public boolean isFarmerNotified() { return farmerNotified; }

@@ -1,46 +1,58 @@
-
+﻿
 
 package com.view;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import com.view.NurseryManagementPage.Product;
+import javafx.stage.FileChooser;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import java.io.File;
 import java.io.File;
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.prefs.Preferences;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.Map;
-import java.util.LinkedHashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.Set;
 import java.time.ZoneId;
 
 import com.controller.OrderController;
-import com.controller.CropFeedbackController;
 import com.controller.DeliveryAssignmentController;
+import java.util.HashSet;
+import java.util.Set;
+import com.controller.OrderController;
+import com.controller.AuthController;
+import com.controller.CallController;
 import com.controller.NurseryProductController;
 import com.controller.CropGuideController;
-import com.model.CropGuideModel;
 import com.model.NurseryProductModel;
 import com.model.OrderModel;
 import com.model.OrderStatsModel;
-import com.model.CropFeedbackModel;
+import com.model.CropGuideModel;
 import com.model.DeliveryAssignmentModel;
 import com.model.SalesAnalyticsData;
 import com.service.CloudinaryService;
 import com.service.SalesAnalyticsService;
+import com.service.DeliveryAssignmentService.DeliveryPartner;
+import com.service.AudioRecordingService;
+import com.service.SpeechToTextService;
+import com.model.CallModel;
+import com.service.FirebaseCallService.ConsultationMessage;
+import com.service.CloudinaryService;
+import com.service.CallWindow;
 import com.google.cloud.firestore.ListenerRegistration;
 
-//import java.util.ArrayList;
-// import java.util.List;
-// import com.view.NurseryDashboard.OrderData;
-// import javafx.application.Platform;
-import javafx.animation.KeyFrame;
-import javafx.animation.Timeline;
+
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -65,13 +77,14 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.scene.text.TextAlignment;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
 import javafx.stage.FileChooser;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
-import javafx.util.Duration;
 //import com.controller.NurseryProductController;
 
 public class NurseryDashboard {
@@ -88,35 +101,59 @@ public class NurseryDashboard {
 
     private final String darkGreen = "#0e3d29";
     private final String natureGreen = "#246B45";
+    private final String forestGreen = KrushiNextTheme.PRIMARY_GREEN;
     private final String lightGreen = "#A8D76A";
-    
+
     private final String background = "#E8F5E9";
     private final String cardColor = "#FEFCF7";
     private final String muted = "#626B62";
+    private Preferences dashboardStatsCache;
 
 
     // ================= MAIN VARIABLES =================
 
     private VBox content;
+    private File selectedImageFile;
     private InventoryManagement inventoryManagement;
     private ScrollPane scrollPane;
+    private final ObservableList<Product> products1 =
+    FXCollections.observableArrayList();
+    // Newly Added Products
+    private final ObservableList<Product> customProducts =
+    FXCollections.observableArrayList();
     private VBox mainContent = new VBox();
     private ObservableList<Auction> auctionList =
         FXCollections.observableArrayList();
     // private InventoryManagement inventoryManagement = new InventoryManagement(content);
     private TableView<Auction> auctionTable = new TableView<>();
-    private Label dateLabel;
-    private Label timeLabel;
     private BorderPane root;
     private Node dashboardContent;
-    private Timeline clock;
     private Stage primaryStage;
+    private Label availableProductsValue;
+    private final AuthController authController;
+    private ListenerRegistration incomingCallRegistration;
+    private ListenerRegistration consultationMessageRegistration;
+    private ListenerRegistration activeConversationRegistration;
+    private final Set<String> shownConsultationMessages = new HashSet<>();
+    private String activeConsultationId;
+    private String activeConsultationFarmerId;
+    private String activeConsultationFarmerName;
+    private VBox consultationMessageList;
+    private Label consultationChatStatus;
+    private TextField consultationReplyField;
+    private AudioRecordingService consultationAudioRecorder;
+    private boolean consultationRecording;
+    private final SpeechToTextService consultationSpeechService = new SpeechToTextService();
     private VBox mainArea;
     private Label totalProductsValue;
-    private Label availableProductsValue;
-    private String productCountText = "Loading…";
+    private Label reportTotalProductsValue;
+    private String productCountText = "0";
     private ListenerRegistration productCountRegistration;
     private ListenerRegistration orderStatsRegistration;
+    private ListenerRegistration nurseryOrderNotificationRegistration;
+    private ListenerRegistration deliveryNotificationRegistration;
+    private final Map<String, NurseryNotification> nurseryNotifications = new LinkedHashMap<>();
+    private Label nurseryNotificationBadge;
     private ListenerRegistration ordersPageRegistration;
     private boolean orderStatsListenerActive;
     private boolean ordersPageActive;
@@ -134,8 +171,9 @@ public class NurseryDashboard {
     private long salesAnalyticsGeneration;
     private final DeliveryAssignmentController deliveryAssignmentController =
         new DeliveryAssignmentController();
-    private final CropFeedbackController cropFeedbackController = new CropFeedbackController();
     private ListenerRegistration transportAssignmentsRegistration;
+    private ListenerRegistration transportNurseryPartnerRegistration;
+    private DeliveryPartner transportNurseryPartner;
     private final Map<String, ListenerRegistration> transportPartnerProfileListeners =
         new LinkedHashMap<>();
     private final Map<String, Map<String, Object>> transportPartnerProfiles =
@@ -146,18 +184,21 @@ public class NurseryDashboard {
     private Label transportPendingValue;
     private Label transportCompletedValue;
     private long transportListenerGeneration;
-    private ListenerRegistration nurseryFeedbackRegistration;
-    private long nurseryFeedbackGeneration;
-    private List<CropFeedbackModel> nurseryCropFeedback = new ArrayList<>();
-    private Label nurseryAverageRatingValue;
-    private Label nurseryReviewCountValue;
-    private Label nurseryPositiveReviewValue;
-    private Label dashboardAverageRatingValue;
-    private Label dashboardReviewCountValue;
-    private Label dashboardPositiveReviewValue;
-    private TableView<CropFeedbackModel> nurseryFeedbackTable;
     private ListenerRegistration catalogueProductsRegistration;
     private long catalogueProductsGeneration;
+
+    private static final class NurseryNotification {
+        private final String title;
+        private final String message;
+        private final String destination;
+        private boolean read;
+
+        private NurseryNotification(String title, String message, String destination) {
+            this.title = title;
+            this.message = message;
+            this.destination = destination;
+        }
+    }
 
     private final ObservableList<Product> products =
         FXCollections.observableArrayList();
@@ -165,15 +206,19 @@ public class NurseryDashboard {
     private final ObservableList<BuyerLot> buyerLots =
         FXCollections.observableArrayList();
 
-    // ================= CONSTRUCTOR =================
+    private final ObservableList<OrderData> orderList =
+        FXCollections.observableArrayList();
 
-    public NurseryDashboard() {
-        this(null);
-    }
+    // ================= CONSTRUCTOR =================
 
     public NurseryDashboard(String nurseryUid) {
         this.nurseryUid = nurseryUid;
+        this.authController = null;
+    }
 
+    public NurseryDashboard(AuthController authController) {
+        this.authController = authController;
+        this.nurseryUid = authController == null ? null : authController.getLocalId();
         addSampleProducts();
         addSampleBuyerLots();
     }
@@ -184,20 +229,18 @@ public class NurseryDashboard {
 
         root = new BorderPane();
         KrushiNextTheme.applyDashboardBackground(root);
+        root.setMinSize(0, 0);
 
         // Fixed sidebar and a right-side area containing the header
         // and the scrollable page content.
 // Scrollable Sidebar
 // FIXED NON-SCROLLABLE SIDEBAR
-VBox sidebar = createSidebar();
-
-sidebar.setPrefWidth(255);
-sidebar.setMinWidth(255);
-sidebar.setMaxWidth(255);
-
-sidebar.setMaxHeight(Double.MAX_VALUE);
-
-root.setLeft(sidebar);
+        VBox sidebar = createSidebar();
+        sidebar.setPrefWidth(255);
+        sidebar.setMinWidth(255);
+        sidebar.setMaxWidth(255);
+        sidebar.setMaxHeight(Double.MAX_VALUE);
+        root.setLeft(sidebar);
         // Main content
         content = new VBox(12);
         content.setStyle("-fx-background-color: transparent;");
@@ -205,8 +248,10 @@ root.setLeft(sidebar);
         content.setPadding(new Insets(18));
         content.setFillWidth(true);
         content.setMaxWidth(Double.MAX_VALUE);
+        // Let the single outer ScrollPane calculate the full page height.
         content.setMinHeight(Region.USE_PREF_SIZE);
         content.setMinWidth(0);
+        content.setMaxHeight(Double.MAX_VALUE);
 
         // Apply the common KrushiNext theme to every feature page added
         // inside the dashboard content area, including pages opened by
@@ -238,6 +283,11 @@ root.setLeft(sidebar);
 
         scrollPane.setContent(content);
 
+        // IMPORTANT: Only ONE ScrollPane
+        // ONE outer ScrollPane is used for every internal dashboard page.
+        // Feature pages are placed directly inside content (never wrapped in
+        // another ScrollPane), so mouse-wheel scrolling remains predictable.
+        scrollPane = new ScrollPane(content);
         scrollPane.setMinHeight(0);
         scrollPane.setMinWidth(0);
         scrollPane.setFitToWidth(true);
@@ -252,10 +302,14 @@ root.setLeft(sidebar);
             "-fx-background-color: transparent;" +
             "-fx-border-color: transparent;"
         );
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        KrushiNextTheme.applyScrollPane(scrollPane);
         scrollPane.setBackground(Background.EMPTY);
 
         // Header and page content share the area to the right of the sidebar.
         mainArea = new VBox();
+        mainArea.setMinSize(0, 0);
         HBox header = createHeader();
         mainArea.getChildren().addAll(header, scrollPane);
         VBox.setVgrow(scrollPane, Priority.ALWAYS);
@@ -265,22 +319,35 @@ root.setLeft(sidebar);
         dashboardContent = scrollPane;
 
 content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        // Keep a stable reference to the one shared scroll container.
+        dashboardContent = scrollPane;
+        content.setMaxWidth(Double.MAX_VALUE);
 
         // Fixed footer
         //root.setBottom(createFooter());
 
         // Initial page
         showDashboard();
+        startNurseryNotificationListeners();
 
-        // Live clock
-        startClock();
 
-        return new Scene(root, 1350, 800);
+        return new Scene(root, 1540, 790);
+    }
+
+    private Label createGreenLabel(String text) {
+    Label label = new Label(text);
+    label.setTextFill(Color.web("#246B45"));
+    return label;
     }
 
     public void show(Stage stage) {
     this.primaryStage = stage;
-    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> stopDashboardListeners());
+    stage.addEventHandler(WindowEvent.WINDOW_HIDDEN, event -> {
+        stopDashboardListeners();
+        if (incomingCallRegistration != null) incomingCallRegistration.remove();
+        if (consultationMessageRegistration != null) consultationMessageRegistration.remove();
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
+    });
     Scene scene = getScene(); // Use the actual name of your method
     stage.setScene(scene);
     stage.setTitle("AgroPlus - Nursery Dashboard");
@@ -288,127 +355,502 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     stage.show();
 }
 
-    // ================= CLOCK =================
+    private void startIncomingCallListener() {
+        if (authController == null || authController.getLocalId() == null) return;
+        try {
+            CallController calls = new CallController();
+            incomingCallRegistration = calls.listenForIncomingCalls(
+                    authController.getLocalId(), (call, error) -> {
+                        if (error == null && call != null) {
+                            Platform.runLater(() -> showIncomingCall(calls, call));
+                        }
+                    });
+            consultationMessageRegistration = calls.listenForMessagesTo(
+                    authController.getLocalId(), message -> {
+                        if (!shownConsultationMessages.add(message.id())) return;
+                        Platform.runLater(() -> {
+                            activeConsultationId = message.conversationId();
+                            activeConsultationFarmerId = message.senderId();
+                            activeConsultationFarmerName = message.senderName();
+                            attachActiveConversationListener(calls);
+                            showIncomingConsultationMessage(calls, message);
+                        });
+                    }, error -> Platform.runLater(() ->
+                            showCallAlert("Chat Unavailable", "Could not receive consultation messages: " + error.getMessage())));
+        } catch (RuntimeException error) {
+            showCallAlert("Calls Unavailable", "Could not listen for incoming calls: " + error.getMessage());
+        }
+    }
 
-    private void startClock() {
+    private void showIncomingConsultationMessage(CallController calls, ConsultationMessage message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Consultation message");
+        alert.setHeaderText("Message from farmer");
+        alert.setContentText(message.text());
+        ButtonType reply = new ButtonType("Reply", ButtonBar.ButtonData.OK_DONE);
+        ButtonType openChat = new ButtonType("Open chat", ButtonBar.ButtonData.OTHER);
+        ButtonType close = new ButtonType("Close", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(reply, openChat, close);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == openChat) {
+                showConsultationChat();
+                return;
+            }
+            if (choice != reply) return;
+            TextInputDialog response = new TextInputDialog();
+            response.setTitle("Reply to farmer");
+            response.setHeaderText("Send a consultation reply");
+            response.setContentText("Message:");
+            response.showAndWait().ifPresent(text -> {
+                if (text.isBlank()) return;
+                calls.sendMessage(message.conversationId(), authController.getLocalId(),
+                        "Nursery", message.senderId(), text.trim(), (saved, error) -> {
+                            if (error != null) Platform.runLater(() ->
+                                    showCallAlert("Reply Failed", error.getMessage()));
+                        });
+            });
+        });
+    }
 
-        DateTimeFormatter dateFormat =
-            DateTimeFormatter.ofPattern("dd MMM yyyy");
+    private void showConsultationChat() {
+        content.getChildren().clear();
+        content.setPadding(new Insets(24));
+        content.setSpacing(14);
+        Button backButton = actionButton("\u2190", this::showDashboard);
+        backButton.setMinSize(44, 44);
+        backButton.setStyle("-fx-background-color: " + forestGreen + ";"
+                + "-fx-background-radius: 22; -fx-text-fill: white;"
+                + "-fx-font-size: 18px; -fx-font-weight: bold; -fx-cursor: hand;");
 
-        DateTimeFormatter timeFormat =
-            DateTimeFormatter.ofPattern("hh:mm:ss a");
+        Label avatar = new Label("F");
+        avatar.setAlignment(Pos.CENTER);
+        avatar.setMinSize(44, 44);
+        avatar.setStyle("-fx-background-color: " + natureGreen + ";"
+                + "-fx-background-radius: 22; -fx-text-fill: white;"
+                + "-fx-font-size: 18px; -fx-font-weight: bold;");
 
-        Runnable update = () -> {
+        String farmerName = activeConsultationFarmerName == null
+                || activeConsultationFarmerName.isBlank() ? "Farmer" : activeConsultationFarmerName;
+        Label heading = new Label(farmerName);
+        heading.setStyle("-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: " + darkGreen + ";");
+        consultationChatStatus = new Label(activeConsultationFarmerId == null
+                ? "Waiting for a farmer to start a consultation." : "Connected to farmer conversation.");
+        consultationChatStatus.setStyle("-fx-font-size: 12px; -fx-text-fill: " + muted + ";");
+        VBox identity = new VBox(2, heading, consultationChatStatus);
+        HBox.setHgrow(identity, Priority.ALWAYS);
 
-            LocalDateTime now = LocalDateTime.now();
+        Button voiceCall = actionButton("\u260E Voice", () -> startConsultationCall("voice"));
+        voiceCall.setAccessibleText("Start voice call");
+        Button videoCall = actionButton("\u25A3 Video", () -> startConsultationCall("video"));
+        videoCall.setAccessibleText("Start video call");
 
-            dateLabel.setText(now.format(dateFormat));
-            timeLabel.setText(now.format(timeFormat));
+        HBox chatHeader = new HBox(12, backButton, avatar, identity, voiceCall, videoCall);
+        chatHeader.setAlignment(Pos.CENTER_LEFT);
+        chatHeader.setPadding(new Insets(14, 18, 14, 18));
+        chatHeader.setStyle("-fx-background-color: rgba(255,255,255,0.62);"
+                + "-fx-background-radius: 16 16 0 0;"
+                + "-fx-border-color: rgba(54,123,80,0.24);"
+                + "-fx-border-radius: 16 16 0 0;");
+
+        consultationMessageList = new VBox(10);
+        consultationMessageList.setPadding(new Insets(16));
+        consultationMessageList.setFillWidth(true);
+        ScrollPane conversation = new ScrollPane(consultationMessageList);
+        conversation.setFitToWidth(true);
+        conversation.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        conversation.setStyle("-fx-background: #E7F5E5; -fx-background-color: #E7F5E5;");
+        VBox.setVgrow(conversation, Priority.ALWAYS);
+        consultationReplyField = new TextField();
+        consultationReplyField.setPromptText("Type a message");
+        consultationReplyField.setStyle("-fx-background-color: #D6F4D6;"
+                + "-fx-control-inner-background: #D6F4D6;"
+                + "-fx-text-fill: #073F2B; -fx-prompt-text-fill: #52745E;"
+                + "-fx-background-radius: 8;"
+                + "-fx-border-color: rgba(54,123,80,0.35);"
+                + "-fx-border-radius: 8; -fx-border-width: 1;");
+        HBox.setHgrow(consultationReplyField, Priority.ALWAYS);
+        Button send = actionButton("Send", () -> { });
+        Runnable sendReply = () -> {
+            String text = consultationReplyField.getText().trim();
+            if (text.isEmpty()) return;
+            if (activeConsultationId == null || activeConsultationFarmerId == null) {
+                consultationChatStatus.setText("Open a farmer conversation before replying.");
+                return;
+            }
+            CallController calls = new CallController();
+            calls.sendMessage(activeConsultationId, authController.getLocalId(), "Nursery",
+                    activeConsultationFarmerId, text, (saved, error) -> Platform.runLater(() -> {
+                        if (saved) consultationReplyField.clear();
+                        else consultationChatStatus.setText("Reply could not be sent: " + error.getMessage());
+                    }));
         };
+        send.setOnAction(event -> sendReply.run());
+        consultationReplyField.setOnAction(event -> sendReply.run());
 
-        update.run();
+        Button microphone = actionButton("\uD83C\uDF99", () -> { });
+        microphone.setAccessibleText("Record a voice message");
+        microphone.setMinSize(48, 48);
+        microphone.setStyle("-fx-background-color: " + natureGreen + ";"
+                + "-fx-text-fill: white; -fx-font-size: 16px;"
+                + "-fx-background-radius: 24; -fx-cursor: hand;");
+        microphone.setOnAction(event -> {
+            if (!consultationRecording) {
+                try {
+                    consultationAudioRecorder = new AudioRecordingService();
+                    consultationAudioRecorder.startRecording();
+                    consultationRecording = true;
+                    microphone.setText("\u25A0");
+                } catch (Exception error) {
+                    showCallAlert("Microphone Error", error.getMessage());
+                }
+                return;
+            }
 
-        clock = new Timeline(
-            new KeyFrame(
-                Duration.seconds(1),
-                e -> update.run()
-            )
-        );
+            try {
+                File audioFile = consultationAudioRecorder.stopRecording();
+                consultationRecording = false;
+                microphone.setDisable(true);
+                microphone.setText("...");
+                Task<String> transcription = new Task<>() {
+                    @Override
+                    protected String call() throws Exception {
+                        return consultationSpeechService.transcribe(audioFile, "en");
+                    }
+                };
+                transcription.setOnSucceeded(taskEvent -> {
+                    String spokenText = transcription.getValue();
+                    if (spokenText != null && !spokenText.isBlank()) {
+                        consultationReplyField.setText(spokenText.trim());
+                    } else {
+                        showCallAlert("Voice Message", "I couldn't recognize the message. Please try again.");
+                    }
+                    microphone.setDisable(false);
+                    microphone.setText("\uD83C\uDF99");
+                    audioFile.delete();
+                });
+                transcription.setOnFailed(taskEvent -> {
+                    Throwable error = transcription.getException();
+                    showCallAlert("Speech Recognition Error", error == null
+                            ? "Could not transcribe the recording." : error.getMessage());
+                    microphone.setDisable(false);
+                    microphone.setText("\uD83C\uDF99");
+                    audioFile.delete();
+                });
+                Thread transcriptionThread = new Thread(transcription, "nursery-chat-transcription");
+                transcriptionThread.setDaemon(true);
+                transcriptionThread.start();
+            } catch (Exception error) {
+                consultationRecording = false;
+                microphone.setText("\uD83C\uDF99");
+                microphone.setDisable(false);
+                showCallAlert("Recording Error", error.getMessage());
+            }
+        });
 
-        clock.setCycleCount(Timeline.INDEFINITE);
-        clock.play();
+        HBox composer = new HBox(10, consultationReplyField, send, microphone);
+        composer.setAlignment(Pos.CENTER_LEFT);
+        composer.setPadding(new Insets(12, 16, 12, 16));
+        composer.setStyle("-fx-background-color: rgba(255,255,255,0.62);"
+                + "-fx-background-radius: 0 0 16 16;"
+                + "-fx-border-color: rgba(54,123,80,0.24);"
+                + "-fx-border-radius: 0 0 16 16;");
+        VBox chatPanel = new VBox(chatHeader, conversation, composer);
+        chatPanel.setMinHeight(520);
+        chatPanel.setMaxWidth(Double.MAX_VALUE);
+        VBox.setVgrow(chatPanel, Priority.ALWAYS);
+        content.getChildren().setAll(chatPanel);
+        // The dashboard-wide feature theme runs when the panel is attached; restore
+        // the same chat-specific surfaces and controls used by Farmer consultation.
+        conversation.setStyle("-fx-background: #E7F5E5; -fx-background-color: #E7F5E5;");
+        consultationReplyField.setStyle("-fx-background-color: #D6F4D6;"
+                + "-fx-control-inner-background: #D6F4D6;"
+                + "-fx-text-fill: #073F2B; -fx-prompt-text-fill: #52745E;"
+                + "-fx-background-radius: 8;"
+                + "-fx-border-color: rgba(54,123,80,0.35);"
+                + "-fx-border-radius: 8; -fx-border-width: 1;");
+        for (Button button : new Button[]{backButton, voiceCall, videoCall, send, microphone}) {
+            KrushiNextTheme.applyPrimaryButton(button);
+        }
+        if (activeConsultationId != null) attachActiveConversationListener(new CallController());
+    }
+
+    private void startConsultationCall(String callType) {
+        if (activeConsultationFarmerId == null || authController == null
+                || authController.getLocalId() == null) {
+            consultationChatStatus.setText("Open a farmer conversation before calling.");
+            return;
+        }
+        String room = "agroplus-" + java.util.UUID.randomUUID().toString()
+                .replace("-", "").substring(0, 16);
+        try {
+            new CallController().startCall(authController.getLocalId(),
+                    activeConsultationFarmerId, callType, room, (saved, error) -> {
+                        if (!saved) Platform.runLater(() -> consultationChatStatus.setText(
+                                "Call could not be sent: " + error.getMessage()));
+                    });
+            CallWindow.openRoom(room, callType);
+            consultationChatStatus.setText("Calling " + (activeConsultationFarmerName == null
+                    ? "farmer" : activeConsultationFarmerName) + "...");
+        } catch (RuntimeException error) {
+            consultationChatStatus.setText("Call could not start: " + error.getMessage());
+        }
+    }
+
+    private void attachActiveConversationListener(CallController calls) {
+        if (activeConsultationId == null || consultationMessageList == null) return;
+        if (activeConversationRegistration != null) activeConversationRegistration.remove();
+        consultationChatStatus.setText("Live conversation with farmer");
+        activeConversationRegistration = calls.listenToConversation(activeConsultationId,
+                updates -> Platform.runLater(() -> {
+                    consultationMessageList.getChildren().clear();
+                    for (ConsultationMessage message : updates) {
+                        Label bubble = new Label(message.text() == null ? "" : message.text());
+                        bubble.setWrapText(true);
+                        bubble.setMaxWidth(650);
+                        boolean nurseryMessage = authController.getLocalId().equals(message.senderId());
+                        bubble.setStyle("-fx-background-color: "
+                                + (nurseryMessage ? "#D1F3C8" : "#FFFFFF")
+                                + "; -fx-background-radius: 14; -fx-padding: 10 14 10 14;"
+                                + " -fx-text-fill: #073F2B;");
+                        HBox row = new HBox(bubble);
+                        row.setAlignment(nurseryMessage ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+                        consultationMessageList.getChildren().add(row);
+                    }
+                }), error -> Platform.runLater(() ->
+                        consultationChatStatus.setText("Chat connection failed: " + error.getMessage())));
+    }
+
+    private void showIncomingCall(CallController calls, CallModel call) {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Incoming consultation call");
+        alert.setHeaderText("Incoming " + call.getCallType() + " call");
+        alert.setContentText("A farmer is calling your nursery. Accept the call?");
+        ButtonType accept = new ButtonType("Accept call", ButtonBar.ButtonData.OK_DONE);
+        ButtonType decline = new ButtonType("Decline", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(accept, decline);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == accept) {
+                calls.acceptCall(call.getCallId(), (saved, error) -> Platform.runLater(() -> {
+                    if (error != null) showCallAlert("Call Error", error.getMessage());
+                    else CallWindow.openRoom(call.getRoomName(), call.getCallType());
+                }));
+            } else {
+                calls.rejectCall(call.getCallId(), (saved, error) -> { });
+            }
+        });
+    }
+
+    private void showCallAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(title);
+        alert.setContentText(message == null ? "An unexpected call or chat error occurred." : message);
+        alert.showAndWait();
     }
 
     // ================= SIDEBAR =================
 
-      private VBox createSidebar() {
+    private void startNurseryNotificationListeners() {
+        if (nurseryUid == null || nurseryUid.isBlank()) return;
+        if (nurseryOrderNotificationRegistration == null) {
+            try {
+                nurseryOrderNotificationRegistration = orderController.listenToNurseryOrders(
+                    nurseryUid,
+                    orders -> Platform.runLater(() -> {
+                        for (OrderModel order : orders) {
+                            if (!"Pending".equalsIgnoreCase(order.getOrderStatus())) continue;
+                            String orderKey = order.getDocumentId() == null
+                                || order.getDocumentId().isBlank() ? order.getOrderId() : order.getDocumentId();
+                            if (orderKey == null || orderKey.isBlank()) continue;
+                            String farmer = order.getBuyerName() == null || order.getBuyerName().isBlank()
+                                ? "A farmer" : order.getBuyerName().trim();
+                            String product = order.getCropName() == null || order.getCropName().isBlank()
+                                ? "an item" : order.getCropName().trim();
+                            String message = farmer + " placed an order for " + order.getQuantity()
+                                + " × " + product + ". Order ID: " + order.getOrderId() + ".";
+                            nurseryNotifications.putIfAbsent("order:" + orderKey,
+                                new NurseryNotification("New farmer order", message, "orders"));
+                        }
+                        refreshNurseryNotificationBadge();
+                        if (isNotificationsPageShowing()) showNotifications();
+                    }), error -> { });
+            } catch (RuntimeException ignored) {
+                // Keep the rest of the nursery dashboard usable if notifications are unavailable.
+            }
+        }
 
-      VBox sidebar = new VBox(3);
+        if (deliveryNotificationRegistration == null) {
+            try {
+                deliveryNotificationRegistration = deliveryAssignmentController.listenToAllAssignments(
+                    assignments -> Platform.runLater(() -> {
+                        for (DeliveryAssignmentModel assignment : assignments) {
+                            String assignmentId = assignment.getDocumentId();
+                            if (assignmentId == null || assignmentId.isBlank()) continue;
+                            if (!nurseryUid.equals(assignment.getAssignedByNurseryId())) continue;
 
+                            String status = assignment.getDeliveryStatus();
+                            if (status == null || status.isBlank()) status = assignment.getAssignmentStatus();
+                            boolean accepted = "Accepted".equalsIgnoreCase(status);
+                            boolean rejected = "Rejected".equalsIgnoreCase(status);
+                            if (!accepted && !rejected) continue;
+
+                            String partner = assignment.getDeliveryPartnerName();
+                            if (partner == null || partner.isBlank()) partner = "The delivery partner";
+                            String product = assignment.getProductName();
+                            if (product == null || product.isBlank()) product = "the order";
+                            String orderId = assignment.getOrderId();
+                            if (orderId == null || orderId.isBlank()) orderId = assignmentId;
+                            String response = accepted ? "accepted" : "rejected";
+                            String key = "delivery-response:" + assignmentId + ":" + status.toLowerCase();
+                            String message = partner + " " + response + " the delivery request for " + product
+                                + ". Order ID: " + orderId + ".";
+                            if (rejected && assignment.getRejectionReason() != null
+                                    && !assignment.getRejectionReason().isBlank()) {
+                                message += " Reason: " + assignment.getRejectionReason() + ".";
+                            }
+                            nurseryNotifications.putIfAbsent(key,
+                                new NurseryNotification(accepted
+                                    ? "Delivery request accepted" : "Delivery request rejected",
+                                    message, "transport"));
+                        }
+                        refreshNurseryNotificationBadge();
+                        if (isNotificationsPageShowing()) showNotifications();
+                    }), error -> { });
+            } catch (RuntimeException ignored) {
+                // Keep the rest of the nursery dashboard usable if notifications are unavailable.
+            }
+        }
+    }
+
+    private void showNotifications() {
+        content.getChildren().clear();
+        content.setPadding(new Insets(25));
+        content.setSpacing(14);
+        content.getChildren().addAll(
+            sectionHeading("🔔 Notifications"),
+            notificationSubheading("Updates about farmer orders and delivery requests.")
+        );
+
+        long unread = nurseryNotifications.values().stream().filter(item -> !item.read).count();
+        Label unreadLabel = notificationSubheading("Unread notifications: " + unread);
+        Button markAllRead = actionButton("Mark All as Read", () -> {
+            nurseryNotifications.values().forEach(item -> item.read = true);
+            showNotifications();
+        });
+        content.getChildren().addAll(unreadLabel, markAllRead);
+
+        if (nurseryNotifications.isEmpty()) {
+            content.getChildren().add(notificationSubheading("No notifications yet."));
+        } else {
+            List<NurseryNotification> items = new ArrayList<>(nurseryNotifications.values());
+            java.util.Collections.reverse(items);
+            for (NurseryNotification item : items) {
+                VBox card = new VBox(9);
+                card.setPadding(new Insets(16));
+                card.setStyle(cardStyle());
+                Label title = new Label(item.title + (item.read ? " · Read" : " · Unread"));
+                title.setStyle("-fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: "
+                    + (item.read ? muted : darkGreen) + ";");
+                Label message = new Label(item.message);
+                message.setWrapText(true);
+                Button open = actionButton(
+                    "orders".equals(item.destination) ? "View Orders" : "View Transport Management",
+                    () -> {
+                        item.read = true;
+                        refreshNurseryNotificationBadge();
+                        if ("orders".equals(item.destination)) showOrders();
+                        else showTransportManagement();
+                    });
+                Button markRead = actionButton(item.read ? "Read" : "Mark as Read", () -> {
+                    item.read = true;
+                    showNotifications();
+                });
+                markRead.setDisable(item.read);
+                card.getChildren().addAll(title, message, new HBox(8, open, markRead));
+                applyCardHover(card);
+                content.getChildren().add(card);
+            }
+        }
+        refreshNurseryNotificationBadge();
+    }
+
+    private Label notificationSubheading(String text) {
+        Label label = new Label(text);
+        label.setWrapText(true);
+        label.setStyle("-fx-font-size: 14px; -fx-text-fill: " + muted + ";");
+        return label;
+    }
+
+    private void refreshNurseryNotificationBadge() {
+        long unread = nurseryNotifications.values().stream().filter(item -> !item.read).count();
+        if (nurseryNotificationBadge != null) {
+            nurseryNotificationBadge.setText(Long.toString(unread));
+            nurseryNotificationBadge.setVisible(unread > 0);
+        }
+    }
+
+    private boolean isNotificationsPageShowing() {
+        if (content == null || content.getChildren().isEmpty()) return false;
+        Node first = content.getChildren().get(0);
+        return first instanceof Label label && "🔔 Notifications".equals(label.getText());
+    }
+
+    private VBox createSidebar() {
+        VBox sidebar = new VBox(3);
         sidebar.setPrefWidth(255);
         sidebar.setMinWidth(255);
-
-       sidebar.setPadding(
-            new Insets(12, 12, 10, 12)
-        );
-
-        // Shared Farmer Dashboard sidebar theme (image with gradient fallback).
+        sidebar.setMaxWidth(255);
+        sidebar.setFillWidth(true);
+        sidebar.setSpacing(2);
+        sidebar.setPadding(new Insets(18, 14, 16, 14));
         KrushiNextTheme.applySidebar(sidebar);
 
-        Label logo = new Label("🌳 KrushiNext");
-
-        logo.setFont(Font.font("Arial", 23));
+        Label logo = new Label("\uD83C\uDF31 KrushiNext");
+        logo.setFont(Font.font("Arial", 24));
         logo.setTextFill(Color.WHITE);
 
-        Label subtitle = new Label("\nNursery & Buyer");
-
-        subtitle.setFont(Font.font("Arial", 13));
+        Label subtitle = new Label("Nursery & Buyer");
+        subtitle.setFont(Font.font("Arial", 14));
         subtitle.setTextFill(Color.web(lightGreen));
 
-        VBox logoBox = new VBox(5, logo, subtitle);
-
-        logoBox.setPadding(
-            new Insets(5, 10, 25, 10)
-        );
-
+        VBox logoBox = new VBox(7, logo, subtitle);
+        logoBox.setPadding(new Insets(8, 10, 24, 10));
+        logoBox.setStyle("-fx-border-color: transparent transparent rgba(255,255,255,0.45) transparent; -fx-border-width: 0 0 1 0;");
         sidebar.getChildren().add(logoBox);
-        addNavButton(sidebar, " ▦  Dashboard",
-            this::showDashboard);
 
-        addNavButton(sidebar, "🌿 My Nursery Profile", () -> {
+        addNavButton(sidebar, "\u25A6  Dashboard", this::showDashboard);
+        addNavButton(sidebar, "\uD83C\uDF3F  My Nursery Profile", () -> {
             if (nurseryProfile == null) {
                 nurseryProfile = new MyNurseryProfile(root, mainArea, nurseryUid);
             }
             nurseryProfile.showMyNurseryProfile();
         });
+        addNavButton(sidebar, "\uD83C\uDF31  Product Catalogue", this::showCatalogue);
+        addNavButton(sidebar, "\uD83C\uDF31  Inventory Management",
+                () -> inventoryManagement.showInventoryManagement());
+        addNavButton(sidebar, "\uD83D\uDCE6  Orders & Reservations", this::showOrders);
+        // addNavButton(sidebar, "\uD83D\uDED2  Buyer Marketplace", this::showBuyerMarketplace);
+        // addNavButton(sidebar, "\uD83D\uDCAC  Consultation Chat", this::showConsultationChat);
+        addNavButton(sidebar, "\uD83D\uDCC8  Sales & Demand Trends", this::showSalesDemandTrends);
+        addNavButton(sidebar, "\uD83D\uDE9A  Transport Management", this::showTransportManagement);
+        addNavButton(sidebar, "\uD83D\uDD14  Notifications", this::showNotifications);
+        addNavButton(sidebar, "\u2699  Settings", this::showSettings);
 
-        addNavButton(sidebar, "🌱 Product Catalogue",
-            this::showCatalogue);
+        Region sidebarSpacer = new Region();
+        VBox.setVgrow(sidebarSpacer, Priority.ALWAYS);
+        sidebar.getChildren().add(sidebarSpacer);
 
-        addNavButton(sidebar, "🌱 Inventory Management",
-            () -> inventoryManagement.showInventoryManagement());
-
-        addNavButton(sidebar, "📦 Orders",
-                    this::showOrders);
-
-
-
-        addNavButton(sidebar,"📈 Sales & Demand Trends",
-                    this::showSalesDemandTrends);
-
-        addNavButton(sidebar, "🚚 Transport Management",
-                    this::showTransportManagement);
-
-        addNavButton(sidebar, "⭐ Ratings & Feedback",
-                    this::showRatingAndReportPage);
-        addNavButton(sidebar, "💬 Communication Hub",
-                    this::showCommunicationHub);
-
-
-        Button logout = new Button("↪️ Logout");
-
-        logout.setMaxWidth(Double.MAX_VALUE);
+        Button logout = new Button("\u21AA  Logout");
         logout.setMaxWidth(Double.MAX_VALUE);
         logout.setAlignment(Pos.CENTER_LEFT);
-        logout.setPadding(new Insets(2, 10, 8, 14));
-
+        logout.setPadding(new Insets(8, 10, 8, 14));
         KrushiNextTheme.applyNavButton(logout);
-        logout.setOnMouseEntered(e ->
-            KrushiNextTheme.applyActiveNavButton(logout)
-        );
-        logout.setOnMouseExited(e ->
-            KrushiNextTheme.applyNavButton(logout)
-        );
-
+        logout.setOnMouseEntered(e -> KrushiNextTheme.applyActiveNavButton(logout));
+        logout.setOnMouseExited(e -> KrushiNextTheme.applyNavButton(logout));
         logout.setOnAction(e -> showLogoutConfirmation());
-
-        sidebar.getChildren().addAll(
-            logout
-        );
-
+        sidebar.getChildren().add(logout);
         return sidebar;
     }
-    
 
     // ================= PRODUCT CATALOGUE =================
 
@@ -439,10 +881,10 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
     // BACK BUTTON
 
-    Button backButton = new Button("← Back to Dashboard");
+    Button backButton = actionButton("\u2190 Back to Dashboard", this::showDashboard);
 
     backButton.setStyle(
-        "-fx-background-color: #004D20;" +
+        "-fx-background-color: " + forestGreen + ";" +
         "-fx-text-fill: white;" +
         "-fx-font-size: 13px;" +
         "-fx-font-weight: bold;" +
@@ -455,7 +897,7 @@ content.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
     Button addProductButton = new Button("+ Add Product");
 
 addProductButton.setStyle(
-    "-fx-background-color: #004D20;" +
+    "-fx-background-color: " + forestGreen + ";" +
     "-fx-text-fill: white;" +
     "-fx-font-size: 13px;" +
     "-fx-font-weight: bold;" +
@@ -816,532 +1258,532 @@ private VBox createCatalogueCard(
     return card;
 }
 
-private void showBuyerMarketplace() {
+// private void showBuyerMarketplace() {
 
-    content.getChildren().clear();
+//     content.getChildren().clear();
 
-    VBox main = new VBox(20);
-    main.setPadding(new Insets(25));
-    main.setStyle("-fx-background-color: transparent;");
+//     VBox main = new VBox(20);
+//     main.setPadding(new Insets(25));
+//     main.setStyle("-fx-background-color: transparent;");
 
-    // PAGE HEADER
+//     // PAGE HEADER
 
-    Label heading = new Label("🛒 Buyer Marketplace");
-    heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
-    heading.setStyle("-fx-text-fill: #004D20;");
+//     Label heading = new Label("🛒 Buyer Marketplace");
+//     heading.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+//     heading.setStyle("-fx-text-fill: #004D20;");
 
-    Label subtitle = new Label(
-            "Connect with buyers and grow your nursery business."
-    );
+//     Label subtitle = new Label(
+//             "Connect with buyers and grow your nursery business."
+//     );
 
-    subtitle.setFont(Font.font("Arial", 14));
-    subtitle.setStyle("-fx-text-fill: #666666;");
+//     subtitle.setFont(Font.font("Arial", 14));
+//     subtitle.setStyle("-fx-text-fill: #666666;");
 
-    Button backButton = new Button("⬅ Back to Dashboard");
+//     Button backButton = actionButton("\u2190", this::showDashboard);
 
-    backButton.setStyle(
-            "-fx-background-color: #004D20;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 10 18;"
-    );
+//     backButton.setStyle(
+//             "-fx-background-color: " + forestGreen + ";" +
+//             "-fx-text-fill: white;" +
+//             "-fx-font-weight: bold;" +
+//             "-fx-background-radius: 8;" +
+//             "-fx-padding: 10 18;"
+//     );
 
-    backButton.setOnAction(e -> showDashboard());
+//     backButton.setOnAction(e -> showDashboard());
 
-    VBox titleBox = new VBox(7, heading, subtitle, backButton);
+//     VBox titleBox = new VBox(7, heading, subtitle, backButton);
 
-    // SEARCH BAR
+//     // SEARCH BAR
 
-    TextField searchField = new TextField();
+//     TextField searchField = new TextField();
 
-    searchField.setPromptText("Search buyer or plant name...");
-    searchField.setPrefWidth(350);
+//     searchField.setPromptText("Search buyer or plant name...");
+//     searchField.setPrefWidth(350);
 
-    searchField.setStyle(
-            "-fx-background-radius: 8;" +
-            "-fx-padding: 12;" +
-            "-fx-border-color: #C8E6C9;" +
-            "-fx-border-radius: 8;"
-    );
+//     searchField.setStyle(
+//             "-fx-background-radius: 8;" +
+//             "-fx-padding: 12;" +
+//             "-fx-border-color: #C8E6C9;" +
+//             "-fx-border-radius: 8;"
+//     );
 
-    // STATISTICS CARDS
+//     // STATISTICS CARDS
 
-    HBox stats = new HBox(15);
+//     HBox stats = new HBox(15);
 
-    stats.getChildren().addAll(
-            createMarketplaceCard("👥 Total Buyers", "120", "#E8F5E9"),
-            createMarketplaceCard("📩 Active Enquiries", "35", "#FFF3E0"),
-            createMarketplaceCard("📦 Orders Received", "48", "#E3F2FD"),
-            createMarketplaceCard("💰 Total Sales", "₹85,000", "#F3E5F5")
-    );
+//     stats.getChildren().addAll(
+//             createMarketplaceCard("👥 Total Buyers", "120", "#E8F5E9"),
+//             createMarketplaceCard("📩 Active Enquiries", "35", "#FFF3E0"),
+//             createMarketplaceCard("📦 Orders Received", "48", "#E3F2FD"),
+//             createMarketplaceCard("💰 Total Sales", "₹85,000", "#F3E5F5")
+//     );
 
-    // PLANT CATEGORIES
+//     // PLANT CATEGORIES
 
-    Label categoryTitle = new Label("🌱 Plant Categories");
+//     Label categoryTitle = new Label("🌱 Plant Categories");
+//     categoryTitle.setStyle("-fx-text-fill: #004D20;");
+//     categoryTitle.setFont(
+//             Font.font("Arial", FontWeight.BOLD, 20)
+//     );
 
-    categoryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
-    );
+//     ComboBox<String> categoryBox = new ComboBox<>();
 
-    ComboBox<String> categoryBox = new ComboBox<>();
+//     categoryBox.getItems().addAll(
+//             "All Categories",
+//             "Flowering Plants",
+//             "Fruit Plants",
+//             "Indoor Plants",
+//             "Medicinal Plants",
+//             "Succulents",
+//             "Vegetable Plants"
+//     );
 
-    categoryBox.getItems().addAll(
-            "All Categories",
-            "Flowering Plants",
-            "Fruit Plants",
-            "Indoor Plants",
-            "Medicinal Plants",
-            "Succulents",
-            "Vegetable Plants"
-    );
+//     categoryBox.setValue("All Categories");
+//     categoryBox.setPrefWidth(250);
 
-    categoryBox.setValue("All Categories");
-    categoryBox.setPrefWidth(250);
+//     // AVAILABLE BUYERS
 
-    // AVAILABLE BUYERS
+//     Label buyerTitle = new Label("👥 Available Buyers");
+//     buyerTitle.setStyle("-fx-text-fill: #004D20;");
+//     buyerTitle.setFont(
+//             Font.font("Arial", FontWeight.BOLD, 20)
+//     );
 
-    Label buyerTitle = new Label("👥 Available Buyers");
+//     TableView<String[]> buyerTable = new TableView<>();
 
-    buyerTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
-    );
+//     buyerTable.setColumnResizePolicy(
+//             TableView.CONSTRAINED_RESIZE_POLICY
+//     );
 
-    TableView<String[]> buyerTable = new TableView<>();
+//     buyerTable.setPrefHeight(260);
+//     buyerTable.setMinHeight(200);
 
-    buyerTable.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-    );
+//     TableColumn<String[], String> idCol =
+//             new TableColumn<>("Buyer ID");
+
+//     idCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[0]
+//             )
+//     );
+
+//     TableColumn<String[], String> nameCol =
+//             new TableColumn<>("Buyer Name");
+
+//     nameCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[1]
+//             )
+//     );
+
+//     TableColumn<String[], String> plantCol =
+//             new TableColumn<>("Plant Required");
+
+//     plantCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[2]
+//             )
+//     );
+
+//     TableColumn<String[], String> quantityCol =
+//             new TableColumn<>("Quantity");
+
+//     quantityCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[3]
+//             )
+//     );
+
+//     TableColumn<String[], String> locationCol =
+//             new TableColumn<>("Location");
+
+//     locationCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[4]
+//             )
+//     );
+
+//     TableColumn<String[], String> budgetCol =
+//             new TableColumn<>("Budget");
+
+//     budgetCol.setCellValueFactory(
+//             data -> new javafx.beans.property.SimpleStringProperty(
+//                     data.getValue()[5]
+//             )
+//     );
+
+//     buyerTable.getColumns().addAll(
+//             idCol, nameCol, plantCol,
+//             quantityCol, locationCol, budgetCol
+//     );
+
+//     ObservableList<String[]> buyers =
+//             FXCollections.observableArrayList();
+
+//     buyers.add(new String[]{
+//             "B001", "Rahul Patil", "Rose Plants",
+//             "200", "Pune", "₹10,000"
+//     });
+
+//     buyers.add(new String[]{
+//             "B002", "Amit Sharma", "Mango Plants",
+//             "100", "Nashik", "₹15,000"
+//     });
+
+//     buyers.add(new String[]{
+//             "B003", "Priya Deshmukh", "Indoor Plants",
+//             "150", "Mumbai", "₹12,000"
+//     });
+
+//     buyers.add(new String[]{
+//             "B004", "Sneha Kulkarni", "Medicinal Plants",
+//             "300", "Satara", "₹20,000"
+//     });
+
+//     buyers.add(new String[]{
+//             "B005", "Rohan Joshi", "Succulents",
+//             "100", "Kolhapur", "₹8,000"
+//     });
+
+//     buyerTable.setItems(buyers);
+
+//     // SEARCH FUNCTIONALITY
+
+//     Runnable filterBuyers = () -> {
+
+//         String keyword = searchField.getText()
+//                 .toLowerCase()
+//                 .trim();
+
+//         String category = categoryBox.getValue();
+
+//         ObservableList<String[]> filtered =
+//                 FXCollections.observableArrayList();
+
+//         for (String[] buyer : buyers) {
 
-    buyerTable.setPrefHeight(260);
-    buyerTable.setMinHeight(200);
+//             boolean matchesSearch =
+//                     buyer[1].toLowerCase().contains(keyword) ||
+//                     buyer[2].toLowerCase().contains(keyword) ||
+//                     buyer[4].toLowerCase().contains(keyword);
 
-    TableColumn<String[], String> idCol =
-            new TableColumn<>("Buyer ID");
-
-    idCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[0]
-            )
-    );
-
-    TableColumn<String[], String> nameCol =
-            new TableColumn<>("Buyer Name");
-
-    nameCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[1]
-            )
-    );
-
-    TableColumn<String[], String> plantCol =
-            new TableColumn<>("Plant Required");
-
-    plantCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[2]
-            )
-    );
-
-    TableColumn<String[], String> quantityCol =
-            new TableColumn<>("Quantity");
-
-    quantityCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[3]
-            )
-    );
-
-    TableColumn<String[], String> locationCol =
-            new TableColumn<>("Location");
-
-    locationCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[4]
-            )
-    );
-
-    TableColumn<String[], String> budgetCol =
-            new TableColumn<>("Budget");
-
-    budgetCol.setCellValueFactory(
-            data -> new javafx.beans.property.SimpleStringProperty(
-                    data.getValue()[5]
-            )
-    );
-
-    buyerTable.getColumns().addAll(
-            idCol, nameCol, plantCol,
-            quantityCol, locationCol, budgetCol
-    );
-
-    ObservableList<String[]> buyers =
-            FXCollections.observableArrayList();
-
-    buyers.add(new String[]{
-            "B001", "Rahul Patil", "Rose Plants",
-            "200", "Pune", "₹10,000"
-    });
-
-    buyers.add(new String[]{
-            "B002", "Amit Sharma", "Mango Plants",
-            "100", "Nashik", "₹15,000"
-    });
-
-    buyers.add(new String[]{
-            "B003", "Priya Deshmukh", "Indoor Plants",
-            "150", "Mumbai", "₹12,000"
-    });
-
-    buyers.add(new String[]{
-            "B004", "Sneha Kulkarni", "Medicinal Plants",
-            "300", "Satara", "₹20,000"
-    });
-
-    buyers.add(new String[]{
-            "B005", "Rohan Joshi", "Succulents",
-            "100", "Kolhapur", "₹8,000"
-    });
-
-    buyerTable.setItems(buyers);
-
-    // SEARCH FUNCTIONALITY
-
-    Runnable filterBuyers = () -> {
-
-        String keyword = searchField.getText()
-                .toLowerCase()
-                .trim();
-
-        String category = categoryBox.getValue();
-
-        ObservableList<String[]> filtered =
-                FXCollections.observableArrayList();
-
-        for (String[] buyer : buyers) {
+//             boolean matchesCategory =
+//                     category.equals("All Categories") ||
+//                     (category.equals("Flowering Plants") &&
+//                             buyer[2].equals("Rose Plants")) ||
+//                     (category.equals("Fruit Plants") &&
+//                             buyer[2].equals("Mango Plants")) ||
+//                     (category.equals("Indoor Plants") &&
+//                             buyer[2].equals("Indoor Plants")) ||
+//                     (category.equals("Medicinal Plants") &&
+//                             buyer[2].equals("Medicinal Plants")) ||
+//                     (category.equals("Succulents") &&
+//                             buyer[2].equals("Succulents"));
+
+//             if (matchesSearch && matchesCategory) {
+//                 filtered.add(buyer);
+//             }
+//         }
+
+//         buyerTable.setItems(filtered);
+//     };
+
+//     searchField.textProperty().addListener(
+//             (obs, oldValue, newValue) -> filterBuyers.run()
+//     );
+
+//     categoryBox.setOnAction(
+//             e -> filterBuyers.run()
+//     );
+
+//     // VIEW BUYER DETAILS BUTTON
+
+//     Button viewButton = new Button("View Buyer Details");
+
+//     viewButton.setStyle(
+//             "-fx-background-color: #08752E;" +
+//             "-fx-text-fill: white;" +
+//             "-fx-background-radius: 7;" +
+//             "-fx-padding: 10 18;"
+//     );
+
+//     viewButton.setOnAction(e -> {
+
+//         String[] selected = buyerTable.getSelectionModel()
+//                 .getSelectedItem();
+
+//         if (selected == null) {
+
+//             showMarketplaceAlert(
+//                     "Please select a buyer first."
+//             );
+
+//         } else {
+
+//             Alert alert = new Alert(Alert.AlertType.INFORMATION);
+
+//             alert.setTitle("Buyer Details");
+//             alert.setHeaderText("Buyer Information");
+
+//             alert.setContentText(
+//                     "Buyer ID: " + selected[0] +
+//                     "\nBuyer Name: " + selected[1] +
+//                     "\nPlant Required: " + selected[2] +
+//                     "\nQuantity: " + selected[3] +
+//                     "\nLocation: " + selected[4] +
+//                     "\nBudget: " + selected[5]
+//             );
+
+//             alert.showAndWait();
+//         }
+//     });
+
+//     HBox searchBox = new HBox(
+//             12,
+//             searchField,
+//             categoryBox,
+//             viewButton
+//     );
+
+//     searchBox.setAlignment(Pos.CENTER_LEFT);
+
+//     // BUYER ENQUIRIES
+
+//     Label enquiryTitle = new Label("📩 Buyer Enquiry Management");
+
+//     enquiryTitle.setFont(
+//             Font.font("Arial", FontWeight.BOLD, 20)
+//     );
+
+//     TableView<String[]> enquiryTable = new TableView<>();
+
+//     enquiryTable.setColumnResizePolicy(
+//             TableView.CONSTRAINED_RESIZE_POLICY
+//     );
+
+//     enquiryTable.setPrefHeight(220);
+//     enquiryTable.setMinHeight(180);
+
+//     TableColumn<String[], String> enquiryId =
+//             new TableColumn<>("Enquiry ID");
 
-            boolean matchesSearch =
-                    buyer[1].toLowerCase().contains(keyword) ||
-                    buyer[2].toLowerCase().contains(keyword) ||
-                    buyer[4].toLowerCase().contains(keyword);
+//     enquiryId.setCellValueFactory(
+//             d -> new javafx.beans.property.SimpleStringProperty(
+//                     d.getValue()[0]
+//             )
+//     );
 
-            boolean matchesCategory =
-                    category.equals("All Categories") ||
-                    (category.equals("Flowering Plants") &&
-                            buyer[2].equals("Rose Plants")) ||
-                    (category.equals("Fruit Plants") &&
-                            buyer[2].equals("Mango Plants")) ||
-                    (category.equals("Indoor Plants") &&
-                            buyer[2].equals("Indoor Plants")) ||
-                    (category.equals("Medicinal Plants") &&
-                            buyer[2].equals("Medicinal Plants")) ||
-                    (category.equals("Succulents") &&
-                            buyer[2].equals("Succulents"));
-
-            if (matchesSearch && matchesCategory) {
-                filtered.add(buyer);
-            }
-        }
-
-        buyerTable.setItems(filtered);
-    };
-
-    searchField.textProperty().addListener(
-            (obs, oldValue, newValue) -> filterBuyers.run()
-    );
-
-    categoryBox.setOnAction(
-            e -> filterBuyers.run()
-    );
-
-    // VIEW BUYER DETAILS BUTTON
-
-    Button viewButton = new Button("View Buyer Details");
-
-    viewButton.setStyle(
-            "-fx-background-color: #08752E;" +
-            "-fx-text-fill: white;" +
-            "-fx-background-radius: 7;" +
-            "-fx-padding: 10 18;"
-    );
-
-    viewButton.setOnAction(e -> {
-
-        String[] selected = buyerTable.getSelectionModel()
-                .getSelectedItem();
-
-        if (selected == null) {
-
-            showMarketplaceAlert(
-                    "Please select a buyer first."
-            );
-
-        } else {
-
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-
-            alert.setTitle("Buyer Details");
-            alert.setHeaderText("Buyer Information");
-
-            alert.setContentText(
-                    "Buyer ID: " + selected[0] +
-                    "\nBuyer Name: " + selected[1] +
-                    "\nPlant Required: " + selected[2] +
-                    "\nQuantity: " + selected[3] +
-                    "\nLocation: " + selected[4] +
-                    "\nBudget: " + selected[5]
-            );
-
-            alert.showAndWait();
-        }
-    });
-
-    HBox searchBox = new HBox(
-            12,
-            searchField,
-            categoryBox,
-            viewButton
-    );
-
-    searchBox.setAlignment(Pos.CENTER_LEFT);
-
-    // BUYER ENQUIRIES
-
-    Label enquiryTitle = new Label("📩 Buyer Enquiry Management");
-
-    enquiryTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
-    );
-
-    TableView<String[]> enquiryTable = new TableView<>();
-
-    enquiryTable.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-    );
-
-    enquiryTable.setPrefHeight(220);
-    enquiryTable.setMinHeight(180);
-
-    TableColumn<String[], String> enquiryId =
-            new TableColumn<>("Enquiry ID");
+//     TableColumn<String[], String> enquiryBuyer =
+//             new TableColumn<>("Buyer Name");
 
-    enquiryId.setCellValueFactory(
-            d -> new javafx.beans.property.SimpleStringProperty(
-                    d.getValue()[0]
-            )
-    );
+//     enquiryBuyer.setCellValueFactory(
+//             d -> new javafx.beans.property.SimpleStringProperty(
+//                     d.getValue()[1]
+//             )
+//     );
 
-    TableColumn<String[], String> enquiryBuyer =
-            new TableColumn<>("Buyer Name");
+//     TableColumn<String[], String> enquiryPlant =
+//             new TableColumn<>("Plant");
 
-    enquiryBuyer.setCellValueFactory(
-            d -> new javafx.beans.property.SimpleStringProperty(
-                    d.getValue()[1]
-            )
-    );
+//     enquiryPlant.setCellValueFactory(
+//             d -> new javafx.beans.property.SimpleStringProperty(
+//                     d.getValue()[2]
+//             )
+//     );
 
-    TableColumn<String[], String> enquiryPlant =
-            new TableColumn<>("Plant");
+//     TableColumn<String[], String> enquiryQuantity =
+//             new TableColumn<>("Quantity");
 
-    enquiryPlant.setCellValueFactory(
-            d -> new javafx.beans.property.SimpleStringProperty(
-                    d.getValue()[2]
-            )
-    );
+//     enquiryQuantity.setCellValueFactory(
+//             d -> new javafx.beans.property.SimpleStringProperty(
+//                     d.getValue()[3]
+//             )
+//     );
 
-    TableColumn<String[], String> enquiryQuantity =
-            new TableColumn<>("Quantity");
+//     TableColumn<String[], String> enquiryStatus =
+//             new TableColumn<>("Status");
 
-    enquiryQuantity.setCellValueFactory(
-            d -> new javafx.beans.property.SimpleStringProperty(
-                    d.getValue()[3]
-            )
-    );
+//     enquiryStatus.setCellValueFactory(
+//             d -> new javafx.beans.property.SimpleStringProperty(
+//                     d.getValue()[4]
+//             )
+//     );
 
-    TableColumn<String[], String> enquiryStatus =
-            new TableColumn<>("Status");
+//     enquiryTable.getColumns().addAll(
+//             enquiryId,
+//             enquiryBuyer,
+//             enquiryPlant,
+//             enquiryQuantity,
+//             enquiryStatus
+//     );
 
-    enquiryStatus.setCellValueFactory(
-            d -> new javafx.beans.property.SimpleStringProperty(
-                    d.getValue()[4]
-            )
-    );
+//     ObservableList<String[]> enquiries =
+//             FXCollections.observableArrayList();
 
-    enquiryTable.getColumns().addAll(
-            enquiryId,
-            enquiryBuyer,
-            enquiryPlant,
-            enquiryQuantity,
-            enquiryStatus
-    );
+//     enquiries.add(new String[]{
+//             "E001", "Rahul Patil", "Rose Plants",
+//             "200", "Pending"
+//     });
 
-    ObservableList<String[]> enquiries =
-            FXCollections.observableArrayList();
+//     enquiries.add(new String[]{
+//             "E002", "Amit Sharma", "Mango Plants",
+//             "100", "Accepted"
+//     });
 
-    enquiries.add(new String[]{
-            "E001", "Rahul Patil", "Rose Plants",
-            "200", "Pending"
-    });
+//     enquiries.add(new String[]{
+//             "E003", "Priya Deshmukh", "Indoor Plants",
+//             "150", "Pending"
+//     });
 
-    enquiries.add(new String[]{
-            "E002", "Amit Sharma", "Mango Plants",
-            "100", "Accepted"
-    });
+//     enquiryTable.setItems(enquiries);
 
-    enquiries.add(new String[]{
-            "E003", "Priya Deshmukh", "Indoor Plants",
-            "150", "Pending"
-    });
+//     // ACCEPT BUTTON
 
-    enquiryTable.setItems(enquiries);
+//     Button acceptButton = new Button("✓ Accept Enquiry");
 
-    // ACCEPT BUTTON
+//     acceptButton.setStyle(
+//             "-fx-background-color: #08752E;" +
+//             "-fx-text-fill: white;" +
+//             "-fx-font-weight: bold;" +
+//             "-fx-background-radius: 7;" +
+//             "-fx-padding: 10 18;"
+//     );
 
-    Button acceptButton = new Button("✓ Accept Enquiry");
+//     acceptButton.setOnAction(e -> {
 
-    acceptButton.setStyle(
-            "-fx-background-color: #08752E;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 7;" +
-            "-fx-padding: 10 18;"
-    );
+//         String[] selected = enquiryTable.getSelectionModel()
+//                 .getSelectedItem();
 
-    acceptButton.setOnAction(e -> {
+//         if (selected == null) {
 
-        String[] selected = enquiryTable.getSelectionModel()
-                .getSelectedItem();
+//             showMarketplaceAlert(
+//                     "Please select an enquiry first."
+//             );
 
-        if (selected == null) {
+//         } else {
 
-            showMarketplaceAlert(
-                    "Please select an enquiry first."
-            );
+//             selected[4] = "Accepted";
 
-        } else {
+//             enquiryTable.refresh();
 
-            selected[4] = "Accepted";
+//             showMarketplaceAlert(
+//                     "Enquiry accepted successfully!"
+//             );
+//         }
+//     });
 
-            enquiryTable.refresh();
+//     // REJECT BUTTON
 
-            showMarketplaceAlert(
-                    "Enquiry accepted successfully!"
-            );
-        }
-    });
+//     Button rejectButton = new Button("✕ Reject Enquiry");
 
-    // REJECT BUTTON
+//     rejectButton.setStyle(
+//             "-fx-background-color: #D32F2F;" +
+//             "-fx-text-fill: white;" +
+//             "-fx-font-weight: bold;" +
+//             "-fx-background-radius: 7;" +
+//             "-fx-padding: 10 18;"
+//     );
 
-    Button rejectButton = new Button("✕ Reject Enquiry");
+//     rejectButton.setOnAction(e -> {
 
-    rejectButton.setStyle(
-            "-fx-background-color: #D32F2F;" +
-            "-fx-text-fill: white;" +
-            "-fx-font-weight: bold;" +
-            "-fx-background-radius: 7;" +
-            "-fx-padding: 10 18;"
-    );
+//         String[] selected = enquiryTable.getSelectionModel()
+//                 .getSelectedItem();
 
-    rejectButton.setOnAction(e -> {
+//         if (selected == null) {
 
-        String[] selected = enquiryTable.getSelectionModel()
-                .getSelectedItem();
+//             showMarketplaceAlert(
+//                     "Please select an enquiry first."
+//             );
 
-        if (selected == null) {
+//         } else {
 
-            showMarketplaceAlert(
-                    "Please select an enquiry first."
-            );
+//             selected[4] = "Rejected";
 
-        } else {
+//             enquiryTable.refresh();
 
-            selected[4] = "Rejected";
+//             showMarketplaceAlert(
+//                     "Enquiry rejected."
+//             );
+//         }
+//     });
 
-            enquiryTable.refresh();
+//     HBox enquiryButtons = new HBox(
+//             12, acceptButton, rejectButton
+//     );
 
-            showMarketplaceAlert(
-                    "Enquiry rejected."
-            );
-        }
-    });
+//     enquiryButtons.setAlignment(Pos.CENTER_LEFT);
 
-    HBox enquiryButtons = new HBox(
-            12, acceptButton, rejectButton
-    );
+//     // RECENT ACTIVITIES
 
-    enquiryButtons.setAlignment(Pos.CENTER_LEFT);
+//     Label activityTitle = new Label(
+//             "📊 Recent Marketplace Activities"
+//     );
 
-    // RECENT ACTIVITIES
+//     activityTitle.setFont(
+//             Font.font("Arial", FontWeight.BOLD, 20)
+//     );
 
-    Label activityTitle = new Label(
-            "📊 Recent Marketplace Activities"
-    );
+//     VBox activityBox = new VBox(12);
 
-    activityTitle.setFont(
-            Font.font("Arial", FontWeight.BOLD, 20)
-    );
+//     activityBox.setPadding(new Insets(18));
 
-    VBox activityBox = new VBox(12);
+//     activityBox.setStyle(
+//             "-fx-background-color: white;" +
+//             "-fx-background-radius: 12;" +
+//             "-fx-border-color: #D5E8D0;" +
+//             "-fx-border-radius: 12;"
+//     );
 
-    activityBox.setPadding(new Insets(18));
+//     activityBox.getChildren().addAll(
 
-    activityBox.setStyle(
-            "-fx-background-color: white;" +
-            "-fx-background-radius: 12;" +
-            "-fx-border-color: #D5E8D0;" +
-            "-fx-border-radius: 12;"
-    );
+//             new Label("🟢 New enquiry received from Rahul Patil"),
 
-    activityBox.getChildren().addAll(
+//             new Label("📦 Order accepted from Amit Sharma"),
 
-            new Label("🟢 New enquiry received from Rahul Patil"),
+//             new Label("🌱 New buyer interested in Indoor Plants"),
 
-            new Label("📦 Order accepted from Amit Sharma"),
+//             new Label("💰 Marketplace order completed successfully")
+//     );
 
-            new Label("🌱 New buyer interested in Indoor Plants"),
+//     // ADD ALL COMPONENTS
 
-            new Label("💰 Marketplace order completed successfully")
-    );
+//     main.getChildren().addAll(
+//             titleBox,
+//             searchBox,
+//             stats,
+//             categoryTitle,
+//             buyerTitle,
+//             buyerTable,
+//             viewButton,
+//             enquiryTitle,
+//             enquiryTable,
+//             enquiryButtons,
+//             activityTitle,
+//             activityBox
+//     );
 
-    // ADD ALL COMPONENTS
+//     // SCROLL PANE
 
-    main.getChildren().addAll(
-            titleBox,
-            searchBox,
-            stats,
-            categoryTitle,
-            buyerTitle,
-            buyerTable,
-            viewButton,
-            enquiryTitle,
-            enquiryTable,
-            enquiryButtons,
-            activityTitle,
-            activityBox
-    );
+//     ScrollPane scrollPane = new ScrollPane(main);
 
-    // SCROLL PANE
+//     scrollPane.setFitToWidth(true);
+//     scrollPane.setPannable(true);
 
-    ScrollPane scrollPane = new ScrollPane(main);
+//     scrollPane.setVbarPolicy(
+//             ScrollPane.ScrollBarPolicy.NEVER
+//     );
 
-    scrollPane.setFitToWidth(true);
-    scrollPane.setPannable(true);
+//     scrollPane.setHbarPolicy(
+//             ScrollPane.ScrollBarPolicy.NEVER
+//     );
 
-    scrollPane.setVbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-    );
+//     scrollPane.setStyle(
+//             "-fx-background: #F7FBF2;" +
+//             "-fx-background-color: #F7FBF2;"
+//     );
 
-    scrollPane.setHbarPolicy(
-            ScrollPane.ScrollBarPolicy.NEVER
-    );
-
-    scrollPane.setStyle(
-            "-fx-background: #F7FBF2;" +
-            "-fx-background-color: #F7FBF2;"
-    );
-
-    content.getChildren().setAll(scrollPane);
-}
+//     content.getChildren().setAll(scrollPane);
+// }
 
 
 // =============================================
@@ -1442,10 +1884,10 @@ private void showMarketplaceAlert(String message) {
     );
 
     // Back to Dashboard Button
-Button backButton = new Button("⬅ Back to Dashboard");
+Button backButton = actionButton("\u2190", this::showDashboard);
 
 backButton.setStyle(
-        "-fx-background-color: #004D20;" +
+        "-fx-background-color: " + forestGreen + ";" +
         "-fx-text-fill: white;" +
         "-fx-font-size: 13px;" +
         "-fx-font-weight: bold;" +
@@ -2160,21 +2602,15 @@ public static class Auction {
         Label subtitle = new Label("Live analytics from this nursery's products and orders");
         KrushiNextTheme.applyMutedText(subtitle);
 
-        Button backButton = new Button("Back to Dashboard");
-        KrushiNextTheme.applyPrimaryButton(backButton);
-        backButton.setOnAction(event -> showDashboard());
-
-        ComboBox<SalesAnalyticsData.Range> rangeFilter = new ComboBox<>();
-        rangeFilter.getItems().setAll(SalesAnalyticsData.Range.values());
-        rangeFilter.setValue(SalesAnalyticsData.Range.LAST_30_DAYS);
-        KrushiNextTheme.applyInput(rangeFilter);
-        ComboBox<SalesAnalyticsData.Granularity> granularityFilter = new ComboBox<>();
-        granularityFilter.getItems().setAll(SalesAnalyticsData.Granularity.values());
-        granularityFilter.setValue(SalesAnalyticsData.Granularity.DAILY);
-        KrushiNextTheme.applyInput(granularityFilter);
-        HBox filterRow = new HBox(12, new Label("Date range"), rangeFilter,
-                new Label("Group by"), granularityFilter);
-        filterRow.setAlignment(Pos.CENTER_LEFT);
+        Button backButton = actionButton("\u2190", this::showDashboard);
+        backButton.setStyle(
+            "-fx-background-color: " + forestGreen + ";" +
+            "-fx-text-fill: white;" +
+            "-fx-font-weight: bold;" +
+            "-fx-padding: 10 18;" +
+            "-fx-background-radius: 8;" +
+            "-fx-cursor: hand;"
+        );
 
         Label liveStatus = new Label("Loading live Firestore analytics...");
         KrushiNextTheme.applyMutedText(liveStatus);
@@ -2225,23 +2661,18 @@ public static class Auction {
         tableCard.setStyle(KrushiNextTheme.CARD_STYLE);
         applyCardHover(tableCard);
 
-        content.getChildren().addAll(heading, subtitle, backButton, filterRow,
+        content.getChildren().addAll(heading, subtitle, backButton,
                 liveStatus, metrics, charts, tableCard);
 
         SalesAnalyticsData[] latestData = new SalesAnalyticsData[1];
         Runnable render = () -> {
             if (latestData[0] == null) return;
             SalesAnalyticsData.Summary summary = latestData[0].summarize(
-                    rangeFilter.getValue(), granularityFilter.getValue(), ZoneId.systemDefault());
+                    SalesAnalyticsData.Range.LAST_30_DAYS,
+                    SalesAnalyticsData.Granularity.DAILY,
+                    ZoneId.systemDefault());
             renderSalesAnalytics(summary, values, revenueChart, demandChart, table);
         };
-        rangeFilter.setOnAction(event -> {
-            granularityFilter.setValue(rangeFilter.getValue() == SalesAnalyticsData.Range.LAST_6_MONTHS
-                    || rangeFilter.getValue() == SalesAnalyticsData.Range.THIS_YEAR
-                    ? SalesAnalyticsData.Granularity.MONTHLY : SalesAnalyticsData.Granularity.DAILY);
-            render.run();
-        });
-        granularityFilter.setOnAction(event -> render.run());
 
         long generation = salesAnalyticsGeneration;
         try {
@@ -2388,10 +2819,10 @@ private void showTransportManagement() {
 
     // BACK TO DASHBOARD BUTTON
 
-    Button backButton = new Button("← Back to Dashboard");
+    Button backButton = actionButton("\u2190", this::showDashboard);
 
     backButton.setStyle(
-        "-fx-background-color: #246B45;" +
+        "-fx-background-color: " + forestGreen + ";" +
         "-fx-text-fill: white;" +
         "-fx-font-weight: bold;" +
         "-fx-padding: 10 18;" +
@@ -2492,32 +2923,9 @@ private void showTransportManagement() {
     transportDrivers = FXCollections.observableArrayList();
     driverTable.setItems(transportDrivers);
 
-    Button addDriver = new Button("+ Add Driver");
+    Button addDriver = new Button("+ Assign Driver");
 
     addDriver.setStyle(buttonStyle());
-
-    addDriver.setOnAction(e -> {
-
-        TextInputDialog dialog =
-            new TextInputDialog();
-
-        dialog.setTitle("Add Driver");
-        dialog.setHeaderText("Enter Driver Name");
-
-        dialog.showAndWait().ifPresent(name -> {
-
-            if (!name.trim().isEmpty()) {
-
-                transportDrivers.add(new String[]{
-                    "LOCAL-" + (transportDrivers.size() + 1),
-                    name,
-                    "Not Provided",
-                    "Not Assigned",
-                    "Available"
-                });
-            }
-        });
-    });
 
     driverCard.getChildren().addAll(
         driverHeading,
@@ -2543,6 +2951,8 @@ private void showTransportManagement() {
 
     TableView<TransportDelivery> deliveryTable =
         new TableView<>();
+
+    addDriver.setOnAction(event -> assignDriverToNursery());
 
     deliveryTable.setItems(deliveries);
 
@@ -2626,196 +3036,195 @@ private void showTransportManagement() {
 
     // ADD DELIVERY BUTTON
 
-    Button addDelivery = new Button("+ Add Delivery");
+    // Button addDelivery = new Button("+ Add Delivery");
 
-    addDelivery.setStyle(buttonStyle());
+    // addDelivery.setStyle(buttonStyle());
 
-    addDelivery.setOnAction(e -> {
+    // addDelivery.setOnAction(e -> {
 
-        Dialog<TransportDelivery> dialog =
-            new Dialog<>();
+    //     Dialog<TransportDelivery> dialog =
+    //         new Dialog<>();
 
-        dialog.setTitle("Add New Delivery");
-        dialog.setHeaderText("Enter Delivery Information");
+    //     dialog.setTitle("Add New Delivery");
+    //     dialog.setHeaderText("Enter Delivery Information");
 
-        ButtonType saveButton =
-            new ButtonType(
-                "Save Delivery",
-                ButtonBar.ButtonData.OK_DONE
-            );
+    //     ButtonType saveButton =
+    //         new ButtonType(
+    //             "Save Delivery",
+    //             ButtonBar.ButtonData.OK_DONE
+    //         );
 
-        dialog.getDialogPane().getButtonTypes().addAll(
-            saveButton,
-            ButtonType.CANCEL
-        );
+    //     dialog.getDialogPane().getButtonTypes().addAll(
+    //         saveButton,
+    //         ButtonType.CANCEL
+    //     );
 
-        TextField customer = new TextField();
-        customer.setPromptText("Customer Name");
+    //     TextField customer = new TextField();
+    //     customer.setPromptText("Customer Name");
 
-        TextField plant = new TextField();
-        plant.setPromptText("Plant Name");
+    //     TextField plant = new TextField();
+    //     plant.setPromptText("Plant Name");
 
-        TextField quantity = new TextField();
-        quantity.setPromptText("Quantity");
+    //     TextField quantity = new TextField();
+    //     quantity.setPromptText("Quantity");
 
-        TextField driver = new TextField();
-        driver.setPromptText("Driver Name");
+    //     TextField driver = new TextField();
+    //     driver.setPromptText("Driver Name");
 
-        DatePicker datePicker = new DatePicker();
+    //     DatePicker datePicker = new DatePicker();
 
-        ComboBox<String> status =
-            new ComboBox<>();
+    //     ComboBox<String> status =
+    //         new ComboBox<>();
 
-        status.getItems().addAll(
-            "Pending",
-            "In Transit",
-            "Delivered",
-            "Cancelled"
-        );
+    //     status.getItems().addAll(
+    //         "Pending",
+    //         "In Transit",
+    //         "Delivered",
+    //         "Cancelled"
+    //     );
 
-        status.setValue("Pending");
+    //     status.setValue("Pending");
 
-        GridPane form = new GridPane();
+    //     GridPane form = new GridPane();
 
-        form.setHgap(12);
-        form.setVgap(12);
+    //     form.setHgap(12);
+    //     form.setVgap(12);
 
-        form.add(new Label("Customer:"), 0, 0);
-        form.add(customer, 1, 0);
+    //     form.add(new Label("Customer:"), 0, 0);
+    //     form.add(customer, 1, 0);
 
-        form.add(new Label("Plant:"), 0, 1);
-        form.add(plant, 1, 1);
+    //     form.add(new Label("Plant:"), 0, 1);
+    //     form.add(plant, 1, 1);
 
-        form.add(new Label("Quantity:"), 0, 2);
-        form.add(quantity, 1, 2);
+    //     form.add(new Label("Quantity:"), 0, 2);
+    //     form.add(quantity, 1, 2);
 
-        form.add(new Label("Driver:"), 0, 3);
-        form.add(driver, 1, 3);
+    //     form.add(new Label("Driver:"), 0, 3);
+    //     form.add(driver, 1, 3);
 
-        form.add(new Label("Delivery Date:"), 0, 4);
-        form.add(datePicker, 1, 4);
+    //     form.add(new Label("Delivery Date:"), 0, 4);
+    //     form.add(datePicker, 1, 4);
 
-        form.add(new Label("Status:"), 0, 5);
-        form.add(status, 1, 5);
+    //     form.add(new Label("Status:"), 0, 5);
+    //     form.add(status, 1, 5);
 
-        dialog.getDialogPane().setContent(form);
+    //     dialog.getDialogPane().setContent(form);
 
-        dialog.setResultConverter(button -> {
+    //     dialog.setResultConverter(button -> {
 
-            if (button == saveButton) {
+    //         if (button == saveButton) {
 
-                if (customer.getText().trim().isEmpty()
-                    || plant.getText().trim().isEmpty()
-                    || quantity.getText().trim().isEmpty()
-                    || driver.getText().trim().isEmpty()
-                    || datePicker.getValue() == null) {
+    //             if (customer.getText().trim().isEmpty()
+    //                 || plant.getText().trim().isEmpty()
+    //                 || quantity.getText().trim().isEmpty()
+    //                 || driver.getText().trim().isEmpty()
+    //                 || datePicker.getValue() == null) {
 
-                    showMessage(
-                        "Error",
-                        "Please fill all delivery details."
-                    );
+    //                 showMessage(
+    //                     "Error",
+    //                     "Please fill all delivery details."
+    //                 );
 
-                    return null;
-                }
+    //                 return null;
+    //             }
 
-                try {
+    //             try {
 
-                    int qty = Integer.parseInt(
-                        quantity.getText().trim()
-                    );
+    //                 int qty = Integer.parseInt(
+    //                     quantity.getText().trim()
+    //                 );
 
-                    if (qty <= 0) {
-                        showMessage(
-                            "Error",
-                            "Quantity must be greater than zero."
-                        );
+    //                 if (qty <= 0) {
+    //                     showMessage(
+    //                         "Error",
+    //                         "Quantity must be greater than zero."
+    //                     );
 
-                        return null;
-                    }
+    //                     return null;
+    //                 }
 
-                    return new TransportDelivery(
-                        "DEL" + (deliveries.size() + 1),
-                        customer.getText(),
-                        plant.getText(),
-                        String.valueOf(qty),
-                        driver.getText(),
-                        datePicker.getValue().toString(),
-                        status.getValue(),
-                        "Manually entered in Transport Management."
-                    );
+    //                 return new TransportDelivery(
+    //                     "DEL" + (deliveries.size() + 1),
+    //                     customer.getText(),
+    //                     plant.getText(),
+    //                     String.valueOf(qty),
+    //                     driver.getText(),
+    //                     datePicker.getValue().toString(),
+    //                     status.getValue(),
+    //                     "Manually entered in Transport Management."
+    //                 );
 
-                } catch (NumberFormatException ex) {
+    //             } catch (NumberFormatException ex) {
 
-                    showMessage(
-                        "Error",
-                        "Enter a valid quantity."
-                    );
+    //                 showMessage(
+    //                     "Error",
+    //                     "Enter a valid quantity."
+    //                 );
 
-                    return null;
-                }
-            }
+    //                 return null;
+    //             }
+    //         }
 
-            return null;
-        });
+    //         return null;
+    //     });
 
-        dialog.showAndWait().ifPresent(delivery -> {
+    //     dialog.showAndWait().ifPresent(delivery -> {
 
-            deliveries.add(delivery);
+    //         deliveries.add(delivery);
 
-            showMessage(
-                "Success",
-                "Delivery added successfully!"
-            );
+    //         showMessage(
+    //             "Success",
+    //             "Delivery added successfully!"
+    //         );
 
-            showTransportManagement();
-        });
-    });
+    //         showTransportManagement();
+    //     });
+    // });
 
 
     // DELETE DELIVERY BUTTON
 
-    Button deleteDelivery =
-        new Button("🗑 Delete Delivery");
+    // Button deleteDelivery =
+    //     new Button("🗑 Delete Delivery");
 
-    deleteDelivery.setStyle(
-        "-fx-background-color: #B83A3A;" +
-        "-fx-text-fill: white;" +
-        "-fx-padding: 10 18;" +
-        "-fx-background-radius: 7;"
-    );
+    // deleteDelivery.setStyle(
+    //     "-fx-background-color: #B83A3A;" +
+    //     "-fx-text-fill: white;" +
+    //     "-fx-padding: 10 18;" +
+    //     "-fx-background-radius: 7;"
+    // );
 
-    deleteDelivery.setOnAction(e -> {
+    // deleteDelivery.setOnAction(e -> {
 
-        TransportDelivery selected =
-            deliveryTable.getSelectionModel()
-                .getSelectedItem();
+    //     TransportDelivery selected =
+    //         deliveryTable.getSelectionModel()
+    //             .getSelectedItem();
 
-        if (selected == null) {
+    //     if (selected == null) {
 
-            showMessage(
-                "Delivery",
-                "Please select a delivery to delete."
-            );
+    //         showMessage(
+    //             "Delivery",
+    //             "Please select a delivery to delete."
+    //         );
 
-            return;
-        }
+    //         return;
+    //     }
 
-        deliveries.remove(selected);
+    //     deliveries.remove(selected);
 
-        showTransportManagement();
-    });
+    //     showTransportManagement();
+    // });
 
 
-    HBox deliveryButtons = new HBox(
-        12,
-        addDelivery,
-        deleteDelivery
-    );
+    // HBox deliveryButtons = new HBox(
+    //     12,
+    //     addDelivery,
+    //     deleteDelivery
+    // );
 
     deliveryCard.getChildren().addAll(
         deliveryHeading,
-        deliveryTable,
-        deliveryButtons
+        deliveryTable
     );
 
     content.getChildren().add(deliveryCard);
@@ -2825,6 +3234,59 @@ private void showTransportManagement() {
 
 
     // =================================
+}
+
+private void assignDriverToNursery() {
+    deliveryAssignmentController.listDeliveryPartners((partners, error) -> Platform.runLater(() -> {
+        if (error != null) {
+            showMessage("Assign Driver", error.getMessage() == null
+                ? "Could not load available delivery boys." : error.getMessage());
+            return;
+        }
+        if (partners == null || partners.isEmpty()) {
+            showMessage("Assign Driver", "No on-duty delivery boys are available.");
+            return;
+        }
+
+        Map<String, DeliveryPartner> partnerChoices = new LinkedHashMap<>();
+        for (DeliveryPartner partner : partners) {
+            String label = partner.name() + "  |  " + partner.mobile() + "  |  " + partner.id();
+            partnerChoices.put(label, partner);
+        }
+
+        ComboBox<String> partnerSelector = new ComboBox<>(
+            FXCollections.observableArrayList(partnerChoices.keySet()));
+        partnerSelector.setMaxWidth(Double.MAX_VALUE);
+        partnerSelector.setPromptText("Select delivery boy");
+        partnerSelector.getSelectionModel().selectFirst();
+
+        VBox form = new VBox(10, partnerSelector);
+        form.setPadding(new Insets(12));
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Assign Driver");
+        dialog.setHeaderText("Select a delivery boy");
+        ButtonType linkButton = new ButtonType("Assign & Notify", ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().setAll(linkButton, ButtonType.CANCEL);
+        dialog.getDialogPane().setContent(form);
+        dialog.showAndWait().ifPresent(result -> {
+            if (result != linkButton) return;
+            DeliveryPartner partner = partnerChoices.get(partnerSelector.getValue());
+            if (partner == null) {
+                showMessage("Assign Driver", "Select a delivery boy first.");
+                return;
+            }
+            deliveryAssignmentController.linkPartnerToNursery(
+                nurseryUid, partner.id(), (saved, saveError) ->
+                    Platform.runLater(() -> {
+                        if (saveError != null || !Boolean.TRUE.equals(saved)) {
+                            showMessage("Assign Driver", saveError == null
+                                ? "The driver could not be linked." : saveError.getMessage());
+                            return;
+                        }
+                    }));
+        });
+    }));
 }
 
 // TRANSPORT STATISTICS CARD
@@ -2867,27 +3329,49 @@ private Label addTransportStat(
 }
 
 private void startTransportAssignmentsListener() {
-    if (transportAssignmentsRegistration != null) return;
-    long generation = ++transportListenerGeneration;
-    try {
-        transportAssignmentsRegistration = deliveryAssignmentController.listenToAllAssignments(
-            records -> Platform.runLater(() -> {
-                if (generation == transportListenerGeneration) {
-                    applyTransportAssignments(records);
-                }
-            }),
-            error -> Platform.runLater(() -> {
-                if (generation == transportListenerGeneration) {
-                    showMessage("Transport Management",
-                        "Could not load live delivery assignments. "
-                        + (error.getMessage() == null ? "" : error.getMessage()));
-                }
-            })
-        );
-    } catch (RuntimeException error) {
-        if (generation == transportListenerGeneration) {
-            showMessage("Transport Management", error.getMessage() == null
-                ? "Could not connect to Firestore delivery assignments." : error.getMessage());
+    long generation = transportListenerGeneration;
+    if (transportAssignmentsRegistration == null) {
+        try {
+            transportAssignmentsRegistration = deliveryAssignmentController.listenToAllAssignments(
+                records -> Platform.runLater(() -> {
+                    if (generation == transportListenerGeneration) {
+                        applyTransportAssignments(records);
+                    }
+                }),
+                error -> Platform.runLater(() -> {
+                    if (generation == transportListenerGeneration) {
+                        showMessage("Transport Management",
+                            "Could not load live delivery assignments. "
+                            + (error.getMessage() == null ? "" : error.getMessage()));
+                    }
+                })
+            );
+        } catch (RuntimeException error) {
+            if (generation == transportListenerGeneration) {
+                showMessage("Transport Management", error.getMessage() == null
+                    ? "Could not connect to Firestore delivery assignments." : error.getMessage());
+            }
+        }
+    }
+    if (transportNurseryPartnerRegistration == null) {
+        try {
+            transportNurseryPartnerRegistration =
+                deliveryAssignmentController.listenToNurseryLinkedPartner(
+                    nurseryUid,
+                    partner -> Platform.runLater(() -> {
+                        if (generation != transportListenerGeneration) return;
+                        transportNurseryPartner = partner;
+                        refreshTransportDrivers();
+                    }),
+                    error -> Platform.runLater(() -> {
+                        if (generation == transportListenerGeneration) {
+                            showMessage("Driver Management", error.getMessage() == null
+                                ? "Could not load the nursery's linked driver." : error.getMessage());
+                        }
+                    }));
+        } catch (RuntimeException error) {
+            showMessage("Driver Management", error.getMessage() == null
+                ? "Could not connect to the nursery's linked driver." : error.getMessage());
         }
     }
 }
@@ -2898,6 +3382,11 @@ private void stopTransportAssignmentsListener() {
         transportAssignmentsRegistration.remove();
         transportAssignmentsRegistration = null;
     }
+    if (transportNurseryPartnerRegistration != null) {
+        transportNurseryPartnerRegistration.remove();
+        transportNurseryPartnerRegistration = null;
+    }
+    transportNurseryPartner = null;
     for (ListenerRegistration listener : transportPartnerProfileListeners.values()) {
         listener.remove();
     }
@@ -3051,6 +3540,18 @@ private void refreshTransportDrivers() {
         if (duty.isBlank()) duty = transportStatus(assignment);
         rows.add(new String[]{partnerId, name, mobile, vehicle, duty});
     }
+    if (transportNurseryPartner != null
+            && !partners.containsKey(transportNurseryPartner.id())) {
+        rows.add(new String[]{
+            transportNurseryPartner.id(),
+            transportNurseryPartner.name().isBlank()
+                ? "Not provided" : transportNurseryPartner.name(),
+            transportNurseryPartner.mobile().isBlank()
+                ? "Not provided" : transportNurseryPartner.mobile(),
+            "Not provided",
+            "Linked to nursery"
+        });
+    }
     transportDrivers.setAll(rows);
 }
 
@@ -3184,459 +3685,309 @@ private static class TransportDelivery {
 // COMMUNICATION HUB - NURSERY & FARMER
 // =============================================
 
-private void showCommunicationHub() {
+// private void showCommunicationHub() {
 
-    content.getChildren().clear();
-    content.setSpacing(15);
-    content.setPadding(new Insets(18));
+//     content.getChildren().clear();
+//     content.setSpacing(15);
+//     content.setPadding(new Insets(18));
 
-    // PAGE HEADING
-    addPageHeading(
-        "💬 Communication Hub",
-        "Connect and communicate with your farmers."
-    );
+//     // PAGE HEADING
+//     addPageHeading(
+//         "💬 Communication Hub",
+//         "Connect and communicate with your farmers."
+//     );
 
-    // MAIN CONTAINER
-    HBox mainContainer = new HBox(15);
-    mainContainer.setPadding(new Insets(10));
-    mainContainer.setMinHeight(570);
-    mainContainer.setPrefHeight(650);
-    mainContainer.setMaxWidth(Double.MAX_VALUE);
+//     // MAIN CONTAINER
+//     HBox mainContainer = new HBox(15);
+//     mainContainer.setPadding(new Insets(10));
+//     mainContainer.setMinHeight(570);
+//     mainContainer.setPrefHeight(650);
+//     mainContainer.setMaxWidth(Double.MAX_VALUE);
 
-    // =====================================
-    // LEFT SIDE - FARMER CONTACTS
-    // =====================================
+//     // =====================================
+//     // LEFT SIDE - FARMER CONTACTS
+//     // =====================================
 
-    VBox contactsPanel = new VBox(12);
-    contactsPanel.setPadding(new Insets(18));
-    contactsPanel.setPrefWidth(300);
-    contactsPanel.setMinWidth(260);
-    contactsPanel.setMaxWidth(320);
-    contactsPanel.setStyle(KrushiNextTheme.CARD_STYLE);
+//     VBox contactsPanel = new VBox(12);
+//     contactsPanel.setPadding(new Insets(18));
+//     contactsPanel.setPrefWidth(300);
+//     contactsPanel.setMinWidth(260);
+//     contactsPanel.setMaxWidth(320);
+//     contactsPanel.setStyle(KrushiNextTheme.CARD_STYLE);
 
-    Label contactsHeading = new Label("Farmers");
-    contactsHeading.setFont(
-        Font.font("Arial", FontWeight.BOLD, 20)
-    );
+//     Label contactsHeading = new Label("Farmers");
+//     contactsHeading.setFont(
+//         Font.font("Arial", FontWeight.BOLD, 20)
+//     );
 
-    TextField searchField = new TextField();
-    searchField.setPromptText("Search farmer...");
+//     TextField searchField = new TextField();
+//     searchField.setPromptText("Search farmer...");
 
-    VBox farmerList = new VBox(8);
+//     VBox farmerList = new VBox(8);
 
-    String[][] farmers = {
-        {"Rahul Patil", "Pune", "Online"},
-        {"Sneha Kulkarni", "Nashik", "Offline"},
-        {"Amit Sharma", "Satara", "Online"},
-        {"Priya Deshmukh", "Mumbai", "Offline"},
-        {"Rohan Joshi", "Kolhapur", "Online"}
-    };
+//     String[][] farmers = {
+//         {"Rahul Patil", "Pune", "Online"},
+//         {"Sneha Kulkarni", "Nashik", "Offline"},
+//         {"Amit Sharma", "Satara", "Online"},
+//         {"Priya Deshmukh", "Mumbai", "Offline"},
+//         {"Rohan Joshi", "Kolhapur", "Online"}
+//     };
 
-    Label selectedFarmer = new Label("Rahul Patil");
+//     Label selectedFarmer = new Label("Rahul Patil");
 
-    VBox messagesBox = new VBox(12);
-    messagesBox.setPadding(new Insets(15));
+//     VBox messagesBox = new VBox(12);
+//     messagesBox.setPadding(new Insets(15));
 
-    Label chatTitle = new Label("Rahul Patil");
-    chatTitle.setFont(
-        Font.font("Arial", FontWeight.BOLD, 19)
-    );
+//     Label chatTitle = new Label("Rahul Patil");
+//     chatTitle.setFont(
+//         Font.font("Arial", FontWeight.BOLD, 19)
+//     );
 
-    Label chatSubtitle = new Label("Farmer • Pune");
+//     Label chatSubtitle = new Label("Farmer • Pune");
 
-    Runnable showDemoMessages = () -> {
+//     Runnable showDemoMessages = () -> {
 
-        messagesBox.getChildren().clear();
+//         messagesBox.getChildren().clear();
 
-        Label received = new Label(
-            "Hello, I want information about your plants."
-        );
-        received.setWrapText(true);
-        received.setMaxWidth(300);
-        received.setPadding(new Insets(12));
-        received.setStyle(
-            "-fx-background-color: #DDF4D9;" +
-            "-fx-background-radius: 12;"
-        );
+//         Label received = new Label(
+//             "Hello, I want information about your plants."
+//         );
+//         received.setWrapText(true);
+//         received.setMaxWidth(300);
+//         received.setPadding(new Insets(12));
+//         received.setStyle(
+//             "-fx-background-color: #DDF4D9;" +
+//             "-fx-background-radius: 12;"
+//         );
 
-        Label sent = new Label(
-            "Sure! Please tell me which plant you are interested in."
-        );
-        sent.setWrapText(true);
-        sent.setMaxWidth(300);
-        sent.setPadding(new Insets(12));
-        sent.setStyle(
-            "-fx-background-color: #C8EBCB;" +
-            "-fx-background-radius: 12;"
-        );
+//         Label sent = new Label(
+//             "Sure! Please tell me which plant you are interested in."
+//         );
+//         sent.setWrapText(true);
+//         sent.setMaxWidth(300);
+//         sent.setPadding(new Insets(12));
+//         sent.setStyle(
+//             "-fx-background-color: #C8EBCB;" +
+//             "-fx-background-radius: 12;"
+//         );
 
-        HBox receivedBox = new HBox(received);
-        receivedBox.setAlignment(Pos.CENTER_LEFT);
+//         HBox receivedBox = new HBox(received);
+//         receivedBox.setAlignment(Pos.CENTER_LEFT);
 
-        HBox sentBox = new HBox(sent);
-        sentBox.setAlignment(Pos.CENTER_RIGHT);
+//         HBox sentBox = new HBox(sent);
+//         sentBox.setAlignment(Pos.CENTER_RIGHT);
 
-        messagesBox.getChildren().addAll(
-            receivedBox,
-            sentBox
-        );
-    };
+//         messagesBox.getChildren().addAll(
+//             receivedBox,
+//             sentBox
+//         );
+//     };
 
-    for (String[] farmer : farmers) {
+//     for (String[] farmer : farmers) {
 
-        Button farmerButton = new Button(
-            "👤  " + farmer[0] +
-            "\n      " + farmer[1] +
-            " • " + farmer[2]
-        );
+//         Button farmerButton = new Button(
+//             "👤  " + farmer[0] +
+//             "\n      " + farmer[1] +
+//             " • " + farmer[2]
+//         );
 
-        farmerButton.setMaxWidth(Double.MAX_VALUE);
-        farmerButton.setMinHeight(65);
-        farmerButton.setAlignment(Pos.CENTER_LEFT);
-        farmerButton.setWrapText(true);
+//         farmerButton.setMaxWidth(Double.MAX_VALUE);
+//         farmerButton.setMinHeight(65);
+//         farmerButton.setAlignment(Pos.CENTER_LEFT);
+//         farmerButton.setWrapText(true);
 
-        farmerButton.setOnAction(e -> {
+//         farmerButton.setOnAction(e -> {
 
-            selectedFarmer.setText(farmer[0]);
-            chatTitle.setText(farmer[0]);
-            chatSubtitle.setText(
-                "Farmer • " + farmer[1] +
-                " • " + farmer[2]
-            );
+//             selectedFarmer.setText(farmer[0]);
+//             chatTitle.setText(farmer[0]);
+//             chatSubtitle.setText(
+//                 "Farmer • " + farmer[1] +
+//                 " • " + farmer[2]
+//             );
 
-            showDemoMessages.run();
-        });
+//             showDemoMessages.run();
+//         });
 
-        searchField.textProperty().addListener(
-            (obs, oldValue, newValue) -> {
+//         searchField.textProperty().addListener(
+//             (obs, oldValue, newValue) -> {
 
-                boolean matches =
-                    farmer[0].toLowerCase().contains(
-                        newValue.toLowerCase()
-                    );
+//                 boolean matches =
+//                     farmer[0].toLowerCase().contains(
+//                         newValue.toLowerCase()
+//                     );
 
-                farmerButton.setVisible(matches);
-                farmerButton.setManaged(matches);
-            }
-        );
+//                 farmerButton.setVisible(matches);
+//                 farmerButton.setManaged(matches);
+//             }
+//         );
 
-        farmerList.getChildren().add(farmerButton);
-    }
+//         farmerList.getChildren().add(farmerButton);
+//     }
 
-    ScrollPane contactsScroll = new ScrollPane(farmerList);
-    contactsScroll.setFitToWidth(true);
-    contactsScroll.setHbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-    );
-    contactsScroll.setVbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-    );
+//     ScrollPane contactsScroll = new ScrollPane(farmerList);
+//     contactsScroll.setFitToWidth(true);
+//     contactsScroll.setHbarPolicy(
+//         ScrollPane.ScrollBarPolicy.NEVER
+//     );
+//     contactsScroll.setVbarPolicy(
+//         ScrollPane.ScrollBarPolicy.NEVER
+//     );
 
-    VBox.setVgrow(contactsScroll, Priority.ALWAYS);
+//     VBox.setVgrow(contactsScroll, Priority.ALWAYS);
 
-    contactsPanel.getChildren().addAll(
-        contactsHeading,
-        searchField,
-        contactsScroll
-    );
+//     contactsPanel.getChildren().addAll(
+//         contactsHeading,
+//         searchField,
+//         contactsScroll
+//     );
 
     // =====================================
     // RIGHT SIDE - CHAT WINDOW
     // =====================================
 
-    VBox chatPanel = new VBox(12);
-    chatPanel.setPadding(new Insets(18));
-    chatPanel.setStyle(KrushiNextTheme.CARD_STYLE);
-    HBox.setHgrow(chatPanel, Priority.ALWAYS);
+    // VBox chatPanel = new VBox(12);
+    // chatPanel.setPadding(new Insets(18));
+    // chatPanel.setStyle(KrushiNextTheme.CARD_STYLE);
+    // HBox.setHgrow(chatPanel, Priority.ALWAYS);
 
-    // CHAT HEADER
-    HBox chatHeader = new HBox(12);
-    chatHeader.setAlignment(Pos.CENTER_LEFT);
+    // // CHAT HEADER
+    // HBox chatHeader = new HBox(12);
+    // chatHeader.setAlignment(Pos.CENTER_LEFT);
 
-    VBox farmerDetails = new VBox(5);
-    farmerDetails.getChildren().addAll(
-        chatTitle,
-        chatSubtitle
-    );
+    // VBox farmerDetails = new VBox(5);
+    // farmerDetails.getChildren().addAll(
+    //     chatTitle,
+    //     chatSubtitle
+    // );
 
-    Region headerSpacer = new Region();
-    HBox.setHgrow(headerSpacer, Priority.ALWAYS);
+    // Region headerSpacer = new Region();
+    // HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
-    // AUDIO CALL
-    Button audioCallButton = new Button("📞 Audio Call");
+    // // AUDIO CALL
+    // Button audioCallButton = new Button("📞 Audio Call");
 
-    audioCallButton.setOnAction(e -> {
-        new Alert(
-            Alert.AlertType.INFORMATION,
-            "Audio calling will be connected in the next implementation."
-        ).showAndWait();
-    });
+    // audioCallButton.setOnAction(e -> {
+    //     new Alert(
+    //         Alert.AlertType.INFORMATION,
+    //         "Audio calling will be connected in the next implementation."
+    //     ).showAndWait();
+    // });
 
-    // VIDEO CALL
-    Button videoCallButton = new Button("🎥 Video Call");
+    // // VIDEO CALL
+    // Button videoCallButton = new Button("🎥 Video Call");
 
-    videoCallButton.setOnAction(e -> {
-        new Alert(
-            Alert.AlertType.INFORMATION,
-            "Video calling will be connected in the next implementation."
-        ).showAndWait();
-    });
+    // videoCallButton.setOnAction(e -> {
+    //     new Alert(
+    //         Alert.AlertType.INFORMATION,
+    //         "Video calling will be connected in the next implementation."
+    //     ).showAndWait();
+    // });
 
-    chatHeader.getChildren().addAll(
-        farmerDetails,
-        headerSpacer,
-        audioCallButton,
-        videoCallButton
-    );
+    // chatHeader.getChildren().addAll(
+    //     farmerDetails,
+    //     headerSpacer,
+    //     audioCallButton,
+    //     videoCallButton
+    // );
 
-    // MESSAGES AREA
-    ScrollPane messageScroll = new ScrollPane(messagesBox);
+    // // MESSAGES AREA
+   // ScrollPane messageScroll = new ScrollPane(messagesBox);
 
-    messageScroll.setFitToWidth(true);
-    messageScroll.setHbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-    );
-    messageScroll.setVbarPolicy(
-        ScrollPane.ScrollBarPolicy.NEVER
-    );
-    messageScroll.setPannable(true);
-    messageScroll.setStyle(
-        "-fx-background: transparent;" +
-        "-fx-background-color: transparent;"
-    );
+    // messageScroll.setFitToWidth(true);
+    // messageScroll.setHbarPolicy(
+    //     ScrollPane.ScrollBarPolicy.NEVER
+    // );
+    // messageScroll.setVbarPolicy(
+    //     ScrollPane.ScrollBarPolicy.NEVER
+    // );
+    // messageScroll.setPannable(true);
+    // messageScroll.setStyle(
+    //     "-fx-background: transparent;" +
+    //     "-fx-background-color: transparent;"
+    // );
 
-    VBox.setVgrow(messageScroll, Priority.ALWAYS);
+    // VBox.setVgrow(messageScroll, Priority.ALWAYS);
 
-    showDemoMessages.run();
+    // // showDemoMessages.run();
 
-    // MESSAGE INPUT
-    TextField messageInput = new TextField();
-    messageInput.setPromptText("Type a message...");
-    HBox.setHgrow(messageInput, Priority.ALWAYS);
+    // // MESSAGE INPUT
+    // TextField messageInput = new TextField();
+    // messageInput.setPromptText("Type a message...");
+    // HBox.setHgrow(messageInput, Priority.ALWAYS);
 
-    Button attachmentButton = new Button("📎");
+    // Button attachmentButton = new Button("📎");
 
-    attachmentButton.setOnAction(e -> {
-        new Alert(
-            Alert.AlertType.INFORMATION,
-            "File sharing will be added in the next implementation."
-        ).showAndWait();
-    });
+    // attachmentButton.setOnAction(e -> {
+    //     new Alert(
+    //         Alert.AlertType.INFORMATION,
+    //         "File sharing will be added in the next implementation."
+    //     ).showAndWait();
+    // });
 
-    Button sendButton = new Button("➤ Send");
+    // Button sendButton = new Button("➤ Send");
 
-    Runnable sendMessage = () -> {
+    // Runnable sendMessage = () -> {
 
-        String message = messageInput.getText().trim();
+    //     String message = messageInput.getText().trim();
 
-        if (message.isEmpty()) {
-            return;
-        }
+    //     if (message.isEmpty()) {
+    //         return;
+    //     }
 
-        Label sentMessage = new Label(message);
-        sentMessage.setWrapText(true);
-        sentMessage.setMaxWidth(350);
-        sentMessage.setPadding(new Insets(12));
-        sentMessage.setStyle(
-            "-fx-background-color: #C8EBCB;" +
-            "-fx-background-radius: 12;"
-        );
+    //     Label sentMessage = new Label(message);
+    //     sentMessage.setWrapText(true);
+    //     sentMessage.setMaxWidth(350);
+    //     sentMessage.setPadding(new Insets(12));
+    //     sentMessage.setStyle(
+    //         "-fx-background-color: #C8EBCB;" +
+    //         "-fx-background-radius: 12;"
+    //     );
 
-        HBox messageRow = new HBox(sentMessage);
-        messageRow.setAlignment(Pos.CENTER_RIGHT);
+    //     HBox messageRow = new HBox(sentMessage);
+    //     messageRow.setAlignment(Pos.CENTER_RIGHT);
 
-        messagesBox.getChildren().add(messageRow);
+    //     messagesBox.getChildren().add(messageRow);
 
-        messageInput.clear();
+    //     messageInput.clear();
 
-        messageScroll.setVvalue(1.0);
-    };
+    //     messageScroll.setVvalue(1.0);
+    // };
 
-    sendButton.setOnAction(e -> sendMessage.run());
+    // sendButton.setOnAction(e -> sendMessage.run());
 
-    messageInput.setOnAction(e -> sendMessage.run());
+    // messageInput.setOnAction(e -> sendMessage.run());
 
-    HBox messageBar = new HBox(
-        10,
-        attachmentButton,
-        messageInput,
-        sendButton
-    );
+    // HBox messageBar = new HBox(
+    //     10,
+    //     attachmentButton,
+    //     messageInput,
+    //     sendButton
+    // );
 
-    messageBar.setAlignment(Pos.CENTER);
+//     messageBar.setAlignment(Pos.CENTER);
 
-    chatPanel.getChildren().addAll(
-        chatHeader,
-        new Separator(),
-        messageScroll,
-        new Separator(),
-        messageBar
-    );
+//     chatPanel.getChildren().addAll(
+//         chatHeader,
+//         new Separator(),
+//         messageScroll,
+//         new Separator(),
+//         messageBar
+//     );
 
-    mainContainer.getChildren().addAll(
-        contactsPanel,
-        chatPanel
-    );
+//     mainContainer.getChildren().addAll(
+//         contactsPanel,
+//         chatPanel
+//     );
 
-    content.getChildren().add(mainContainer);
-}
+//     content.getChildren().add(mainContainer);
+// }
 
 
-    // ==========================================
-// CUSTOMER RATINGS & NURSERY REPORTS
-// ==========================================
-
-private void showRatingAndReportPage() {
-    content.getChildren().clear();
-    addPageHeading("Customer Ratings & Nursery Reports", "Monitor customer feedback, nursery performance and business growth.");
-    Button backButton = new Button("Back to Dashboard");
-    backButton.setStyle("-fx-background-color: " + natureGreen + ";-fx-text-fill: white;-fx-font-weight: bold;-fx-padding: 10 18;-fx-background-radius: 8;-fx-cursor: hand;");
-    backButton.setOnAction(e -> showDashboard());
-    content.getChildren().add(backButton);
-
-    Label ratingHeading = sectionHeading("Customer Ratings");
-    GridPane ratingGrid = new GridPane();
-    ratingGrid.setHgap(15);
-    ratingGrid.setVgap(15);
-    VBox averageCard = new VBox(10);
-    averageCard.setPadding(new Insets(20));
-    averageCard.setStyle(cardStyle());
-    applyCardHover(averageCard);
-    nurseryAverageRatingValue = new Label("No reviews yet");
-    nurseryAverageRatingValue.setStyle("-fx-font-size: 27px;-fx-font-weight: bold;-fx-text-fill: " + natureGreen + ";");
-    averageCard.getChildren().addAll(new Label("Average Rating"), nurseryAverageRatingValue);
-    VBox totalReviewsCard = new VBox(10);
-    totalReviewsCard.setPadding(new Insets(20));
-    totalReviewsCard.setStyle(cardStyle());
-    applyCardHover(totalReviewsCard);
-    nurseryReviewCountValue = new Label("0");
-    nurseryReviewCountValue.setStyle("-fx-font-size: 27px;-fx-font-weight: bold;-fx-text-fill: " + natureGreen + ";");
-    totalReviewsCard.getChildren().addAll(new Label("Total Reviews"), nurseryReviewCountValue);
-    VBox positiveCard = new VBox(10);
-    positiveCard.setPadding(new Insets(20));
-    positiveCard.setStyle(cardStyle());
-    applyCardHover(positiveCard);
-    nurseryPositiveReviewValue = new Label("0%");
-    nurseryPositiveReviewValue.setStyle("-fx-font-size: 27px;-fx-font-weight: bold;-fx-text-fill: " + natureGreen + ";");
-    positiveCard.getChildren().addAll(new Label("Positive Reviews"), nurseryPositiveReviewValue);
-    ratingGrid.add(averageCard, 0, 0);
-    ratingGrid.add(totalReviewsCard, 1, 0);
-    ratingGrid.add(positiveCard, 2, 0);
-
-    Label feedbackHeading = sectionHeading("Crop Feedback");
-    nurseryFeedbackTable = new TableView<>();
-    TableColumn<CropFeedbackModel, String> cropColumn = new TableColumn<>("Crop");
-    cropColumn.setCellValueFactory(data -> new SimpleStringProperty(data.getValue().getCropName()));
-    cropColumn.setCellFactory(column -> new TableCell<>() {
-        private final ImageView imageView = new ImageView();
-        private final Label cropName = new Label();
-        private final HBox row = new HBox(8, imageView, cropName);
-        {
-            imageView.setFitWidth(42);
-            imageView.setFitHeight(42);
-            imageView.setPreserveRatio(true);
-            row.setAlignment(Pos.CENTER_LEFT);
-        }
-        @Override protected void updateItem(String value, boolean empty) {
-            super.updateItem(value, empty);
-            if (empty || getIndex() < 0 || getIndex() >= nurseryFeedbackTable.getItems().size()) {
-                setGraphic(null);
-                return;
-            }
-            CropFeedbackModel review = nurseryFeedbackTable.getItems().get(getIndex());
-            cropName.setText(safeFeedbackText(value));
-            String imageUrl = review.getCropImageUrl();
-            imageView.setImage(imageUrl == null || imageUrl.isBlank() ? null : new Image(imageUrl, 42, 42, true, true, true));
-            setGraphic(row);
-        }
-    });
-    TableColumn<CropFeedbackModel, String> cropSummaryColumn = new TableColumn<>("Crop Average / Reviews");
-    cropSummaryColumn.setCellValueFactory(data -> new SimpleStringProperty(String.format(Locale.ROOT, "%.1f / 5 (%d)", averageForCrop(data.getValue().getCropId()), countForCrop(data.getValue().getCropId()))));
-    TableColumn<CropFeedbackModel, String> farmerColumn = new TableColumn<>("Farmer");
-    farmerColumn.setCellValueFactory(data -> new SimpleStringProperty(safeFeedbackText(data.getValue().getFarmerName())));
-    TableColumn<CropFeedbackModel, String> orderColumn = new TableColumn<>("Order ID");
-    orderColumn.setCellValueFactory(data -> new SimpleStringProperty(safeFeedbackText(data.getValue().getOrderId())));
-    TableColumn<CropFeedbackModel, String> ratingColumn = new TableColumn<>("Rating");
-    ratingColumn.setCellValueFactory(data -> new SimpleStringProperty(feedbackStars(data.getValue().getRating())));
-    TableColumn<CropFeedbackModel, String> feedbackColumn = new TableColumn<>("Feedback");
-    feedbackColumn.setCellValueFactory(data -> new SimpleStringProperty(safeFeedbackText(data.getValue().getFeedback())));
-    TableColumn<CropFeedbackModel, String> dateColumn = new TableColumn<>("Date");
-    dateColumn.setCellValueFactory(data -> new SimpleStringProperty(formatFeedbackDate(data.getValue())));
-    nurseryFeedbackTable.getColumns().addAll(cropColumn, cropSummaryColumn, farmerColumn, orderColumn, ratingColumn, feedbackColumn, dateColumn);
-    nurseryFeedbackTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-    nurseryFeedbackTable.setPrefHeight(230);
-    nurseryFeedbackTable.setPlaceholder(new Label("No farmer crop feedback yet."));
-    content.getChildren().addAll(ratingHeading, ratingGrid, feedbackHeading, nurseryFeedbackTable);
-    startNurseryFeedbackListener();
-}
-
-private double averageForCrop(String cropId) {
-    return nurseryCropFeedback.stream().filter(review -> cropId != null && cropId.equals(review.getCropId())).mapToInt(CropFeedbackModel::getRating).average().orElse(0.0);
-}
-private long countForCrop(String cropId) {
-    return nurseryCropFeedback.stream().filter(review -> cropId != null && cropId.equals(review.getCropId())).count();
-}
-private static String feedbackStars(int rating) {
-    return "★".repeat(Math.max(0, Math.min(5, rating))) + "☆".repeat(Math.max(0, 5 - rating));
-}
-private static String safeFeedbackText(String value) {
-    return value == null || value.isBlank() ? "—" : value;
-}
-private static String formatFeedbackDate(CropFeedbackModel review) {
-    if (review.getCreatedAt() == null) return "—";
-    return DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.getDefault()).withZone(ZoneId.systemDefault()).format(review.getCreatedAt().toDate().toInstant());
-}
-private void startNurseryFeedbackListener() {
-    if (nurseryFeedbackRegistration != null) {
-        renderNurseryFeedback();
-        return;
-    }
-    if (nurseryUid == null || nurseryUid.isBlank()) {
-        if (primaryStage != null) showMessage("Ratings unavailable", "The signed-in nursery ID is unavailable.");
-        return;
-    }
-    long generation = ++nurseryFeedbackGeneration;
-    nurseryFeedbackRegistration = cropFeedbackController.listenToNurseryFeedback(nurseryUid, reviews -> Platform.runLater(() -> {
-        if (generation != nurseryFeedbackGeneration) return;
-        nurseryCropFeedback = new ArrayList<>(reviews);
-        renderNurseryFeedback();
-    }), error -> Platform.runLater(() -> {
-        if (generation == nurseryFeedbackGeneration && primaryStage != null) {
-            showMessage("Ratings unavailable", error.getMessage() == null ? "Could not load crop feedback." : error.getMessage());
-        }
-    }));
-}
-
-private void renderNurseryFeedback() {
-    int count = nurseryCropFeedback.size();
-    double average = nurseryCropFeedback.stream().mapToInt(CropFeedbackModel::getRating).average().orElse(0.0);
-    long positive = nurseryCropFeedback.stream().filter(review -> review.getRating() >= 4).count();
-    String averageText = count == 0 ? "No reviews yet" : String.format(Locale.ROOT, "%.1f / 5", average);
-    String countText = Integer.toString(count);
-    String positiveText = count == 0 ? "0%" : String.format(Locale.ROOT, "%.0f%%", positive * 100.0 / count);
-    if (nurseryAverageRatingValue != null) nurseryAverageRatingValue.setText(averageText);
-    if (nurseryReviewCountValue != null) nurseryReviewCountValue.setText(countText);
-    if (nurseryPositiveReviewValue != null) nurseryPositiveReviewValue.setText(positiveText);
-    if (dashboardAverageRatingValue != null) dashboardAverageRatingValue.setText(count == 0 ? "No reviews" : "☆  " + averageText);
-    if (dashboardReviewCountValue != null) dashboardReviewCountValue.setText(countText);
-    if (dashboardPositiveReviewValue != null) dashboardPositiveReviewValue.setText(positiveText);
-    if (nurseryFeedbackTable != null) {
-        nurseryFeedbackTable.setItems(FXCollections.observableArrayList(nurseryCropFeedback));
-        nurseryFeedbackTable.refresh();
-    }
-}
-private void stopNurseryFeedbackListener() {
-    nurseryFeedbackGeneration++;
-    if (nurseryFeedbackRegistration != null) {
-        nurseryFeedbackRegistration.remove();
-        nurseryFeedbackRegistration = null;
-    }
-}
 // ================= SETTINGS =================
 private void showSettings() {
 
     content.getChildren().clear();
-    
+
 
     addPageHeading(
         "⚙ Settings",
@@ -3645,10 +3996,10 @@ private void showSettings() {
 
     // BACK TO DASHBOARD BUTTON
 
-Button backButton = new Button("← Back to Dashboard");
+Button backButton = actionButton("\u2190", this::showDashboard);
 
 backButton.setStyle(
-    "-fx-background-color: #004D20;" +
+    "-fx-background-color: " + forestGreen + ";" +
     "-fx-text-fill: white;" +
     "-fx-font-size: 13px;" +
     "-fx-font-weight: bold;" +
@@ -3990,63 +4341,51 @@ private void addNavButton(
 }
 
     private HBox createHeader() {
-
-        HBox header = new HBox(15);
-
-        header.setPadding(
-            new Insets(15, 25, 15, 25)
-        );
-
+        HBox header = new HBox(18);
+        header.setPadding(new Insets(15, 25, 15, 25));
         header.setAlignment(Pos.CENTER_LEFT);
-
         header.setMinHeight(75);
         header.setPrefHeight(75);
-
-        // Shared Farmer Dashboard header gradient.
         KrushiNextTheme.applyHeader(header);
 
         Label heading = new Label("Nursery Dashboard");
-
         heading.setFont(Font.font("Arial", 20));
         heading.setTextFill(Color.WHITE);
 
-        dateLabel = new Label();
-
-        dateLabel.setFont(Font.font("Arial", 12));
-        dateLabel.setTextFill(Color.WHITE);
-
-        timeLabel = new Label();
-
-        timeLabel.setFont(Font.font("Arial", 14));
-        timeLabel.setTextFill(Color.web(lightGreen));
-
-        timeLabel.setStyle("-fx-font-weight: bold;");
-
-        VBox dateTimeBox = new VBox(
-            4, dateLabel, timeLabel
-        );
-
-        dateTimeBox.setAlignment(Pos.CENTER_RIGHT);
-
         Region spacer = new Region();
-
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Button notificationButton =
-            new Button("🔔 3");
+        SVGPath bellIcon = new SVGPath();
+        bellIcon.setContent(
+            "M12 2C9.24 2 7 4.24 7 7V11.5C7 13.43 6.21 15.17 5 16.5V18H19V16.5C17.79 15.17 17 13.43 17 11.5V7C17 4.24 14.76 2 12 2ZM10 20C10 21.1 10.9 22 12 22C13.1 22 14 21.1 14 20H10Z"
+        );
+        bellIcon.setFill(Color.WHITE);
 
-        notificationButton.setStyle(
-            "-fx-background-color: " + natureGreen + ";" +
-            "-fx-text-fill: white;" +
-            "-fx-padding: 10 15;"
+        Button notification = new Button();
+        notification.setGraphic(bellIcon);
+        notification.setStyle("-fx-background-color: transparent; -fx-cursor: hand;");
+        notification.setAccessibleText("Open notifications");
+        notification.setOnAction(e -> showNotifications());
+
+        nurseryNotificationBadge = new Label("0");
+        nurseryNotificationBadge.setVisible(false);
+        nurseryNotificationBadge.setStyle(
+            "-fx-background-color: " + KrushiNextTheme.ERROR_RED + ";" +
+            "-fx-text-fill: " + KrushiNextTheme.WHITE + ";" +
+            "-fx-font-size: 11px;" +
+            "-fx-font-weight: bold;" +
+            "-fx-background-radius: 20;" +
+            "-fx-padding: 3 6 3 6;"
         );
 
-        notificationButton.setOnAction(e ->
-            showMessage("Notifications", "You have 3 notifications.")
-        );
+        StackPane notificationBox = new StackPane(notification, nurseryNotificationBadge);
+        StackPane.setAlignment(nurseryNotificationBadge, Pos.TOP_RIGHT);
+        nurseryNotificationBadge.setTranslateX(5);
+        nurseryNotificationBadge.setTranslateY(-5);
+        notificationBox.setMinSize(40, 40);
+        notificationBox.setPrefSize(40, 40);
 
         Button addProduct = new Button("+ Add Product");
-
         addProduct.setStyle(
             "-fx-background-color: " + lightGreen + ";" +
             "-fx-text-fill: " + darkGreen + ";" +
@@ -4054,25 +4393,9 @@ private void addNavButton(
             "-fx-padding: 10 18;" +
             "-fx-cursor: hand;"
         );
+        addProduct.setOnAction(e -> showAddProductDialog());
 
-        addProduct.setOnAction(e ->
-            showAddProductDialog()
-        );
-
-        Label nurseryName =
-            new Label("Sahyadri Agro Nursery");
-
-        nurseryName.setTextFill(Color.WHITE);
-        nurseryName.setFont(Font.font("Arial", 13));
-
-        header.getChildren().addAll(
-            heading,
-            spacer,
-            dateTimeBox,
-            notificationButton,
-            addProduct
-        );
-
+        header.getChildren().addAll(heading, spacer, notificationBox, addProduct);
         return header;
     }
 
@@ -4135,6 +4458,9 @@ private void addNavButton(
         stopSalesAnalyticsListener();
 
         content.getChildren().clear();
+        content.setPadding(new Insets(22));
+        content.setSpacing(18);
+        productCountText = readDashboardCacheValue("availableProducts", "0");
 
         addPageHeading(
             "Nursery & Supplier Dashboard",
@@ -4143,8 +4469,8 @@ private void addNavButton(
 
         GridPane stats = new GridPane();
 
-        stats.setHgap(15);
-        stats.setVgap(15);
+        stats.setHgap(18);
+        stats.setVgap(18);
         stats.setMaxHeight(Region.USE_PREF_SIZE);
 
         for (int i = 0; i < 3; i++) {
@@ -4160,71 +4486,56 @@ private void addNavButton(
         availableProductsValue = addStatCard(stats, "Available Product",
             productCountText, 0, 0);
         totalProductsValue = addStatCard(stats, "Total Product",
-            "Loading…", 1, 0);
+            readDashboardCacheValue("totalProducts", "0"), 1, 0);
         startProductCountListener();
 
-        totalOrdersValue = addStatCard(stats, "Total Orders", "Loading…", 2, 0);
+        totalOrdersValue = addStatCard(stats, "Total Orders", readDashboardCacheValue("totalOrders", "0"), 2, 0);
 
         monthlySalesValue = addStatCard(stats, "Monthly Sales",
-            "Loading…", 0, 1);
+            readDashboardCacheValue("monthlySales", formatRupees(BigDecimal.ZERO)), 0, 1);
 
-        pendingRequestsValue = addStatCard(stats, "Pending Requests", "Loading…", 1, 1);
+        pendingRequestsValue = addStatCard(stats, "Pending Requests", readDashboardCacheValue("pendingRequests", "0"), 1, 1);
 
         totalRevenueValue = addStatCard(stats, "Total Revenue",
-            "Loading…", 2, 1);
+            readDashboardCacheValue("totalRevenue", formatRupees(BigDecimal.ZERO)), 2, 1);
 
         startOrderStatsListener();
         content.getChildren().add(stats);
 
-        HBox ratingCards = new HBox(18);
-        dashboardAverageRatingValue = new Label("Loading...");
-        dashboardReviewCountValue = new Label("0");
-        dashboardPositiveReviewValue = new Label("0%");
-        ratingCards.getChildren().addAll(
-            dashboardRatingCard("Average Rating", dashboardAverageRatingValue, 200),
-            dashboardRatingCard("Total Reviews", dashboardReviewCountValue, 155),
-            dashboardRatingCard("Positive Reviews", dashboardPositiveReviewValue, 175)
-        );
-        content.getChildren().add(ratingCards);
-        startNurseryFeedbackListener();
-
 // ================= QUICK ACTIONS =================
 
 FlowPane actions = new FlowPane();
-
-actions.setHgap(8);
-actions.setVgap(8);
-actions.setPrefWrapLength(900);
+actions.setHgap(14);
+actions.setVgap(12);
+actions.setPrefWrapLength(820);
+actions.setMaxWidth(820);
 actions.setMinHeight(Region.USE_PREF_SIZE);
 actions.setPrefHeight(Region.USE_COMPUTED_SIZE);
 
-actions.getChildren().addAll(
-
-    actionButton("➕ Add New Product",
-        this::showAddProductDialog),
-
-    actionButton("📦 Manage Inventory",
-        this::showInventory),
-
-    actionButton("🛒 View Orders",
-        this::showOrders),
-
-    actionButton("🌱 Product Catalogue",
-        this::showCatalogue),
-
-
-    actionButton("📊 Sales & Reports",
-        this::showSalesDemandTrends)
-
+List<Button> quickActionButtons = List.of(
+    actionButton("\u2795 Add New Product", this::showAddProductDialog),
+    actionButton("\uD83D\uDCE6 Manage Inventory", this::showInventory),
+    actionButton("\uD83D\uDCE6 View Orders", this::showOrders),
+    actionButton("\uD83C\uDF31 Product Catalogue", this::showCatalogue),
+    actionButton("\uD83D\uDCC8 Sales & Reports", this::showSalesDemandTrends)
 );
+for (Button button : quickActionButtons) {
+    button.setMinSize(260, 68);
+    button.setPrefSize(260, 68);
+    button.setMaxSize(260, 68);
+    button.getProperties().put("quickActionCard", true);
+    button.setStyle(KrushiNextTheme.CARD_STYLE +
+        "-fx-font-size: 16px; -fx-font-weight: bold;");
+    button.setTextFill(Color.web(natureGreen));
+}
+actions.getChildren().addAll(quickActionButtons);
 
-content.getChildren().addAll(
-    sectionHeading("Quick Actions"),
-    actions
-);  
+Label quickActionsHeading = sectionHeading("Quick Actions");
+VBox.setMargin(quickActionsHeading, new Insets(12, 0, 0, 0));
+content.getChildren().addAll(quickActionsHeading, actions);
   }
 
-    
+
 
     // ================= STATISTICS CARD =================
 
@@ -4239,8 +4550,8 @@ content.getChildren().addAll(
 VBox card = new VBox(7);
 
 card.setPadding(new Insets(12));
-        card.setMinHeight(90);
-        card.setPrefHeight(90);
+        card.setMinHeight(104);
+        card.setPrefHeight(104);
         card.setMaxWidth(Double.MAX_VALUE);
 
         card.setStyle(cardStyle());
@@ -4264,26 +4575,34 @@ card.setPadding(new Insets(12));
         return number;
     }
 
-    private VBox dashboardRatingCard(String title, Label number, double width) {
-        VBox card = new VBox(7);
-        card.setPadding(new Insets(12));
-        card.setPrefSize(width, 90);
-        card.setMinWidth(width);
-        card.setStyle(cardStyle());
-        applyCardHover(card);
-
-        Label name = new Label(title);
-        name.setFont(Font.font("Arial", 13));
-        name.setTextFill(Color.web(muted));
-
-        number.setFont(Font.font("Arial", 25));
-        number.setTextFill(Color.web(natureGreen));
-        number.setStyle("-fx-font-weight: bold;");
-
-        card.getChildren().addAll(name, number);
-        return card;
+    private String readDashboardCacheValue(String key, String fallback) {
+        try {
+            return dashboardStatsCache().get(key, fallback);
+        } catch (RuntimeException error) {
+            return fallback;
+        }
     }
 
+    private void writeDashboardCacheValues(String... keyValues) {
+        try {
+            Preferences cache = dashboardStatsCache();
+            for (int i = 0; i + 1 < keyValues.length; i += 2) {
+                cache.put(keyValues[i], keyValues[i + 1]);
+            }
+        } catch (RuntimeException ignored) {
+            // The live Firebase dashboard remains available if local caching is disabled.
+        }
+    }
+
+    private Preferences dashboardStatsCache() {
+        if (dashboardStatsCache == null) {
+            String cacheKey = nurseryUid == null || nurseryUid.isBlank()
+                    ? "default" : nurseryUid.replaceAll("[^A-Za-z0-9._-]", "_");
+            dashboardStatsCache = Preferences.userNodeForPackage(NurseryDashboard.class)
+                    .node("dashboardStats").node(cacheKey);
+        }
+        return dashboardStatsCache;
+    }
     private void startProductCountListener() {
         if (productCountRegistration != null) {
             return;
@@ -4302,6 +4621,8 @@ card.setPadding(new Insets(12));
                         updateProductCountLabels();
                         totalProductsValue.setText(String.valueOf(counts.total()));
                         totalProductsValue.setTooltip(null);
+                        writeDashboardCacheValues("availableProducts", productCountText,
+                                "totalProducts", String.valueOf(counts.total()));
                     }
                 });
             });
@@ -4311,14 +4632,9 @@ card.setPadding(new Insets(12));
     }
 
     private void setProductCountError(Throwable error) {
-        productCountText = "Unavailable";
-        updateProductCountLabels();
         Tooltip tooltip = new Tooltip("Could not load product count from Firebase: " + error.getMessage());
         if (availableProductsValue != null) availableProductsValue.setTooltip(tooltip);
-        if (totalProductsValue != null) {
-            totalProductsValue.setText("Unavailable");
-            totalProductsValue.setTooltip(tooltip);
-        }
+        if (totalProductsValue != null) totalProductsValue.setTooltip(tooltip);
     }
 
     private void updateProductCountLabels() {
@@ -4335,10 +4651,16 @@ card.setPadding(new Insets(12));
             orderStatsRegistration = orderController.listenToOrderStats(
                 stats -> Platform.runLater(() -> {
                     if (!orderStatsListenerActive) return;
-                    totalOrdersValue.setText(String.valueOf(stats.getTotalOrders()));
-                    pendingRequestsValue.setText(String.valueOf(stats.getPendingOrders()));
-                    totalRevenueValue.setText(formatRupees(stats.getTotalRevenue()));
-                    monthlySalesValue.setText(formatRupees(stats.getMonthlySales()));
+                    String totalOrders = String.valueOf(stats.getTotalOrders());
+                    String pendingRequests = String.valueOf(stats.getPendingOrders());
+                    String totalRevenue = formatRupees(stats.getTotalRevenue());
+                    String monthlySales = formatRupees(stats.getMonthlySales());
+                    totalOrdersValue.setText(totalOrders);
+                    pendingRequestsValue.setText(pendingRequests);
+                    totalRevenueValue.setText(totalRevenue);
+                    monthlySalesValue.setText(monthlySales);
+                    writeDashboardCacheValues("totalOrders", totalOrders, "pendingRequests", pendingRequests,
+                            "totalRevenue", totalRevenue, "monthlySales", monthlySales);
                     clearOrderStatsTooltips();
                 }),
                 error -> Platform.runLater(() -> {
@@ -4355,10 +4677,7 @@ card.setPadding(new Insets(12));
         String message = "Order statistics could not be loaded from Firebase: " + error.getMessage();
         for (Label value : List.of(totalOrdersValue, pendingRequestsValue,
                 totalRevenueValue, monthlySalesValue)) {
-            if (value != null) {
-                value.setText("Unavailable");
-                value.setTooltip(new Tooltip(message));
-            }
+            if (value != null) value.setTooltip(new Tooltip(message));
         }
     }
 
@@ -4374,28 +4693,35 @@ card.setPadding(new Insets(12));
         BigDecimal abs = value.abs();
         DecimalFormat compact = new DecimalFormat("0.#");
         if (abs.compareTo(new BigDecimal("10000000")) >= 0) {
-            return "₹" + compact.format(value.divide(new BigDecimal("10000000"), 1,
+            return "\u20B9" + compact.format(value.divide(new BigDecimal("10000000"), 1,
                 java.math.RoundingMode.HALF_UP)) + "Cr";
         }
         if (abs.compareTo(new BigDecimal("100000")) >= 0) {
-            return "₹" + compact.format(value.divide(new BigDecimal("100000"), 1,
+            return "\u20B9" + compact.format(value.divide(new BigDecimal("100000"), 1,
                 java.math.RoundingMode.HALF_UP)) + "L";
         }
         if (abs.compareTo(new BigDecimal("10000")) >= 0) {
-            return "₹" + compact.format(value.divide(new BigDecimal("1000"), 1,
+            return "\u20B9" + compact.format(value.divide(new BigDecimal("1000"), 1,
                 java.math.RoundingMode.HALF_UP)) + "K";
         }
         NumberFormat rupees = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"));
         rupees.setMaximumFractionDigits(2);
         rupees.setMinimumFractionDigits(value.stripTrailingZeros().scale() > 0 ? 2 : 0);
-        return "₹" + rupees.format(value);
+        return "\u20B9" + rupees.format(value);
     }
 
     private void stopDashboardListeners() {
         stopCatalogueProductsListener();
-        stopNurseryFeedbackListener();
         stopTransportAssignmentsListener();
         stopSalesAnalyticsListener();
+        if (nurseryOrderNotificationRegistration != null) {
+            nurseryOrderNotificationRegistration.remove();
+            nurseryOrderNotificationRegistration = null;
+        }
+        if (deliveryNotificationRegistration != null) {
+            deliveryNotificationRegistration.remove();
+            deliveryNotificationRegistration = null;
+        }
         if (nurseryProfile != null) {
             nurseryProfile.stopListening();
         }
@@ -4523,13 +4849,13 @@ card.setPadding(new Insets(12));
 
         products.addAll(
             new Product(
-                
+
                 "🌵",
                 "Dragon Fruit Cuttings",
                 "Variety: Siam Red",
                 4200,
                 65
-                
+
             ),
 
             new Product(
@@ -4550,7 +4876,7 @@ card.setPadding(new Insets(12));
         );
     }
 
-    
+
     // ================= INVENTORY =================
 
     private void showInventory() {
@@ -4670,30 +4996,30 @@ private void showOrders() {
 
     TextField searchField = new TextField();
 
-    searchField.setPromptText(
-            "Search by Order ID, Customer or Plant Name..."
-    );
+    // searchField.setPromptText(
+    //         "Search by Order ID, Customer or Plant Name..."
+    // );
 
-    searchField.setPrefWidth(350);
+    // searchField.setPrefWidth(350);
 
-    ComboBox<String> statusFilter = new ComboBox<>();
+    // // ComboBox<String> statusFilter = new ComboBox<>();
 
-    statusFilter.getItems().addAll(
-            "All Orders",
-            "Pending",
-            "Confirmed",
-            "Dispatched",
-            "Delivered",
-            "Cancelled",
-            "Rejected"
-    );
+    // statusFilter.getItems().addAll(
+    //         "All Orders",
+    //         "Pending",
+    //         "Confirmed",
+    //         "Dispatched",
+    //         "Delivered",
+    //         "Cancelled",
+    //         "Rejected"
+    // );
 
-    statusFilter.setValue("All Orders");
+    // statusFilter.setValue("All Orders");
 
-    HBox searchBox = new HBox(15,
-            searchField, statusFilter);
+    // HBox searchBox = new HBox(15,
+    //         searchField, statusFilter);
 
-    searchBox.setAlignment(Pos.CENTER_LEFT);
+    // searchBox.setAlignment(Pos.CENTER_LEFT);
 
     ObservableList<OrderData> orderList = FXCollections.observableArrayList();
 
@@ -4707,7 +5033,7 @@ private void showOrders() {
         String search = searchField.getText()
                 .toLowerCase().trim();
 
-        String status = statusFilter.getValue();
+        // String status = statusFilter.getValue();
 
         filteredOrders.setPredicate(order -> {
 
@@ -4716,11 +5042,11 @@ private void showOrders() {
                     || order.getCustomer().toLowerCase().contains(search)
                     || order.getPlant().toLowerCase().contains(search);
 
-            boolean matchesStatus =
-                    status.equals("All Orders")
-                    || order.getStatus().equals(status);
+            // boolean matchesStatus =
+            //         status.equals("All Orders")
+            //         || order.getStatus().equals(status);
 
-            return matchesSearch && matchesStatus;
+            return matchesSearch /* && matchesStatus */ ;
         });
     };
 
@@ -4728,9 +5054,9 @@ private void showOrders() {
             (obs, oldValue, newValue) -> applyOrderFilter.run()
     );
 
-    statusFilter.setOnAction(
-            e -> applyOrderFilter.run()
-    );
+    // statusFilter.setOnAction(
+    //         e -> applyOrderFilter.run()
+    // );
 
     // CUSTOMER ORDERS TABLE
 
@@ -4886,7 +5212,7 @@ private void showOrders() {
     Button backBtn = new Button("⬅ Back to Dashboard");
 
     backBtn.setStyle(
-            "-fx-background-color: #004D20;" +
+            "-fx-background-color: " + forestGreen + ";" +
             "-fx-text-fill: white;" +
             "-fx-font-size: 14px;" +
             "-fx-font-weight: bold;" +
@@ -4907,9 +5233,7 @@ private void showOrders() {
             headingBox,
             bottomBox,
             summaryCards,
-            new Separator(),
             orderHeading,
-            searchBox,
             orderTable
     );
     startOrdersPageListener(orderList, orderTable);
@@ -5143,100 +5467,100 @@ public static class OrderData {
 // ==========================================
     // ================= MARKETPLACE =================
 
-    private void showMarketplace() {
+    // private void showMarketplace() {
 
-        content.getChildren().clear();
+    //     content.getChildren().clear();
 
-        addPageHeading(
-            "Buyer Marketplace & Crop Auctions",
-            "Inspect farmer harvest lots and place purchase offers."
-        );
+    //     addPageHeading(
+    //         "Buyer Marketplace & Crop Auctions",
+    //         "Inspect farmer harvest lots and place purchase offers."
+    //     );
 
-        TableView<BuyerLot> table =
-            new TableView<>(buyerLots);
+    //     TableView<BuyerLot> table =
+    //         new TableView<>(buyerLots);
 
-        TableColumn<BuyerLot, String> farmer =
-            new TableColumn<>("Farmer / Lot");
+    //     TableColumn<BuyerLot, String> farmer =
+    //         new TableColumn<>("Farmer / Lot");
 
-        farmer.setCellValueFactory(
-            data -> data.getValue().farmer
-        );
+    //     farmer.setCellValueFactory(
+    //         data -> data.getValue().farmer
+    //     );
 
-        TableColumn<BuyerLot, String> crop =
-            new TableColumn<>("Crop & Grade");
+    //     TableColumn<BuyerLot, String> crop =
+    //         new TableColumn<>("Crop & Grade");
 
-        crop.setCellValueFactory(
-            data -> data.getValue().crop
-        );
+    //     crop.setCellValueFactory(
+    //         data -> data.getValue().crop
+    //     );
 
-        TableColumn<BuyerLot, String> quantity =
-            new TableColumn<>("Quantity");
+    //     TableColumn<BuyerLot, String> quantity =
+    //         new TableColumn<>("Quantity");
 
-        quantity.setCellValueFactory(
-            data -> data.getValue().quantity
-        );
+    //     quantity.setCellValueFactory(
+    //         data -> data.getValue().quantity
+    //     );
 
-        TableColumn<BuyerLot, String> price =
-            new TableColumn<>("Ask Price");
+    //     TableColumn<BuyerLot, String> price =
+    //         new TableColumn<>("Ask Price");
 
-        price.setCellValueFactory(
-            data -> data.getValue().price
-        );
+    //     price.setCellValueFactory(
+    //         data -> data.getValue().price
+    //     );
 
-        TableColumn<BuyerLot, String> action =
-            new TableColumn<>("Bid Action");
+    //     TableColumn<BuyerLot, String> action =
+    //         new TableColumn<>("Bid Action");
 
-        action.setCellFactory(column ->
-            new TableCell<BuyerLot, String>() {
+    //     action.setCellFactory(column ->
+    //         new TableCell<BuyerLot, String>() {
 
-                private final Button offer =
-                    new Button("Place Offer");
+    //             private final Button offer =
+    //                 new Button("Place Offer");
 
-                {
-                    offer.setStyle(
-                        "-fx-background-color: " + natureGreen + ";" +
-                        "-fx-text-fill: white;"
-                    );
+    //             {
+    //                 offer.setStyle(
+    //                     "-fx-background-color: " + natureGreen + ";" +
+    //                     "-fx-text-fill: white;"
+    //                 );
 
-                    offer.setOnAction(e -> {
+    //                 offer.setOnAction(e -> {
 
-                        offer.setText("Offer Sent");
-                        offer.setDisable(true);
+    //                     offer.setText("Offer Sent");
+    //                     offer.setDisable(true);
 
-                        showMessage(
-                            "Offer Submitted",
-                            "Your offer has been submitted!"
-                        );
-                    });
-                }
+    //                     showMessage(
+    //                         "Offer Submitted",
+    //                         "Your offer has been submitted!"
+    //                     );
+    //                 });
+    //             }
 
-                @Override
-                protected void updateItem(
-                    String item,
-                    boolean empty
-                ) {
+    //             @Override
+    //             protected void updateItem(
+    //                 String item,
+    //                 boolean empty
+    //             ) {
 
-                    super.updateItem(item, empty);
+    //                 super.updateItem(item, empty);
 
-                    setGraphic(empty ? null : offer);
-                }
-            }
-        );
+    //                 setGraphic(empty ? null : offer);
+    //             }
+    //         }
+    //     );
 
-        table.getColumns().addAll(
-            farmer, crop, quantity, price, action
-        );
+    //     table.getColumns().addAll(
+    //         farmer, crop, quantity, price, action
+    //     );
 
-        table.setColumnResizePolicy(
-            TableView.CONSTRAINED_RESIZE_POLICY
-        );
+    //     table.setColumnResizePolicy(
+    //         TableView.CONSTRAINED_RESIZE_POLICY
+    //     );
 
-        table.setPrefHeight(350);
+    //     table.setPrefHeight(350);
 
-        content.getChildren().add(table);
-    }
+    //     content.getChildren().add(table);
+    // }
 
-    // ================= BUYER LOT DATA =================
+    // ================= BUYER LOT DATA ================
 
     public static class BuyerLot {
 
@@ -5274,14 +5598,14 @@ public static class OrderData {
                 "Rajesh Patil · Nashik",
                 "Fresh Oyster Mushroom (Grade A)",
                 "450 kg",
-                "₹240 / kg"
+                "240 / kg"
             ),
 
             new BuyerLot(
                 "Sunita Shinde · Solapur",
                 "Red Dragon Fruit (Export)",
                 "1,200 kg",
-                "₹180 / kg"
+                "180 / kg"
             )
         );
     }
@@ -5382,16 +5706,16 @@ header.setStyle(
     ComboBox<CropGuideModel> cropGuideBox = new ComboBox<>();
     cropGuideBox.setMaxWidth(Double.MAX_VALUE);
     cropGuideBox.setPromptText("Select an expert-reviewed crop guide (optional)");
+    List<CropGuideModel> verifiedGuides = new ArrayList<>();
     Label guideDetailsLabel = new Label(
         "No guide selected. Growing advice will be marked as unverified."
     );
     guideDetailsLabel.setWrapText(true);
     guideDetailsLabel.setStyle("-fx-text-fill: #626B62; -fx-font-size: 12px;");
     try {
-        cropGuideBox.setItems(
-            FXCollections.observableArrayList(cropGuideController.getVerified())
-        );
-        if (cropGuideBox.getItems().isEmpty()) {
+        verifiedGuides.addAll(cropGuideController.getVerified());
+        cropGuideBox.setItems(FXCollections.observableArrayList(verifiedGuides));
+        if (verifiedGuides.isEmpty()) {
             guideDetailsLabel.setText(
                 "No reviewed guide is available yet. Add one from Product Catalogue after checking a trusted source."
             );
@@ -5418,15 +5742,41 @@ header.setStyle(
     });
     name.textProperty().addListener((observable, oldName, newName) -> {
         String enteredName = newName == null ? "" : newName.trim().toLowerCase();
-        CropGuideModel match = cropGuideBox.getItems().stream()
-            .filter(guide -> enteredName.equals(guide.getCropName().toLowerCase())
-                || enteredName.startsWith(guide.getCropName().toLowerCase() + " "))
+        if (enteredName.isBlank()) {
+            cropGuideBox.getItems().setAll(verifiedGuides);
+            cropGuideBox.setValue(null);
+            guideDetailsLabel.setText(
+                "No guide selected. Growing advice will be marked as unverified."
+            );
+            return;
+        }
+
+        List<CropGuideModel> matchingGuides = verifiedGuides.stream()
+            .filter(guide -> {
+                if (guide.getCropName() == null) return false;
+                String guideCrop = guide.getCropName().trim().toLowerCase();
+                return guideCrop.contains(enteredName)
+                    || enteredName.contains(guideCrop);
+            })
+            .toList();
+        CropGuideModel exactMatch = matchingGuides.stream()
+            .filter(guide -> {
+                String guideCrop = guide.getCropName().trim().toLowerCase();
+                return enteredName.equals(guideCrop)
+                    || enteredName.startsWith(guideCrop + " ");
+            })
             .findFirst()
             .orElse(null);
-        if (match != null && cropGuideBox.getValue() != match) {
-            cropGuideBox.setValue(match);
-        } else if (match == null && cropGuideBox.getValue() != null) {
+
+        cropGuideBox.getItems().setAll(matchingGuides);
+        if (exactMatch != null) {
+            cropGuideBox.setValue(exactMatch);
+        } else if (cropGuideBox.getValue() == null
+                || !matchingGuides.contains(cropGuideBox.getValue())) {
             cropGuideBox.setValue(null);
+            guideDetailsLabel.setText(matchingGuides.isEmpty()
+                ? "No verified guide matches this crop name."
+                : "Matching guides found. Select one to view its details.");
         }
     });
 
@@ -5477,6 +5827,7 @@ header.setStyle(
     variety.setStyle(inputStyle);
     quantity.setStyle(inputStyle);
     price.setStyle(inputStyle);
+    cropGuideBox.setStyle(inputStyle);
     name.setPrefHeight(45);
 variety.setPrefHeight(45);
 quantity.setPrefHeight(45);
@@ -5652,14 +6003,13 @@ body.setStyle(
 
     VBox popupLayout = new VBox(header, body);
 
-    popupLayout.setPrefWidth(350);
-
-   popupLayout.setStyle(
-    "-fx-background-color: " + cardColor + ";" +
+    popupLayout.setStyle(
+     "-fx-background-color: " + cardColor + ";" +
     "-fx-background-radius: 20;" +
-    "-fx-border-color: #D8DED5;" +
+      "-fx-border-color: #D8DED5;" +
     "-fx-border-radius: 20;" +
-    "-fx-border-width: 1;"
+      "-fx-border-width: 1;" +
+      "-fx-effect: dropshadow(three-pass-box, rgba(0,38,25,0.16), 14, 0, 0, 4);"
 );
 // Rounded clipping to remove transparent corner areas
 javafx.scene.shape.Rectangle clip =
@@ -5672,10 +6022,9 @@ clip.setArcWidth(40);
 clip.setArcHeight(40);
 
 popupLayout.setClip(clip);
-    Scene scene = new Scene(popupLayout);
-
+    popupLayout.setPrefWidth(560);
+    Scene scene = new Scene(popupLayout, 560, 480);
     scene.setFill(Color.TRANSPARENT);
-    popupLayout.setPrefWidth(400);      //responsible for prompt box width
     popup.setScene(scene);
     popup.sizeToScene();
     popup.centerOnScreen();
@@ -5685,7 +6034,7 @@ popupLayout.setClip(clip);
 
     // ================= LOGOUT =================
 
-    
+
 
 private void showLogoutConfirmation() {
 
@@ -5776,7 +6125,7 @@ private void showLogoutConfirmation() {
         icon, heading, subheading, message, buttons
     );
 
-    Scene scene = new Scene(mainBox);
+    Scene scene = new Scene(mainBox, 1540, 790);
     scene.setFill(Color.TRANSPARENT);
 
     popup.setScene(scene);
@@ -6061,19 +6410,27 @@ private void showLogoutConfirmation() {
                 existingStyle.contains("#f44336") ||
                 existingStyle.contains("#b71c1c") ||
                 existingStyle.contains("#c62828");
+            boolean forestGreenButton = existingStyle.contains(
+                forestGreen.toLowerCase()
+            );
+            boolean quickActionCard = Boolean.TRUE.equals(
+                button.getProperties().get("quickActionCard")
+            );
 
-            if (!dangerButton) {
+        if (!dangerButton && !forestGreenButton && !quickActionCard) {
                 KrushiNextTheme.applyPrimaryButton(button);
             }
         }
 
         if (node instanceof Region) {
             Region region = (Region) node;
-
+            String existingStyle = region.getStyle() == null
+                ? "" : region.getStyle().toLowerCase();
+            boolean customForestGreenButton = node instanceof Button
+                && existingStyle.contains(forestGreen.toLowerCase());
             if (!(node instanceof ScrollPane) &&
-                    !(node instanceof TableView<?>)) {
-                String existingStyle = region.getStyle() == null
-                    ? "" : region.getStyle().toLowerCase();
+                    !(node instanceof TableView<?>) &&
+                    !customForestGreenButton) {
 
                 boolean hasBackground =
                     existingStyle.contains("-fx-background-color") &&
@@ -6095,6 +6452,10 @@ private void showLogoutConfirmation() {
                 if ((hasBackground && cardLike) || paddedPanel) {
                     KrushiNextTheme.applyCard(region);
                     applyCardHover(region);
+                    if (node instanceof Button && Boolean.TRUE.equals(
+                            node.getProperties().get("quickActionCard"))) {
+                        ((Button) node).setTextFill(Color.web(natureGreen));
+                    }
                 } else if (hasBackground) {
                     // Remove old full-page solid fills so the common
                     // dashboard background remains visible.
@@ -6127,5 +6488,5 @@ private void showLogoutConfirmation() {
 
         alert.showAndWait();
     }
-    
+
 }

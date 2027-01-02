@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -63,7 +65,14 @@ public class DeliveryAssignmentService {
                 if (snapshot == null) return;
                 for (DocumentSnapshot order : snapshot.getDocuments()) {
                     if ("Confirmed".equalsIgnoreCase(text(order.get("orderStatus")))) {
-                        ensureAssignment(order, onFailure);
+                        ApiFuture<Boolean> assignmentFuture = ensureAssignment(order);
+                        assignmentFuture.addListener(() -> {
+                            try {
+                                assignmentFuture.get();
+                            } catch (Exception assignmentError) {
+                                onFailure.accept(unwrap(assignmentError));
+                            }
+                        }, CALLBACK_EXECUTOR);
                     }
                 }
             });
@@ -110,14 +119,229 @@ public class DeliveryAssignmentService {
         };
     }
 
-    private void ensureAssignment(DocumentSnapshot order, Consumer<Throwable> onFailure) {
-        DocumentReference assignmentRef = db.collection(ASSIGNMENTS).document(order.getId());
+    public record DeliveryPartner(String id, String name, String mobile, String dutyStatus) { }
+
+    public void listDeliveryPartners(
+            BiConsumer<List<DeliveryPartner>, Throwable> callback) {
+        ApiFuture<QuerySnapshot> future = db.collection("users")
+                .whereEqualTo("role", "delivery").get();
+        future.addListener(() -> {
+            try {
+                List<DeliveryPartner> partners = new ArrayList<>();
+                for (DocumentSnapshot document : future.get().getDocuments()) {
+                    String duty = defaultText(document.get("dutyStatus"), "On Duty");
+                    if ("Off Duty".equalsIgnoreCase(duty)) continue;
+                    partners.add(new DeliveryPartner(document.getId(),
+                            firstText(document, "name", "fullName"),
+                            firstText(document, "mobile", "phone", "mobileNumber"), duty));
+                }
+                callback.accept(partners, null);
+            } catch (Exception error) {
+                callback.accept(null, unwrap(error));
+            }
+        }, CALLBACK_EXECUTOR);
+    }
+
+    public void assignToPartnerByNursery(String assignmentId, String nurseryId,
+            String partnerId, BiConsumer<Boolean, Throwable> callback) {
+        DocumentReference assignmentRef = db.collection(ASSIGNMENTS).document(assignmentId);
+        DocumentReference partnerRef = db.collection("users").document(partnerId);
         ApiFuture<Boolean> future = db.runTransaction(transaction -> {
+            DocumentSnapshot assignment = transaction.get(assignmentRef).get();
+            if (!assignment.exists()) throw new IllegalStateException("This delivery assignment no longer exists.");
+            if (!nurseryId.equals(text(assignment.get("nurseryId")))) {
+                throw new IllegalStateException("This delivery does not belong to your nursery.");
+            }
+            if (!"Pending".equalsIgnoreCase(text(assignment.get("assignmentStatus")))
+                    || !"Pending".equalsIgnoreCase(text(assignment.get("deliveryStatus")))
+                    || !text(assignment.get("deliveryPartnerId")).isBlank()) {
+                throw new IllegalStateException("This delivery is no longer available for assignment.");
+            }
+
+            DocumentSnapshot partner = transaction.get(partnerRef).get();
+            if (!partner.exists() || !"delivery".equalsIgnoreCase(text(partner.get("role")))) {
+                throw new IllegalStateException("The selected delivery boy account is unavailable.");
+            }
+            if ("Off Duty".equalsIgnoreCase(text(partner.get("dutyStatus")))) {
+                throw new IllegalStateException("The selected delivery boy is off duty.");
+            }
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("deliveryPartnerId", partnerId);
+            updates.put("deliveryPartnerName", firstText(partner, "name", "fullName"));
+            updates.put("assignedByNurseryId", nurseryId);
+            updates.put("partnerAssignedAt", FieldValue.serverTimestamp());
+            updates.put("updatedAt", FieldValue.serverTimestamp());
+            transaction.update(assignmentRef, updates);
+            return Boolean.TRUE;
+        });
+        complete(future, callback);
+    }
+
+    public void linkPartnerToNursery(String nurseryId, String partnerId,
+            BiConsumer<Boolean, Throwable> callback) {
+        DocumentReference nurseryRef = db.collection("users").document(nurseryId);
+        DocumentReference partnerRef = db.collection("users").document(partnerId);
+        ApiFuture<Boolean> future = db.runTransaction(transaction -> {
+            DocumentSnapshot nursery = transaction.get(nurseryRef).get();
+            DocumentSnapshot partner = transaction.get(partnerRef).get();
+            if (!nursery.exists()) {
+                throw new IllegalStateException("The nursery account could not be found.");
+            }
+            if (!partner.exists() || !"delivery".equalsIgnoreCase(text(partner.get("role")))) {
+                throw new IllegalStateException("The selected delivery boy account is unavailable.");
+            }
+            if ("Off Duty".equalsIgnoreCase(text(partner.get("dutyStatus")))) {
+                throw new IllegalStateException("The selected delivery boy is off duty.");
+            }
+
+            Map<String, Object> updates = new HashMap<>();
+            updates.put("assignedDeliveryPartnerId", partnerId);
+            updates.put("assignedDeliveryPartnerName", firstText(partner, "name", "fullName"));
+            updates.put("assignedDeliveryPartnerMobile",
+                    firstText(partner, "mobile", "phone", "mobileNumber"));
+            updates.put("deliveryPartnerLinkedAt", FieldValue.serverTimestamp());
+            transaction.update(nurseryRef, updates);
+
+            String nurseryName = firstText(nursery, "nurseryName", "name", "fullName");
+            if (nurseryName.isBlank()) nurseryName = "A nursery";
+            Map<String, Object> partnerUpdates = new HashMap<>();
+            partnerUpdates.put("nurseryDriverNotificationTitle", "New Nursery Delivery Assignment");
+            partnerUpdates.put("nurseryDriverNotificationMessage", nurseryName
+                    + " assigned you as its delivery partner. New orders will appear in your dashboard.");
+            partnerUpdates.put("nurseryDriverNotificationNurseryId", nurseryId);
+            partnerUpdates.put("nurseryDriverNotificationNurseryName", nurseryName);
+            partnerUpdates.put("nurseryDriverNotificationAt", FieldValue.serverTimestamp());
+            transaction.update(partnerRef, partnerUpdates);
+            return Boolean.TRUE;
+        });
+        future.addListener(() -> {
+            try {
+                if (!Boolean.TRUE.equals(future.get())) {
+                    callback.accept(Boolean.FALSE, null);
+                    return;
+                }
+                assignExistingNurseryOrders(nurseryId, partnerId, callback);
+            } catch (Exception error) {
+                callback.accept(Boolean.FALSE, unwrap(error));
+            }
+        }, CALLBACK_EXECUTOR);
+    }
+
+    public ListenerRegistration listenToNurseryLinkedPartner(String nurseryId,
+            Consumer<DeliveryPartner> onData, Consumer<Throwable> onFailure) {
+        if (nurseryId == null || nurseryId.isBlank()) {
+            onFailure.accept(new IllegalStateException("The nursery ID is unavailable."));
+            return () -> { };
+        }
+        return db.collection("users").document(nurseryId).addSnapshotListener((snapshot, error) -> {
+            if (error != null) {
+                onFailure.accept(error);
+            } else if (snapshot == null || !snapshot.exists()) {
+                onData.accept(null);
+            } else {
+                String partnerId = text(snapshot.get("assignedDeliveryPartnerId"));
+                if (partnerId.isBlank()) {
+                    onData.accept(null);
+                } else {
+                    onData.accept(new DeliveryPartner(partnerId,
+                            text(snapshot.get("assignedDeliveryPartnerName")),
+                            text(snapshot.get("assignedDeliveryPartnerMobile")), "Linked"));
+                }
+            }
+        });
+    }
+
+    private void assignExistingNurseryOrders(String nurseryId, String partnerId,
+            BiConsumer<Boolean, Throwable> callback) {
+        try {
+            QuerySnapshot confirmedOrders = db.collection(CONFIRMED_ORDERS)
+                    .whereEqualTo("nurseryId", nurseryId).get().get();
+            for (DocumentSnapshot order : confirmedOrders.getDocuments()) {
+                if ("Confirmed".equalsIgnoreCase(text(order.get("orderStatus")))) {
+                    ensureAssignment(order).get();
+                }
+            }
+
+            QuerySnapshot existingAssignments = db.collection(ASSIGNMENTS)
+                    .whereEqualTo("nurseryId", nurseryId).get().get();
+            DocumentSnapshot partner = db.collection("users").document(partnerId).get().get();
+            String partnerName = firstText(partner, "name", "fullName");
+            for (DocumentSnapshot assignment : existingAssignments.getDocuments()) {
+                ApiFuture<Boolean> updateFuture = db.runTransaction(transaction -> {
+                    DocumentSnapshot current = transaction.get(assignment.getReference()).get();
+                    if (!current.exists()
+                            || !"Pending".equalsIgnoreCase(text(current.get("assignmentStatus")))
+                            || !"Pending".equalsIgnoreCase(text(current.get("deliveryStatus")))
+                            || !text(current.get("deliveryPartnerId")).isBlank()) {
+                        return Boolean.FALSE;
+                    }
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("deliveryPartnerId", partnerId);
+                    updates.put("deliveryPartnerName", partnerName);
+                    updates.put("assignedByNurseryId", nurseryId);
+                    updates.put("partnerAssignedAt", FieldValue.serverTimestamp());
+                    updates.put("updatedAt", FieldValue.serverTimestamp());
+                    transaction.update(current.getReference(), updates);
+                    return Boolean.TRUE;
+                });
+                updateFuture.get();
+            }
+            callback.accept(Boolean.TRUE, null);
+        } catch (Exception error) {
+            callback.accept(Boolean.FALSE, unwrap(error));
+        }
+    }
+
+    private ApiFuture<Boolean> ensureAssignment(DocumentSnapshot order) {
+        DocumentReference assignmentRef = db.collection(ASSIGNMENTS).document(order.getId());
+        return db.runTransaction(transaction -> {
             DocumentSnapshot existing = transaction.get(assignmentRef).get();
             if (existing.exists()) return Boolean.FALSE;
 
             Map<String, Object> data = new HashMap<>(order.getData());
             data.putIfAbsent("orderId", order.getId());
+            String nurseryId = firstText(order, "nurseryId", "nurseryUid", "assignedByNurseryId");
+            String farmerId = firstText(order, "farmerId", "customerId", "buyerId", "customerUid", "userId");
+            DocumentSnapshot nursery = null;
+            DocumentSnapshot farmer = null;
+            if (!nurseryId.isBlank()) {
+                nursery = transaction.get(
+                        db.collection("users").document(nurseryId)).get();
+                if (nursery.exists()) {
+                    String pickup = nurseryPickupAddress(nursery);
+                    if (!pickup.isBlank()) {
+                        data.put("pickupLocation", pickup);
+                        data.put("pickupAddress", pickup);
+                        data.put("nurseryAddress", pickup);
+                    }
+                }
+            }
+            if (!farmerId.isBlank()) {
+                farmer = transaction.get(db.collection("users").document(farmerId)).get();
+                if (farmer.exists()) {
+                    String destination = farmerDeliveryAddress(farmer);
+                    if (!destination.isBlank()) {
+                        data.put("deliveryLocation", destination);
+                        data.put("deliveryAddress", destination);
+                    }
+                }
+            }
+            if (nursery != null && nursery.exists()) {
+                String linkedPartnerId = text(nursery.get("assignedDeliveryPartnerId"));
+                if (!linkedPartnerId.isBlank()) {
+                    DocumentSnapshot partner = transaction.get(
+                            db.collection("users").document(linkedPartnerId)).get();
+                    if (partner.exists()
+                            && "delivery".equalsIgnoreCase(text(partner.get("role")))
+                            && !"Off Duty".equalsIgnoreCase(text(partner.get("dutyStatus")))) {
+                        data.put("deliveryPartnerId", linkedPartnerId);
+                        data.put("deliveryPartnerName", firstText(partner, "name", "fullName"));
+                        data.put("assignedByNurseryId", nurseryId);
+                        data.put("partnerAssignedAt", FieldValue.serverTimestamp());
+                    }
+                }
+            }
             data.put("assignmentStatus", "Pending");
             data.put("deliveryStatus", "Pending");
             data.put("assignedAt", FieldValue.serverTimestamp());
@@ -125,13 +349,6 @@ public class DeliveryAssignmentService {
             transaction.create(assignmentRef, data);
             return Boolean.TRUE;
         });
-        future.addListener(() -> {
-            try {
-                future.get();
-            } catch (Exception error) {
-                onFailure.accept(unwrap(error));
-            }
-        }, CALLBACK_EXECUTOR);
     }
 
     public void acceptAssignment(String documentId, String partnerId,
@@ -150,7 +367,8 @@ public class DeliveryAssignmentService {
             }
             DocumentSnapshot user = transaction.get(userRef).get();
             String dutyStatus = text(user.get("dutyStatus"));
-            if ("Off Duty".equalsIgnoreCase(dutyStatus)) {
+            if ("Off Duty".equalsIgnoreCase(dutyStatus)
+                    && !partnerId.equals(currentPartner)) {
                 throw new IllegalStateException("Turn On Duty before accepting an assignment.");
             }
             String partnerName = user.exists() ? text(user.get("name")) : "";
@@ -178,9 +396,10 @@ public class DeliveryAssignmentService {
             if (!assignment.exists()) throw new IllegalStateException("This assignment no longer exists.");
             String ownerId = text(assignment.get("deliveryPartnerId"));
             String current = defaultText(assignment.get("deliveryStatus"), "Pending");
-            if (!ownerId.isBlank() || !"Pending".equalsIgnoreCase(current)
+            if ((!ownerId.isBlank() && !ownerId.equals(partnerId))
+                    || !"Pending".equalsIgnoreCase(current)
                     || !"Pending".equalsIgnoreCase(text(assignment.get("assignmentStatus")))) {
-                throw new IllegalStateException("Only an unassigned pending delivery can be rejected.");
+                throw new IllegalStateException("Only a pending delivery assigned to you can be rejected.");
             }
             Map<String, Object> updates = new HashMap<>();
             updates.put("assignmentId", ref.getId());
@@ -231,6 +450,8 @@ public class DeliveryAssignmentService {
             if ("Delivered".equals(nextStatus)) updates.put("assignmentStatus", "Completed");
             addTransitionMetadata(updates, assignment, partnerId,
                     text(assignment.get("deliveryStatus")), nextStatus);
+            updates.put(timestampField, FieldValue.serverTimestamp());
+            if ("Delivered".equals(nextStatus)) updates.put("assignmentStatus", "Completed");
             transaction.update(ref, updates);
             return Boolean.TRUE;
         });
@@ -260,6 +481,7 @@ public class DeliveryAssignmentService {
             updates.put("lastActionPartnerId", partnerId);
             addTransitionMetadata(updates, assignment, partnerId, "Delivered", "Farmer Notified");
             transaction.update(ref, updates);
+            transaction.update(ref, "farmerNotifiedAt", FieldValue.serverTimestamp());
             return Boolean.TRUE;
         });
         complete(future, callback);
@@ -278,20 +500,78 @@ public class DeliveryAssignmentService {
 
     public ListenerRegistration listenToPartnerProfile(String partnerId,
             Consumer<Map<String, Object>> onProfile, Consumer<Throwable> onFailure) {
-        if (partnerId == null || partnerId.isBlank()) {
-            onFailure.accept(new IllegalStateException("The delivery partner ID is unavailable."));
+        return listenToUserProfile(partnerId, onProfile, onFailure);
+    }
+
+    public ListenerRegistration listenToUserProfile(String userId,
+            Consumer<Map<String, Object>> onProfile, Consumer<Throwable> onFailure) {
+        if (userId == null || userId.isBlank()) {
+            onFailure.accept(new IllegalStateException("The user ID is unavailable."));
             return () -> { };
         }
-        return db.collection("users").document(partnerId).addSnapshotListener((snapshot, error) -> {
+        return db.collection("users").document(userId).addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 onFailure.accept(error);
             } else if (snapshot == null) {
-                onFailure.accept(new IllegalStateException("Firestore returned no partner profile snapshot."));
+                onFailure.accept(new IllegalStateException("Firestore returned no user profile snapshot."));
             } else {
                 onProfile.accept(snapshot.exists() && snapshot.getData() != null
                         ? new HashMap<>(snapshot.getData()) : Map.of());
             }
         });
+    }
+
+    public ListenerRegistration listenToLinkedNurseryProfile(String partnerId,
+            BiConsumer<String, Map<String, Object>> onProfile,
+            Consumer<Throwable> onFailure) {
+        if (partnerId == null || partnerId.isBlank()) {
+            onFailure.accept(new IllegalStateException("The delivery partner ID is unavailable."));
+            return () -> { };
+        }
+        return db.collection("users")
+                .whereEqualTo("assignedDeliveryPartnerId", partnerId)
+                .addSnapshotListener((snapshot, error) -> {
+                    if (error != null) {
+                        onFailure.accept(error);
+                    } else if (snapshot == null) {
+                        onFailure.accept(new IllegalStateException("Firestore returned no linked nursery profile."));
+                    } else if (snapshot.isEmpty()) {
+                        onProfile.accept("", Map.of());
+                    } else {
+                        DocumentSnapshot nursery = snapshot.getDocuments().get(0);
+                        onProfile.accept(nursery.getId(), nursery.getData() == null
+                                ? Map.of() : new HashMap<>(nursery.getData()));
+                    }
+                });
+    }
+
+    public void updatePartnerLocation(String partnerId, String address,
+            double latitude, double longitude, BiConsumer<Boolean, Throwable> callback) {
+        if (partnerId == null || partnerId.isBlank()) {
+            callback.accept(Boolean.FALSE,
+                    new IllegalStateException("The delivery partner ID is unavailable."));
+            return;
+        }
+        if (address == null || address.isBlank()) {
+            callback.accept(Boolean.FALSE,
+                    new IllegalArgumentException("Enter or select a delivery partner location."));
+            return;
+        }
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("location", address.trim());
+        updates.put("address", address.trim());
+        updates.put("latitude", latitude);
+        updates.put("longitude", longitude);
+        updates.put("locationUpdatedAt", FieldValue.serverTimestamp());
+        ApiFuture<WriteResult> future = db.collection("users").document(partnerId).update(updates);
+        future.addListener(() -> {
+            try {
+                future.get();
+                callback.accept(Boolean.TRUE, null);
+            } catch (Exception error) {
+                callback.accept(Boolean.FALSE, unwrap(error));
+            }
+        }, CALLBACK_EXECUTOR);
     }
 
     public void updateDutyStatus(String partnerId, boolean onDuty,
@@ -334,14 +614,16 @@ public class DeliveryAssignmentService {
         DeliveryAssignmentModel assignment = new DeliveryAssignmentModel();
         assignment.setDocumentId(document.getId());
         assignment.setOrderId(firstText(document, "orderId", "id", document.getId()));
-        assignment.setFarmerId(firstText(document, "farmerId", "customerId", ""));
+        assignment.setFarmerId(firstText(document,
+                "farmerId", "customerId", "buyerId", "customerUid", "userId"));
         assignment.setFarmerName(firstText(document, "farmerName", "buyerName", "customerName"));
         assignment.setFarmerPhone(firstText(document, "farmerPhone", "buyerPhone", "customerPhone", "mobileNumber"));
-        assignment.setNurseryId(text(document.get("nurseryId")));
+        assignment.setNurseryId(firstText(document, "nurseryId", "nurseryUid", "assignedByNurseryId"));
         assignment.setNurseryName(text(document.get("nurseryName")));
         assignment.setNurseryPhone(firstText(document, "nurseryPhone", "nurseryMobile"));
         assignment.setDeliveryPartnerId(text(document.get("deliveryPartnerId")));
         assignment.setDeliveryPartnerName(text(document.get("deliveryPartnerName")));
+        assignment.setAssignedByNurseryId(text(document.get("assignedByNurseryId")));
         assignment.setProductId(firstText(document, "productId", "cropId", ""));
         assignment.setProductName(firstText(document, "productName", "cropName", "plantName"));
         Object quantity = document.get("quantity");
@@ -367,6 +649,10 @@ public class DeliveryAssignmentService {
         if (assignedAt instanceof Timestamp) assignment.setAssignedAt((Timestamp) assignedAt);
         Object acceptedAt = document.get("acceptedAt");
         if (acceptedAt instanceof Timestamp) assignment.setAcceptedAt((Timestamp) acceptedAt);
+        Object partnerAssignedAt = document.get("partnerAssignedAt");
+        if (partnerAssignedAt instanceof Timestamp) {
+            assignment.setPartnerAssignedAt((Timestamp) partnerAssignedAt);
+        }
         Object pickedUpAt = document.get("pickedUpAt");
         if (pickedUpAt instanceof Timestamp) assignment.setPickedUpAt((Timestamp) pickedUpAt);
         Object inTransitAt = document.get("inTransitAt");
@@ -384,11 +670,38 @@ public class DeliveryAssignmentService {
         Object farmerNotifiedAt = document.get("farmerNotifiedAt");
         if (farmerNotifiedAt instanceof Timestamp) assignment.setFarmerNotifiedAt((Timestamp) farmerNotifiedAt);
         assignment.setRejectionReason(text(document.get("rejectionReason")));
+        // Object assignedAt = document.get("assignedAt");
+        // if (assignedAt instanceof Timestamp) assignment.setAssignedAt((Timestamp) assignedAt);
+        // Object deliveredAt = document.get("deliveredAt");
+        // if (deliveredAt instanceof Timestamp) assignment.setDeliveredAt((Timestamp) deliveredAt);
         Object charge = document.get("deliveryCharge");
         assignment.setDeliveryCharge(charge instanceof Number
             ? ((Number) charge).intValue() : FIXED_DELIVERY_CHARGE);
         assignment.setFarmerNotified(document.get("farmerNotifiedAt") != null);
         return assignment;
+    }
+
+    private static String nurseryPickupAddress(DocumentSnapshot nursery) {
+        String address = firstText(nursery, "address", "fullAddress", "location");
+        if (!address.isBlank()) return address;
+        List<String> parts = new ArrayList<>();
+        for (String field : List.of("city", "district", "state", "pincode", "pinCode")) {
+            String value = text(nursery.get(field));
+            if (!value.isBlank()) parts.add(value);
+        }
+        return String.join(", ", parts);
+    }
+
+    private static String farmerDeliveryAddress(DocumentSnapshot farmer) {
+        String address = firstText(farmer,
+                "address", "fullAddress", "location", "deliveryLocation", "deliveryAddress");
+        if (!address.isBlank()) return address;
+        List<String> parts = new ArrayList<>();
+        for (String field : List.of("city", "district", "state", "pincode", "pinCode")) {
+            String value = text(farmer.get(field));
+            if (!value.isBlank()) parts.add(value);
+        }
+        return String.join(", ", parts);
     }
 
     private static DeliveryDashboardStats calculateStats(
@@ -423,6 +736,25 @@ public class DeliveryAssignmentService {
             }
         }
         return new DeliveryDashboardStats(todayCount, pendingCount, completedCount, totalEarnings);
+        // for (DeliveryAssignmentModel assignment : assignments) {
+        //     String assignedPartner = assignment.getDeliveryPartnerId();
+        //     boolean owned = partnerId != null && partnerId.equals(assignedPartner);
+        //     boolean open = assignedPartner == null || assignedPartner.isBlank();
+        //     boolean availableToPartner = owned || open;
+        //     if (availableToPartner && assignment.getAssignedAt() != null
+        //             && assignment.getAssignedAt().toDate().toInstant()
+        //                 .atZone(ZoneId.systemDefault()).toLocalDate().equals(today)) {
+        //         todayCount++;
+        //     }
+        //     if (availableToPartner && "Pending".equalsIgnoreCase(assignment.getAssignmentStatus())) {
+        //         pendingCount++;
+        //     }
+        //     if (owned && "Delivered".equalsIgnoreCase(assignment.getDeliveryStatus())) {
+        //         completedCount++;
+        //     }
+        // }
+        // return new DeliveryDashboardStats(todayCount, pendingCount, completedCount,
+        //     completedCount * FIXED_DELIVERY_CHARGE);
     }
 
     private static Number firstNumber(DocumentSnapshot document, String... names) {

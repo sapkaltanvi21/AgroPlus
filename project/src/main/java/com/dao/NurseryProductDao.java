@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BiConsumer;
-
 import com.config.FirebaseConfig;
 import com.google.api.core.ApiFuture;
 import com.google.cloud.firestore.DocumentSnapshot;
@@ -15,6 +14,8 @@ import com.google.cloud.firestore.ListenerRegistration;
 import com.model.NurseryProductModel;
 
 public class NurseryProductDao {
+
+    public record ProductCounts(int available, int total) { }
 
     private final Firestore db = FirebaseConfig.getFirestore();
     private static final String COLLECTION_NAME = "nursery_products";
@@ -289,7 +290,7 @@ public class NurseryProductDao {
     }
 
     public ListenerRegistration listenToProductCounts(
-            java.util.function.BiConsumer<ProductCounts, Throwable> countListener) {
+            BiConsumer<ProductCounts, Throwable> countListener) {
         return db.collection(COLLECTION_NAME).addSnapshotListener((snapshot, error) -> {
             if (error != null) {
                 countListener.accept(null, error);
@@ -317,5 +318,16 @@ public class NurseryProductDao {
         return true;
     }
 
-    public record ProductCounts(int available, int total) { }
+    // public record ProductCounts(int available, int total) { 
+    //     return db.collection(COLLECTION_NAME).addSnapshotListener((snapshot, error) -> {
+    //         if (error != null) {
+    //             countListener.accept(null, error);
+    //             return;
+    //         }
+    //         if (snapshot != null) {
+    //             countListener.accept(snapshot.size(), null);
+    //         }
+    //     });
+    // }
 }
+

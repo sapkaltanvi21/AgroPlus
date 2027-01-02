@@ -95,14 +95,14 @@ public class NurseryManagementPage extends Application {
 private VBox createPageHeading() {
 
     Label title = new Label("Nursery Management 🌱");
-    title.setFont(Font.font("Arial", FontWeight.BOLD, 28));
+    title.setFont(Font.font("Arial", FontWeight.BOLD, 29));
     title.setTextFill(Color.web("#245C40"));
 
     Label subtitle = new Label(
             "Manage nursery owners, registrations and nursery products."
     );
 
-    subtitle.setFont(Font.font("Arial", 13));
+    subtitle.setFont(Font.font("Arial", 14));
     subtitle.setTextFill(Color.web("#52665A"));
 
     VBox heading = new VBox(7, title, subtitle);
@@ -158,13 +158,13 @@ private VBox createStatCard(
 ) {
 
     Label iconLabel = new Label(icon);
-    iconLabel.setFont(Font.font(23));
+    iconLabel.setFont(Font.font(24));
 
-    value.setFont(Font.font("Arial", FontWeight.BOLD, 26));
+    value.setFont(Font.font("Arial", FontWeight.BOLD, 27));
     value.setTextFill(Color.web("#245C40"));
 
     Label titleLabel = new Label(title);
-    titleLabel.setFont(Font.font("Arial", 12));
+    titleLabel.setFont(Font.font("Arial", 13));
     titleLabel.setTextFill(Color.web("#52665A"));
 
     VBox card = new VBox(9, iconLabel, value, titleLabel);
@@ -223,7 +223,7 @@ private VBox createStatCard(
     private VBox createNurserySection() {
 
         Label heading = new Label("Nursery Records");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
         heading.setTextFill(Color.web("#245C40"));
         Label description = new Label(
                 "View and manage all registered nurseries."
@@ -461,7 +461,7 @@ badge.setStyle(
         "-fx-background-color: " + bgColor + ";" +
         "-fx-text-fill: " + textColor + ";" +
         "-fx-background-radius: 12;" +
-        "-fx-font-size: 11px;" +
+        "-fx-font-size: 12px;" +
         "-fx-font-weight: bold;"
 );
 
@@ -536,7 +536,7 @@ badge.setStyle(
         if (node instanceof Label) {
             ((Label) node).setTextFill(Color.WHITE);
             ((Label) node).setFont(
-                    Font.font("Arial", FontWeight.BOLD, 13)
+                    Font.font("Arial", FontWeight.BOLD, 14)
             );
         }
     }
@@ -573,7 +573,6 @@ badge.setStyle(
                         nursery.getTotalProducts()),
                 detailLabel("Stock", nursery.getStock()),
                 detailLabel("Total Orders", nursery.getTotalOrders()),
-                detailLabel("Customer Rating", nursery.getRating()),
                 detailLabel("Status", nursery.getStatus())
         );
 
@@ -599,7 +598,7 @@ badge.setStyle(
 
     label.setWrapText(true);
     label.setMaxWidth(Double.MAX_VALUE);
-    label.setFont(Font.font("Arial", 13));
+    label.setFont(Font.font("Arial", 14));
     label.setTextFill(Color.web("#52665A"));
 
     label.setPadding(new Insets(12));
@@ -673,7 +672,7 @@ for (javafx.scene.Node node : grid.getChildren()) {
     if (node instanceof Label) {
         ((Label) node).setTextFill(Color.web("#245C40"));
         ((Label) node).setFont(
-                Font.font("Arial", FontWeight.BOLD, 12)
+                Font.font("Arial", FontWeight.BOLD, 13)
         );
     }
 }
@@ -741,7 +740,7 @@ cancel.setStyle(
     private VBox createProductSection() {
 
         Label heading = new Label("Product Management");
-        heading.setFont(Font.font("Arial", FontWeight.BOLD, 19));
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 20));
         heading.setTextFill(Color.web("#245C40"));
 
         Label description = new Label(
@@ -878,7 +877,7 @@ productTable.setFixedCellSize(45);
                     "-fx-background-color: " + bgColor + ";" +
                     "-fx-text-fill: " + textColor + ";" +
                     "-fx-background-radius: 12;" +
-                    "-fx-font-size: 11px;" +
+                    "-fx-font-size: 12px;" +
                     "-fx-font-weight: bold;"
             );
 
@@ -973,7 +972,7 @@ productTable.setFixedCellSize(45);
         if (node instanceof Label) {
             ((Label) node).setTextFill(Color.WHITE);
             ((Label) node).setFont(
-                    Font.font("Arial", FontWeight.BOLD, 13)
+                    Font.font("Arial", FontWeight.BOLD, 14)
             );
         }
     }
@@ -997,7 +996,7 @@ productTable.setFixedCellSize(45);
         .setStyle(
                 "-fx-text-fill: #245C40;" +
                 "-fx-font-weight: bold;" +
-                "-fx-font-size: 16px;"
+                "-fx-font-size: 17px;"
         );
 
         alert.setContentText(
@@ -1017,7 +1016,7 @@ productTable.setFixedCellSize(45);
 alert.getDialogPane().lookup(".content.label")
         .setStyle(
                 "-fx-text-fill: #52665A;" +
-                "-fx-font-size: 13px;"
+                "-fx-font-size: 14px;"
         );
 
 alert.getDialogPane().lookup(".header-panel")
@@ -1037,7 +1036,7 @@ private Button smallButton(String text, String color) {
     button.setStyle(
             "-fx-background-color: " + color + ";" +
             "-fx-text-fill: white;" +
-            "-fx-font-size: 11px;" +
+            "-fx-font-size: 12px;" +
             "-fx-font-weight: bold;" +
             "-fx-background-radius: 7;" +
             "-fx-padding: 7 10;" +
@@ -1105,7 +1104,7 @@ private Button smallButton(String text, String color) {
                         "Approved", "rahul@gmail.com",
                         "Katraj, Pune",
                         "A nursery providing quality plants and seeds.",
-                        "450", "125", "4.5/5"
+                        "450", "125"
                 ),
 
                 new Nursery(
@@ -1115,7 +1114,7 @@ private Button smallButton(String text, String color) {
                         "Pending", "sneha@gmail.com",
                         "Nashik, Maharashtra",
                         "Organic plants and gardening products.",
-                        "220", "60", "4.2/5"
+                        "220", "60"
                 ),
 
                 new Nursery(
@@ -1125,7 +1124,7 @@ private Button smallButton(String text, String color) {
                         "Active", "ajay@gmail.com",
                         "Satara, Maharashtra",
                         "Fruit plants and agricultural supplies.",
-                        "600", "180", "4.7/5"
+                        "600", "180"
                 ),
 
                 new Nursery(
@@ -1135,7 +1134,7 @@ private Button smallButton(String text, String color) {
                         "Rejected", "priya@gmail.com",
                         "Kolhapur, Maharashtra",
                         "Plant and seed nursery.",
-                        "100", "20", "3.8/5"
+                        "100", "20"
                 ),
 
                 new Nursery(
@@ -1145,7 +1144,7 @@ private Button smallButton(String text, String color) {
                         "Blocked", "amit@gmail.com",
                         "Sangli, Maharashtra",
                         "Agriculture and garden plants.",
-                        "300", "90", "4.1/5"
+                        "300", "90"
                 )
         );
 
@@ -1201,7 +1200,6 @@ private Button smallButton(String text, String color) {
         private final StringProperty description;
         private final StringProperty stock;
         private final StringProperty totalOrders;
-        private final StringProperty rating;
 
         public Nursery(
                 String id,
@@ -1216,8 +1214,7 @@ private Button smallButton(String text, String color) {
                 String address,
                 String description,
                 String stock,
-                String totalOrders,
-                String rating
+                String totalOrders
         ) {
 
             this.id = new SimpleStringProperty(id);
@@ -1234,7 +1231,6 @@ private Button smallButton(String text, String color) {
             this.description = new SimpleStringProperty(description);
             this.stock = new SimpleStringProperty(stock);
             this.totalOrders = new SimpleStringProperty(totalOrders);
-            this.rating = new SimpleStringProperty(rating);
         }
 
         public String getId() { return id.get(); }
@@ -1250,7 +1246,6 @@ private Button smallButton(String text, String color) {
         public String getDescription() { return description.get(); }
         public String getStock() { return stock.get(); }
         public String getTotalOrders() { return totalOrders.get(); }
-        public String getRating() { return rating.get(); }
 
         public void setNurseryName(String value) { nurseryName.set(value); }
         public void setOwnerName(String value) { ownerName.set(value); }
@@ -1331,11 +1326,18 @@ private Button smallButton(String text, String color) {
     @Override
     public void start(Stage stage) {
 
-        Scene scene = new Scene(getPageContent(), 1450, 900);
+        // Scene scene = new Scene(getPageContent(), 1450, 900);
+
+        stage.setTitle("KrushiNext - Nursery Management");
+        // stage.setScene(scene);
+        stage.setMaximized(true);
+        Scene scene = new Scene(getPageContent(), 1540, 790);
+
 
         stage.setTitle("KrushiNext - Nursery Management");
         stage.setScene(scene);
-        stage.setMaximized(true);
+        Stage primaryStage = null;
+        // ScreenUtil.setScreenSize(primaryStage);
         stage.show();
     }
     

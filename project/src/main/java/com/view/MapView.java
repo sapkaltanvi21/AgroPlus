@@ -5,9 +5,11 @@ import javafx.geometry.Pos;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -17,14 +19,36 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.concurrent.ConcurrentHashMap;
 
 public class MapView extends BorderPane {
 
-    private final HttpClient client = HttpClient.newHttpClient();
+    // OpenStreetMap tiles are requested concurrently while the user pans/zooms.
+    // HTTP/1.1 avoids exhausting the server's HTTP/2 concurrent-stream limit.
+    private final HttpClient client = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .connectTimeout(Duration.ofSeconds(15))
+            .build();
+    private static final ExecutorService TILE_REQUEST_EXECUTOR =
+            Executors.newFixedThreadPool(6, runnable -> {
+                Thread thread = new Thread(runnable, "map-tile-loader");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final ConcurrentHashMap<String, Image> tileCache =
+            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, CompletableFuture<Image>> tileRequests =
             new ConcurrentHashMap<>();
 
     private final Pane mapPane = new Pane();
@@ -33,6 +57,9 @@ public class MapView extends BorderPane {
 
     private Label locationMarker;
     private Label coordinatesLabel;
+    private final boolean showCoordinates;
+    private TextField searchField;
+    private Label searchStatus;
 
     // Selected Location
     private double latitude = 18.5204;
@@ -58,10 +85,36 @@ public class MapView extends BorderPane {
     private boolean isDragging = false;
 
     public MapView() {
+        this(false);
+    }
+
+    public MapView(boolean showCoordinates) {
+        this.showCoordinates = showCoordinates;
         createMap();
     }
 
     private void createMap() {
+
+        HBox searchBar = new HBox(10);
+        searchBar.setAlignment(Pos.CENTER_LEFT);
+        searchBar.setPadding(new Insets(12));
+        searchBar.setStyle("-fx-background-color: #F4FAF3;");
+        searchField = new TextField();
+        searchField.setPromptText("Search for a village, city, or address");
+        searchField.setPrefHeight(42);
+        HBox.setHgrow(searchField, javafx.scene.layout.Priority.ALWAYS);
+        Button searchButton = new Button("Search Location");
+        searchButton.setPrefHeight(42);
+        searchButton.setStyle(
+                "-fx-background-color: #08784F; -fx-text-fill: white;"
+                + "-fx-font-weight: bold; -fx-padding: 0 18; -fx-cursor: hand;"
+        );
+        searchStatus = new Label();
+        searchStatus.setStyle("-fx-text-fill: #245E3D; -fx-font-size: 12px;");
+        searchButton.setOnAction(event -> searchLocation());
+        searchField.setOnAction(event -> searchLocation());
+        searchBar.getChildren().addAll(searchField, searchButton, searchStatus);
+        setTop(searchBar);
 
         mapContainer = new StackPane();
 
@@ -69,7 +122,8 @@ public class MapView extends BorderPane {
                 "-fx-background-color: #E8F5E9;"
         );
 
-        mapPane.setPrefSize(1280, 1280);
+        mapPane.setPrefSize(2560, 2048);
+        mapPane.resize(2560, 2048);
         mapPane.setMinSize(0, 0);
         mapPane.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
 
@@ -97,7 +151,7 @@ public class MapView extends BorderPane {
         locationMarker = new Label("📍");
 
         locationMarker.setStyle(
-                "-fx-font-size: 30px;"
+                "-fx-font-size: 31px;"
         );
 
         locationMarker.setMouseTransparent(true);
@@ -109,8 +163,10 @@ public class MapView extends BorderPane {
         coordinatesLabel.setStyle(
                 "-fx-background-color: white;" +
                 "-fx-padding: 8;" +
-                "-fx-font-size: 12px;"
+                "-fx-font-size: 13px;"
         );
+        coordinatesLabel.setVisible(showCoordinates);
+        coordinatesLabel.setManaged(showCoordinates);
 
         updateCoordinates();
 
@@ -139,8 +195,10 @@ public class MapView extends BorderPane {
                 (obs, oldVal, newVal) -> {
 
                     clip.setWidth(newVal.doubleValue());
-
+                    resizeMapPaneForViewport();
                     resetMapPosition();
+                    mapPane.getChildren().clear();
+                    loadMapTiles(mapContainer);
                 }
         );
 
@@ -148,8 +206,10 @@ public class MapView extends BorderPane {
                 (obs, oldVal, newVal) -> {
 
                     clip.setHeight(newVal.doubleValue());
-
+                    resizeMapPaneForViewport();
                     resetMapPosition();
+                    mapPane.getChildren().clear();
+                    loadMapTiles(mapContainer);
                 }
         );
 
@@ -164,7 +224,7 @@ public class MapView extends BorderPane {
         zoomOut.setPrefSize(45, 45);
 
         String buttonStyle =
-                "-fx-font-size: 24px;" +
+                "-fx-font-size: 25px;" +
                 "-fx-font-weight: bold;" +
                 "-fx-background-color: white;" +
                 "-fx-text-fill: #123D2B;" +
@@ -291,7 +351,7 @@ public class MapView extends BorderPane {
         attribution.setStyle(
                 "-fx-background-color: white;" +
                 "-fx-padding: 6 10 6 10;" +
-                "-fx-font-size: 11px;"
+                "-fx-font-size: 12px;"
         );
 
         BorderPane.setAlignment(
@@ -312,13 +372,81 @@ public class MapView extends BorderPane {
     }
 
     mapPane.setTranslateX(
-            mapContainer.getWidth() / 2 - 640
+            mapContainer.getWidth() / 2 - mapPane.getWidth() / 2
     );
 
     mapPane.setTranslateY(
-            mapContainer.getHeight() / 2 - 640
+            mapContainer.getHeight() / 2 - mapPane.getHeight() / 2
     );
 }
+
+    private void resizeMapPaneForViewport() {
+        if (mapContainer == null) return;
+        double width = Math.max(2560, mapContainer.getWidth() + tileSize * 4.0);
+        double height = Math.max(2048, mapContainer.getHeight() + tileSize * 4.0);
+        mapPane.setPrefSize(width, height);
+        mapPane.resize(width, height);
+    }
+
+    private void searchLocation() {
+        String query = searchField.getText() == null ? "" : searchField.getText().trim();
+        if (query.isEmpty()) {
+            searchStatus.setText("Enter a location to search");
+            return;
+        }
+        searchStatus.setText("Searching…");
+        String url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q="
+                + URLEncoder.encode(query, StandardCharsets.UTF_8);
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(url))
+                .header("User-Agent", "KrushiNext/1.0")
+                .header("Accept-Language", "en")
+                .GET()
+                .build();
+        client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenAccept(response -> {
+                    if (response.statusCode() != 200) {
+                        Platform.runLater(() -> searchStatus.setText("Location search failed"));
+                        return;
+                    }
+                    JSONArray results = new JSONArray(response.body());
+                    if (results.length() == 0) {
+                        Platform.runLater(() -> searchStatus.setText("No matching location found"));
+                        return;
+                    }
+                    JSONObject result = results.getJSONObject(0);
+                    double lat = Double.parseDouble(result.getString("lat"));
+                    double lon = Double.parseDouble(result.getString("lon"));
+                    String displayName = result.optString("display_name", query);
+                    Platform.runLater(() -> {
+                        searchField.setText(displayName);
+                        searchStatus.setText("");
+                        centerOn(lat, lon);
+                    });
+                })
+                .exceptionally(error -> {
+                    Platform.runLater(() -> searchStatus.setText("Location search failed"));
+                    return null;
+                });
+    }
+
+    public void showLocation(String location) {
+        if (location == null || location.isBlank()) return;
+        searchField.setText(location.trim());
+        searchLocation();
+    }
+
+    private void centerOn(double lat, double lon) {
+        centerLatitude = lat;
+        centerLongitude = lon;
+        setSelectedLocation(lat, lon);
+        resizeMapPaneForViewport();
+        resetMapPosition();
+        locationMarker.setTranslateX(0);
+        locationMarker.setTranslateY(0);
+        mapPane.getChildren().clear();
+        loadMapTiles(mapContainer);
+    }
     // WORLD COORDINATES
 
     private double longitudeToWorldX(double lon) {
@@ -348,11 +476,11 @@ public class MapView extends BorderPane {
 
         double worldX =
                 longitudeToWorldX(centerLongitude)
-                + local.getX() - 640;
+                + local.getX() - mapPane.getWidth() / 2;
 
         double worldY =
                 latitudeToWorldY(centerLatitude)
-                + local.getY() - 640;
+                + local.getY() - mapPane.getHeight() / 2;
 
         double totalSize = tileSize * Math.pow(2, zoom);
 
@@ -405,11 +533,11 @@ public class MapView extends BorderPane {
 
         double worldX =
                 longitudeToWorldX(centerLongitude)
-                + local.getX() - 640;
+                + local.getX() - mapPane.getWidth() / 2;
 
         double worldY =
                 latitudeToWorldY(centerLatitude)
-                + local.getY() - 640;
+                + local.getY() - mapPane.getHeight() / 2;
 
         double totalSize = tileSize * Math.pow(2, zoom);
 
@@ -481,9 +609,14 @@ public class MapView extends BorderPane {
         double offsetY =
                 (worldY - centerY) * tileSize;
 
-        for (int x = -2; x <= 2; x++) {
+        int xRadius = Math.max(2, (int) Math.ceil(container.getWidth() / tileSize / 2) + 1);
+        int yRadius = Math.max(2, (int) Math.ceil(container.getHeight() / tileSize / 2) + 1);
+        double mapCenterX = mapPane.getWidth() / 2;
+        double mapCenterY = mapPane.getHeight() / 2;
 
-            for (int y = -2; y <= 2; y++) {
+        for (int x = -xRadius; x <= xRadius; x++) {
+
+            for (int y = -yRadius; y <= yRadius; y++) {
 
                 int tileX = centerX + x;
                 int tileY = centerY + y;
@@ -494,10 +627,10 @@ public class MapView extends BorderPane {
                 }
 
                 double posX =
-                        640 + (x * tileSize) - offsetX;
+                        mapCenterX + (x * tileSize) - offsetX;
 
                 double posY =
-                        640 + (y * tileSize) - offsetY;
+                        mapCenterY + (y * tileSize) - offsetY;
 
                 loadTile(
                         tileX,
@@ -546,35 +679,42 @@ public class MapView extends BorderPane {
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(url))
+                .timeout(Duration.ofSeconds(20))
                 .header("User-Agent", "KrushiNext/1.0")
                 .GET()
                 .build();
 
-        client.sendAsync(
-                request,
-                HttpResponse.BodyHandlers.ofByteArray()
-        ).thenAccept(response -> {
+        CompletableFuture<Image> tileRequest = tileRequests.computeIfAbsent(
+                key,
+                ignored -> CompletableFuture.supplyAsync(() -> {
+                    try {
+                        HttpResponse<byte[]> response = client.send(
+                                request,
+                                HttpResponse.BodyHandlers.ofByteArray());
+                        if (response.statusCode() != 200) return null;
+                        Image image = new Image(
+                                new java.io.ByteArrayInputStream(response.body()));
+                        tileCache.put(key, image);
+                        return image;
+                    } catch (InterruptedException exception) {
+                        Thread.currentThread().interrupt();
+                        return null;
+                    } catch (Exception exception) {
+                        return null;
+                    }
+                }, TILE_REQUEST_EXECUTOR)
+        );
 
-            if (response.statusCode() == 200) {
-
-                Image image = new Image(
-                        new java.io.ByteArrayInputStream(
-                                response.body()
-                        )
-                );
-
-                tileCache.put(key, image);
-
-                Platform.runLater(() ->
-                        imageView.setImage(image)
-                );
+        tileRequest.whenComplete((image, error) ->
+                tileRequests.remove(key, tileRequest));
+        tileRequest.thenAccept(image -> {
+            if (image != null) {
+                Platform.runLater(() -> {
+                    if (imageView.getParent() != null) {
+                        imageView.setImage(image);
+                    }
+                });
             }
-
-        }).exceptionally(error -> {
-
-            error.printStackTrace();
-
-            return null;
         });
     }
 

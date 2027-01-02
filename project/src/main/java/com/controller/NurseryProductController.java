@@ -132,7 +132,7 @@ public class NurseryProductController {
     }
 
     public ListenerRegistration listenToProductCounts(
-            java.util.function.BiConsumer<NurseryProductDao.ProductCounts, Throwable> listener) {
+            BiConsumer<NurseryProductDao.ProductCounts, Throwable> listener) {
         return dao.listenToProductCounts(listener);
     }
 

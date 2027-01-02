@@ -1,6 +1,7 @@
 # AgroPlus
 my final project
 
+<<<<<<< HEAD
 ## Run the JavaFX application
 
 Firebase Admin needs a service-account JSON file before the application starts.
@@ -22,6 +23,8 @@ If no credential file is configured, startup stops with a Firebase credential
 error. The SLF4J “No SLF4J providers” message is a separate logging warning and
 does not provide or replace Firebase credentials.
 
+=======
+>>>>>>> 2f273c7e978aee907dc8bd793f769514a811a422
 ## Farmer data storage
 
 Farmer-entered records are stored in Cloud Firestore under the authenticated
